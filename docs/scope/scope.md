@@ -1,6 +1,6 @@
 # Scope: Hệ thống Quản lý Chung cư
 
-Hệ thống quản lý vận hành chung cư cho ban quản lý (BQL), kỹ thuật, kế toán, ban quản trị (BQT) và cư dân: căn hộ, cư trú, điện nước, phí, thanh toán, sự cố, bảo trì, tiện ích, thông báo, khảo sát và báo cáo. Đồ án IT3930 của nhóm 2 người, backend Java Spring Boot, frontend NextJS, cơ sở dữ liệu PostgreSQL. Đợt này làm nền tảng và phân hệ Xác thực & Bảo mật trước, rồi tới UC01 Căn hộ & Tòa nhà và UC02 Cư trú & Nhân khẩu; 10 phân hệ nghiệp vụ còn lại nằm ở mục Deferred.
+Hệ thống quản lý vận hành chung cư cho ban quản lý (BQL), kỹ thuật, kế toán, ban quản trị (BQT) và cư dân: căn hộ, cư trú, điện nước, phí, thanh toán, sự cố, bảo trì, tiện ích, thông báo, khảo sát và báo cáo. Đồ án IT3930 của nhóm 2 người, backend Java Spring Boot, frontend NextJS, cơ sở dữ liệu PostgreSQL. Đợt này làm nền tảng và phân hệ Xác thực & Bảo mật trước, rồi tới UC01 Căn hộ & Tòa nhà, UC02 Cư trú & Nhân khẩu và UC03 Chỉ số tiêu thụ; 9 phân hệ nghiệp vụ còn lại nằm ở mục Deferred.
 
 **Build approach:** Tracer Bullet (mỗi lát cắt chạy thật xuyên suốt DB, API và giao diện; lát sau làm dày thêm một đoạn của đường đã chạy).
 **Workflow:** Beta (sau `/develop` chạy `/check verify`, rồi `/test`). Đây là mức kỹ lưỡng mặc định của dự án. Từ tính năng 17 trở đi, mỗi tính năng đi theo năm bước: `/architect` một spec cho cả backend lẫn frontend, `/develop <feature> backend`, `/check verify <feature> backend` (chỉ API và database), `/develop <feature> frontend`, rồi `/check verify <feature>` cho cả hai phần; sau đó `/test` như cũ. Nhánh git theo phân hệ (`feat/<phân hệ>`, ví dụ `feat/cutru`), mỗi tính năng nhỏ trong phân hệ là một commit khi xong cả backend lẫn frontend. `/architect` là điểm dừng đầu tiên nên ghé khi một tính năng còn quyết định chưa chốt, nhưng bạn có thể bỏ qua nếu đã biết cách làm. Tính năng nào cũng có thể mang tag riêng (ví dụ `· GA`) để làm kỹ hơn hoặc nhẹ hơn.
@@ -32,6 +32,11 @@ Tài liệu nguồn: `sql/database_schema_quan_ly_chung_cu.sql` (38 bảng) và 
 | 17  | Hồ sơ cư trú căn hộ                  | Slice 13   | done        |
 | 18  | Đề nghị cư trú & tra cứu hồ sơ       | Slice 14   | done        |
 | 19  | Phương tiện gửi xe căn hộ            | Slice 15   | done        |
+| 20  | Danh mục & quản lý đồng hồ           | Slice 16   | done        |
+| 21  | Ghi & sửa chỉ số hằng tháng          | Slice 17   | planned     |
+| 22  | Đồng hồ lỗi & xác minh ngoại lệ      | Slice 18   | planned     |
+| 23  | Tổng hợp chỉ số cho kế toán          | Slice 19   | planned     |
+| 24  | Ảnh minh chứng chỉ số                | Slice 20   | planned     |
 
 ## Foundations
 
@@ -350,12 +355,70 @@ spec [0016](../specs/0016-phuong-tien-gui-xe-can-ho/index.md) · code in `backen
 - [x] Verify it: `/check verify phương tiện gửi xe căn hộ`
 - [x] Test it: `/test phương tiện gửi xe căn hộ`
 
+## Slice 16: Danh mục & quản lý đồng hồ
+
+### 20. Danh mục & quản lý đồng hồ · done
+
+Phần đầu của UC03. BQL và kỹ thuật xem đồng hồ điện, nước của căn hộ và khu vực dùng chung theo tòa, kèm tình trạng ghi của kỳ hiện tại (`API-UC03-01`); BQL lắp mới, ngừng dùng và thay đồng hồ (ngoài 81 API). Cần chốt kỳ hiện tại là tháng đang chạy theo giờ hệ thống, cách tách tình trạng của đồng hồ khỏi tình trạng ghi theo kỳ (cột `trang_thai_dong_ho` đang gộp cả hai), mỗi căn được mấy đồng hồ cho mỗi loại, và chỉ số đầu của đồng hồ mới hoặc đồng hồ thay thế.
+**Done when:** BQL thêm, ngừng dùng và thay được đồng hồ kèm nhật ký kiểm toán; BQL và kỹ thuật lọc được danh sách có phân trang trên `/chi-so` và thấy đồng hồ nào chưa ghi trong kỳ; đồng hồ của căn hiện trên trang chi tiết căn hộ cho đúng vai trò; có dữ liệu mẫu.
+
+spec [0017](../specs/0017-quan-ly-dong-ho/index.md) · code in `backend/src/main/java/vn/edu/hust/chungcu/chiso`, `frontend/src/lib/chi-so.ts`, `frontend/src/app/(app)/chi-so/`, `frontend/src/app/(app)/can-ho/khoi-dong-ho.tsx`, `frontend/src/lib/phan-quyen/muc-chuc-nang.ts`
+
+- [x] Design it (spec): `/architect danh mục & quản lý đồng hồ`
+- [x] Build backend: `/develop danh mục & quản lý đồng hồ backend`
+  - [x] Đường mỏng: `V21`, package `chiso`, `GET /meters`, lắp đồng hồ kèm chống trùng và nhật ký (AC-1, AC-2, AC-4, AC-7, AC-8, AC-9, AC-14, AC-15)
+  - [x] Vòng đời: sửa, ngừng, thay trong một transaction, test chạy song song (AC-10 đến AC-15)
+  - [x] Đọc đủ và dữ liệu mẫu: bộ lọc, đồng hồ của căn theo góc nhìn, `R__seed_06`, OpenAPI (AC-3, AC-5, AC-6, AC-16)
+- [x] Verify backend: `/check verify danh mục & quản lý đồng hồ backend`
+- [x] Build frontend: `/develop danh mục & quản lý đồng hồ frontend`
+  - [x] Trang `/chi-so` với bộ lọc và đếm nhanh, khối đồng hồ ở trang căn (AC-17, AC-18, AC-20)
+  - [x] Hộp thoại lắp, sửa, thay, ngừng và kiểm WCAG AA (AC-19, AC-20)
+- [x] Verify it: `/check verify danh mục & quản lý đồng hồ`
+- [x] Test it: `/test danh mục & quản lý đồng hồ`
+
+## Slice 17: Ghi & sửa chỉ số hằng tháng
+
+### 21. Ghi & sửa chỉ số hằng tháng · needs a decision
+
+Kỹ thuật chọn đồng hồ, xem chỉ số kỳ trước, loại và vị trí lắp (`API-UC03-02`), rồi nhập chỉ số kỳ hiện tại để hệ thống tính lượng tiêu thụ (`API-UC03-03`, chưa kèm ảnh). Kỹ thuật hoặc BQL sửa được bản ghi của kỳ hiện tại kèm lý do (ngoài 81 API). Cần chốt xử lý chỉ số nhỏ hơn kỳ trước (file đặc tả vừa ghi lỗi 400, vừa có luồng BQL xác minh ngoại lệ ở `API-UC03-05`), ngưỡng nào là tăng bất thường, và chỉ số kỳ trước của lần ghi đầu tiên.
+**Done when:** kỹ thuật ghi được chỉ số trên màn hình dùng tốt ở điện thoại và thấy lượng tiêu thụ; ghi trùng đồng hồ trong cùng kỳ bị từ chối với mã lỗi rõ ràng; chỉ số nhỏ hơn kỳ trước không được tính như bản ghi bình thường; sửa chỉ số bắt buộc lý do và có nhật ký kiểm toán giá trị cũ, mới.
+
+- [ ] Design it (spec): `/architect ghi & sửa chỉ số hằng tháng`
+
+## Slice 18: Đồng hồ lỗi & xác minh ngoại lệ
+
+### 22. Đồng hồ lỗi & xác minh ngoại lệ · needs a decision
+
+Kỹ thuật báo đồng hồ hỏng, đứt niêm phong hoặc không tiếp cận được (`API-UC03-04`); BQL xác minh các bản ghi bất thường như thay đồng hồ, quay vòng số hoặc số liệu cần giải trình (`API-UC03-05`). Cần chốt vòng đời trạng thái bản ghi, cách tính lượng tiêu thụ khi duyệt, BQL từ chối thì sao, và nối với việc thay đồng hồ ở tính năng 20.
+**Done when:** kỹ thuật gửi được báo cáo đồng hồ lỗi kèm lý do; BQL thấy hàng đợi chờ xác minh, duyệt hoặc từ chối được; lượng tiêu thụ sau khi duyệt không âm; mọi quyết định có nhật ký kiểm toán.
+
+- [ ] Design it (spec): `/architect đồng hồ lỗi & xác minh ngoại lệ`
+
+## Slice 19: Tổng hợp chỉ số cho kế toán
+
+### 23. Tổng hợp chỉ số cho kế toán · needs a decision
+
+Kế toán lấy lượng tiêu thụ điện, nước của mọi căn hộ trong một kỳ để chuyển sang tính phí (`API-UC03-06`). Đây là đầu vào của UC04, nên cần chốt hình dạng dữ liệu, bản ghi nào được coi là hợp lệ để tính phí, cách báo căn còn thiếu hoặc chờ xác minh, và khóa sửa chỉ số đã dùng để tính phí ra sao.
+**Done when:** kế toán xem được tổng hợp theo kỳ và tòa trên `/chi-so`; chỉ bản ghi hợp lệ được tính vào số liệu; căn thiếu số hoặc đang chờ xác minh được chỉ rõ; vai trò không phải kế toán bị chặn.
+
+- [ ] Design it (spec): `/architect tổng hợp chỉ số cho kế toán`
+
+## Slice 20: Ảnh minh chứng chỉ số
+
+### 24. Ảnh minh chứng chỉ số · needs a decision
+
+Kỹ thuật đính ảnh chụp đồng hồ khi ghi chỉ số hoặc báo lỗi, BQL xem ảnh khi xác minh (phần ảnh của `API-UC03-03`). Cần chốt nơi lưu tệp, giới hạn loại và dung lượng, quyền xem ảnh và thời gian giữ; quyết định này nên dùng lại được cho tệp đính kèm của UC06.
+**Done when:** tải ảnh lên được từ điện thoại và gắn với bản ghi chỉ số; tệp sai loại hoặc quá lớn bị từ chối rõ ràng; chỉ người có quyền xem được ảnh.
+
+- [ ] Design it (spec): `/architect ảnh minh chứng chỉ số`
+
 ## Deferred
 
 Ngoài phạm vi đợt này, ghi lại để kế hoạch trung thực. Mỗi phân hệ sẽ được chia thành các tính năng nhỏ khi bạn chạy lại `/scope` tới lượt nó.
 
 - **Giới hạn đăng nhập theo IP**: chống dò rải trên nhiều tài khoản và giảm việc cố tình khóa tài khoản người khác; cần chốt có tin `X-Forwarded-For` sau proxy hay không · needs a decision · from spec 0009
-- **UC03 Chỉ số tiêu thụ**: đồng hồ điện nước, ghi chỉ số, ngoại lệ (6 API) · needs a decision
+- **Mở, chốt và ghi bù kỳ chỉ số**: kỳ hiện tính theo tháng đang chạy, nên tháng bị lỡ không ghi bù được; làm khi cần khóa sổ kỳ hoặc ghi muộn (ngoài 81 API) · needs a decision · from UC03
+- **Cư dân xem lịch sử tiêu thụ**: cư dân xem chỉ số và lượng điện, nước của căn mình qua các kỳ (ngoài 81 API) · needs a decision · from UC03
 - **UC04 Tài chính & Công nợ**: biểu phí, tính phí, phát hành, đối soát (9 API) · needs a decision · GA
 - **UC05 Thanh toán trực tuyến**: cổng thanh toán, webhook, biên nhận (5 API) · needs a decision · GA
 - **UC06 Service Desk**: ticket cư dân, tệp đính kèm (4 API) · needs a decision

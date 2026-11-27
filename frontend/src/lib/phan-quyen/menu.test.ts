@@ -6,17 +6,20 @@ import { MUC_CHUC_NANG, type MucChucNang } from "./muc-chuc-nang";
 const tenNhom = (vaiTro: string[]) => nhomMenu(vaiTro).map((g) => [g.label, g.items.map((i) => i.label)]);
 
 describe("nhomMenu (spec 0006, AC-10)", () => {
-  it("BQL thấy nhóm Ban quản lý có Tòa nhà, Căn hộ, Khu vực chung, Hồ sơ cư trú, Nhật ký hệ thống và Tài khoản", () => {
+  it("BQL thấy nhóm Ban quản lý có Tòa nhà, Căn hộ, Khu vực chung, Hồ sơ cư trú, Chỉ số điện nước, Nhật ký hệ thống và Tài khoản", () => {
     expect(tenNhom(["BAN_QUAN_LY"])).toEqual([
       [undefined, ["Tổng quan", "Hồ sơ"]],
-      ["Ban quản lý", ["Tòa nhà", "Căn hộ", "Khu vực chung", "Hồ sơ cư trú", "Nhật ký hệ thống", "Tài khoản"]],
+      [
+        "Ban quản lý",
+        ["Tòa nhà", "Căn hộ", "Khu vực chung", "Hồ sơ cư trú", "Chỉ số điện nước", "Nhật ký hệ thống", "Tài khoản"],
+      ],
     ]);
   });
 
-  it("Kỹ thuật thấy Tòa nhà và Khu vực chung (spec 0011, AC-10, AC-18)", () => {
+  it("Kỹ thuật thấy Tòa nhà, Khu vực chung và Chỉ số điện nước (spec 0011, 0017)", () => {
     expect(tenNhom(["KY_THUAT"])).toEqual([
       [undefined, ["Tổng quan", "Hồ sơ"]],
-      ["Kỹ thuật", ["Tòa nhà", "Khu vực chung"]],
+      ["Kỹ thuật", ["Tòa nhà", "Khu vực chung", "Chỉ số điện nước"]],
     ]);
   });
 
@@ -84,5 +87,12 @@ describe("mucCuaDuongDan, duocVao (AC-11)", () => {
     expect(duocVao(toaNha, ["CU_DAN", "KE_TOAN"])).toBe(true);
     expect(duocVao(toaNha, ["CU_DAN"])).toBe(false);
     expect(duocVao(toaNha, [])).toBe(false);
+
+    const chiSo = mucCuaDuongDan("/chi-so")!;
+    expect(duocVao(chiSo, ["BAN_QUAN_LY"])).toBe(true);
+    expect(duocVao(chiSo, ["KY_THUAT"])).toBe(true);
+    expect(duocVao(chiSo, ["KE_TOAN"])).toBe(false);
+    expect(duocVao(chiSo, ["BAN_QUAN_TRI"])).toBe(false);
+    expect(duocVao(chiSo, ["CU_DAN"])).toBe(false);
   });
 });

@@ -34,7 +34,10 @@ public enum LoaiThaoTac {
 	CUTRU_HUY_DE_NGHI("Hủy đề nghị cư trú"),
 
 	PHUONGTIEN_DANG_KY("Đăng ký phương tiện"), PHUONGTIEN_DOI_TRANG_THAI("Đổi trạng thái phương tiện"),
-	PHUONGTIEN_RUT_DON("Rút đơn đăng ký phương tiện");
+	PHUONGTIEN_RUT_DON("Rút đơn đăng ký phương tiện"),
+
+	CHISO_LAP_DONG_HO("Lắp đồng hồ"), CHISO_SUA_DONG_HO("Sửa đồng hồ"), CHISO_NGUNG_DONG_HO("Ngừng đồng hồ"),
+	CHISO_THAY_DONG_HO("Thay đồng hồ");
 
 	private final String nhan;
 

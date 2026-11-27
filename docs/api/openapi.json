@@ -127,6 +127,64 @@
         }
       }
     },
+    "/api/v1/meters/{meterId}" : {
+      "put" : {
+        "tags" : [ "Đồng hồ điện nước" ],
+        "summary" : "Sửa đồng hồ",
+        "description" : "Không đổi được loại và nơi lắp. Chỉ số ban đầu và ngày lắp chỉ sửa được khi chưa có bản ghi.\n\nVai trò được phép: BAN_QUAN_LY",
+        "operationId" : "sua",
+        "parameters" : [ {
+          "name" : "meterId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SuaDongHoRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseDongHoResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Không đủ quyền (FORBIDDEN)",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default" : {
+            "description" : "Lỗi theo vỏ bọc chung",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/auth/change-password" : {
       "put" : {
         "tags" : [ "Xác thực" ],
@@ -218,7 +276,7 @@
         "tags" : [ "Căn hộ" ],
         "summary" : "Cập nhật thông tin căn hộ (API-UC01-08)",
         "description" : "Chỉ đổi diện tích và trạng thái sử dụng. Lần ghi sau thắng; nhật ký ghi giá trị cũ và mới.\n\nVai trò được phép: BAN_QUAN_LY",
-        "operationId" : "sua",
+        "operationId" : "sua_1",
         "parameters" : [ {
           "name" : "apartmentId",
           "in" : "path",
@@ -1040,12 +1098,283 @@
         }
       }
     },
+    "/api/v1/meters" : {
+      "get" : {
+        "tags" : [ "Đồng hồ điện nước" ],
+        "summary" : "Danh sách đồng hồ (API-UC03-01)",
+        "description" : "Chỉ đồng hồ thuộc tòa trong phạm vi. Mặc định chỉ đồng hồ đang hoạt động, sắp theo nơi lắp. tinhTrangKy tính theo kỳ là tháng hiện tại.\n\nVai trò được phép: BAN_QUAN_LY, KY_THUAT",
+        "operationId" : "danhSach_1",
+        "parameters" : [ {
+          "name" : "maToaNha",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "loaiDongHo",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "noiLap",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "trangThaiDongHo",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        }, {
+          "name" : "tinhTrangKy",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "q",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "page",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "size",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "sort",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponsePageResponseDongHoResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Không đủ quyền (FORBIDDEN)",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default" : {
+            "description" : "Lỗi theo vỏ bọc chung",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "Đồng hồ điện nước" ],
+        "summary" : "Lắp đồng hồ",
+        "description" : "Đúng một nơi lắp: căn hộ hoặc khu vực dùng chung. Mỗi căn tối đa một đồng hồ đang hoạt động mỗi loại; số seri không trùng giữa các đồng hồ đang hoạt động.\n\nVai trò được phép: BAN_QUAN_LY",
+        "operationId" : "lap",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LapDongHoRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseDongHoResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Không đủ quyền (FORBIDDEN)",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default" : {
+            "description" : "Lỗi theo vỏ bọc chung",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/meters/{meterId}/stop" : {
+      "post" : {
+        "tags" : [ "Đồng hồ điện nước" ],
+        "summary" : "Ngừng sử dụng đồng hồ",
+        "description" : "Trạng thái cuối, không bật lại được.\n\nVai trò được phép: BAN_QUAN_LY",
+        "operationId" : "ngung",
+        "parameters" : [ {
+          "name" : "meterId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NgungDongHoRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseDongHoResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Không đủ quyền (FORBIDDEN)",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default" : {
+            "description" : "Lỗi theo vỏ bọc chung",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/meters/{meterId}/replace" : {
+      "post" : {
+        "tags" : [ "Đồng hồ điện nước" ],
+        "summary" : "Thay đồng hồ",
+        "description" : "Ngừng đồng hồ cũ và thêm đồng hồ mới cùng loại, cùng nơi lắp trong một transaction.\n\nVai trò được phép: BAN_QUAN_LY",
+        "operationId" : "thay",
+        "parameters" : [ {
+          "name" : "meterId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ThayDongHoRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseDongHoResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Không đủ quyền (FORBIDDEN)",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default" : {
+            "description" : "Lỗi theo vỏ bọc chung",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/buildings" : {
       "get" : {
         "tags" : [ "Căn hộ" ],
         "summary" : "Danh mục cấu trúc tòa nhà (API-UC01-01)",
         "description" : "Chỉ trả tòa nằm trong phạm vi của người gọi, kèm số căn hộ của mỗi tòa.\n\nVai trò được phép: BAN_QUAN_LY, BAN_QUAN_TRI, KE_TOAN, KY_THUAT",
-        "operationId" : "danhSach_1",
+        "operationId" : "danhSach_2",
         "parameters" : [ {
           "name" : "page",
           "in" : "query",
@@ -1164,7 +1493,7 @@
         "tags" : [ "Căn hộ" ],
         "summary" : "Danh sách tầng theo tòa nhà (API-UC01-03)",
         "description" : "Kèm số căn hộ của mỗi tầng. Tòa ngoài phạm vi trả 404.\n\nVai trò được phép: BAN_QUAN_LY, KY_THUAT",
-        "operationId" : "danhSach_2",
+        "operationId" : "danhSach_3",
         "parameters" : [ {
           "name" : "buildingId",
           "in" : "path",
@@ -2186,7 +2515,7 @@
         "tags" : [ "Căn hộ" ],
         "summary" : "Danh mục khu vực dùng chung (API-UC01-10)",
         "description" : "Chỉ khu vực thuộc tòa trong phạm vi người gọi. q tìm chứa trong tên, không phân biệt hoa thường, không bỏ dấu.\n\nVai trò được phép: BAN_QUAN_LY, KY_THUAT",
-        "operationId" : "danhSach_3",
+        "operationId" : "danhSach_4",
         "parameters" : [ {
           "name" : "maToaNha",
           "in" : "query",
@@ -2416,6 +2745,54 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/ApiResponseHoSoCuTruCanHoResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Không đủ quyền (FORBIDDEN)",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default" : {
+            "description" : "Lỗi theo vỏ bọc chung",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/apartments/{apartmentId}/meters" : {
+      "get" : {
+        "tags" : [ "Đồng hồ điện nước" ],
+        "summary" : "Đồng hồ điện nước của căn hộ",
+        "description" : "BQL, BQT và kế toán của tòa thấy đủ trường và đồng hồ đã ngừng. Cư dân đang ở căn chỉ thấy đồng hồ đang dùng với thông tin rút gọn. Ngoài phạm vi trả 404.\n\nVai trò được phép: BAN_QUAN_LY, BAN_QUAN_TRI, KE_TOAN, CU_DAN",
+        "operationId" : "xem_2",
+        "parameters" : [ {
+          "name" : "apartmentId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseDongHoCanHoResponse"
                 }
               }
             }
@@ -2743,6 +3120,128 @@
           }
         },
         "required" : [ "capNhatLuc", "coTheHuy", "email", "ghiChuDeNghi", "hoTen", "hoTenNguoiDeNghi", "hoTenNguoiXacMinh", "lyDoTuChoi", "maCanHo", "maCuDan", "maCuDanDeNghi", "maHoSo", "maNguoiDung", "maNvbqlXacMinh", "ngayBatDau", "ngayKetThuc", "soCccd", "soDienThoai", "taoLuc", "tinhTrangCuTru", "trangThaiHoSo", "vaiTroCuTru" ]
+      },
+      "SuaDongHoRequest" : {
+        "type" : "object",
+        "properties" : {
+          "viTriLapDat" : {
+            "type" : "string",
+            "maxLength" : 150
+          },
+          "soSeri" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 50
+          },
+          "chiSoBanDau" : {
+            "type" : "string"
+          },
+          "ngayLapDat" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        },
+        "required" : [ "chiSoBanDau", "ngayLapDat", "viTriLapDat" ]
+      },
+      "ApiResponseDongHoResponse" : {
+        "type" : "object",
+        "properties" : {
+          "success" : {
+            "type" : "boolean"
+          },
+          "code" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/DongHoResponse"
+          },
+          "timestamp" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "DongHoResponse" : {
+        "type" : "object",
+        "properties" : {
+          "maDongHo" : {
+            "type" : "string",
+            "example" : "DH00000001"
+          },
+          "loaiDongHo" : {
+            "type" : "string",
+            "enum" : [ "Điện", "Nước" ]
+          },
+          "maCanHo" : {
+            "type" : [ "string", "null" ],
+            "example" : "A-0101"
+          },
+          "maKhuVuc" : {
+            "type" : [ "string", "null" ]
+          },
+          "tenKhuVuc" : {
+            "type" : [ "string", "null" ]
+          },
+          "maToaNha" : {
+            "type" : "string",
+            "example" : "A"
+          },
+          "viTriLapDat" : {
+            "type" : "string"
+          },
+          "soSeri" : {
+            "type" : [ "string", "null" ]
+          },
+          "trangThaiDongHo" : {
+            "type" : "string",
+            "enum" : [ "Đang hoạt động", "Ngừng sử dụng" ]
+          },
+          "chiSoBanDau" : {
+            "type" : "number"
+          },
+          "ngayLapDat" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "chiSoCuoi" : {
+            "type" : [ "number", "null" ]
+          },
+          "ngayNgung" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          },
+          "lyDoNgung" : {
+            "type" : [ "string", "null" ]
+          },
+          "maDongHoThayCho" : {
+            "type" : [ "string", "null" ]
+          },
+          "maDongHoThayThe" : {
+            "type" : [ "string", "null" ]
+          },
+          "chiSoGanNhat" : {
+            "type" : [ "number", "null" ]
+          },
+          "kyHienTai" : {
+            "type" : [ "string", "null" ],
+            "example" : "2026-11"
+          },
+          "tinhTrangKy" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "Chưa ghi", "Đã ghi", "Chờ xác minh", "Không ghi được" ]
+          },
+          "hoTenNguoiCapNhat" : {
+            "type" : [ "string", "null" ]
+          },
+          "capNhatLuc" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "capNhatLuc", "chiSoBanDau", "chiSoCuoi", "chiSoGanNhat", "hoTenNguoiCapNhat", "kyHienTai", "loaiDongHo", "lyDoNgung", "maCanHo", "maDongHo", "maDongHoThayCho", "maDongHoThayThe", "maKhuVuc", "maToaNha", "ngayLapDat", "ngayNgung", "soSeri", "tenKhuVuc", "tinhTrangKy", "trangThaiDongHo", "viTriLapDat" ]
       },
       "DoiMatKhauRequest" : {
         "type" : "object",
@@ -3221,6 +3720,96 @@
           }
         },
         "required" : [ "laChinhToi", "maCanHo", "ngayBatDau", "tinhTrangCuTru", "vaiTroCuTru" ]
+      },
+      "LapDongHoRequest" : {
+        "type" : "object",
+        "properties" : {
+          "maCanHo" : {
+            "type" : [ "string", "null" ],
+            "description" : "Đúng một trong maCanHo, maKhuVuc"
+          },
+          "maKhuVuc" : {
+            "type" : [ "string", "null" ]
+          },
+          "loaiDongHo" : {
+            "type" : "string",
+            "enum" : [ "Điện", "Nước" ]
+          },
+          "viTriLapDat" : {
+            "type" : "string",
+            "maxLength" : 150
+          },
+          "soSeri" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 50
+          },
+          "chiSoBanDau" : {
+            "type" : "string"
+          },
+          "ngayLapDat" : {
+            "type" : [ "string", "null" ],
+            "format" : "date",
+            "description" : "Vắng thì lấy hôm nay"
+          }
+        },
+        "required" : [ "chiSoBanDau", "loaiDongHo", "viTriLapDat" ]
+      },
+      "NgungDongHoRequest" : {
+        "type" : "object",
+        "properties" : {
+          "ngayNgung" : {
+            "type" : [ "string", "null" ],
+            "format" : "date",
+            "description" : "Vắng thì lấy hôm nay"
+          },
+          "chiSoCuoi" : {
+            "type" : [ "string", "null" ],
+            "description" : "Bắt buộc trừ khi khongDocDuoc"
+          },
+          "khongDocDuoc" : {
+            "type" : [ "string", "null" ]
+          },
+          "lyDo" : {
+            "type" : "string",
+            "maxLength" : 500
+          }
+        },
+        "required" : [ "lyDo" ]
+      },
+      "ThayDongHoRequest" : {
+        "type" : "object",
+        "properties" : {
+          "ngayThay" : {
+            "type" : [ "string", "null" ],
+            "format" : "date",
+            "description" : "Vắng thì lấy hôm nay"
+          },
+          "chiSoCuoi" : {
+            "type" : [ "string", "null" ],
+            "description" : "Chỉ số cuối của đồng hồ cũ, bắt buộc trừ khi khongDocDuoc"
+          },
+          "khongDocDuoc" : {
+            "type" : [ "string", "null" ]
+          },
+          "lyDo" : {
+            "type" : "string",
+            "maxLength" : 500
+          },
+          "chiSoBanDau" : {
+            "type" : "string",
+            "description" : "Của đồng hồ mới"
+          },
+          "soSeri" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 50
+          },
+          "viTriLapDat" : {
+            "type" : [ "string", "null" ],
+            "description" : "Vắng thì lấy của đồng hồ cũ",
+            "maxLength" : 150
+          }
+        },
+        "required" : [ "chiSoBanDau", "lyDo" ]
       },
       "ThemToaNhaRequest" : {
         "type" : "object",
@@ -3984,6 +4573,56 @@
         },
         "required" : [ "email", "hoTen", "maCuDan", "maNguoiDung", "soCccd", "soDienThoai", "trangThaiTaiKhoan" ]
       },
+      "ApiResponsePageResponseDongHoResponse" : {
+        "type" : "object",
+        "properties" : {
+          "success" : {
+            "type" : "boolean"
+          },
+          "code" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/PageResponseDongHoResponse"
+          },
+          "timestamp" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "PageResponseDongHoResponse" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/DongHoResponse"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "totalItems" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "items", "page", "size", "totalItems", "totalPages" ]
+      },
       "ApiResponsePageResponseKhuVucDungChungResponse" : {
         "type" : "object",
         "properties" : {
@@ -4485,6 +5124,46 @@
           }
         },
         "required" : [ "dangCuTru", "deNghiCuTru", "lichSuCuTru", "sapBatDau" ]
+      },
+      "ApiResponseDongHoCanHoResponse" : {
+        "type" : "object",
+        "properties" : {
+          "success" : {
+            "type" : "boolean"
+          },
+          "code" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/DongHoCanHoResponse"
+          },
+          "timestamp" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "DongHoCanHoResponse" : {
+        "type" : "object",
+        "properties" : {
+          "dangDung" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/DongHoResponse"
+            }
+          },
+          "daNgung" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/DongHoResponse"
+            }
+          }
+        },
+        "required" : [ "daNgung", "dangDung" ]
       },
       "ApiResponsePageResponseTaiKhoanTomTat" : {
         "type" : "object",

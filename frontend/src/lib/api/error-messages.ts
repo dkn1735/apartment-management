@@ -68,6 +68,13 @@ export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
   PHUONGTIEN_CHUYEN_TRANG_THAI_KHONG_HOP_LE:
     "Không thể chuyển phương tiện từ trạng thái hiện tại sang trạng thái đã chọn.",
   PHUONGTIEN_DON_KHONG_CON_CHO_DUYET: "Đơn đăng ký phương tiện không còn ở trạng thái chờ duyệt.",
+  // Spec 0017: danh mục và quản lý đồng hồ
+  CHISO_CAN_DA_CO_DONG_HO: "Căn hộ đã có đồng hồ loại này đang hoạt động.",
+  CHISO_TRUNG_SO_SERI: "Số seri đã được dùng cho đồng hồ khác.",
+  CHISO_DONG_HO_DA_NGUNG: "Đồng hồ đã ngừng sử dụng.",
+  CHISO_DA_CO_BAN_GHI: "Đồng hồ đã có bản ghi chỉ số, không sửa được chỉ số ban đầu và ngày lắp đặt.",
+  CHISO_NGAY_KHONG_HOP_LE: "Ngày đã chọn không hợp lệ với lịch sử đồng hồ.",
+  CHISO_CHI_SO_CUOI_NHO_HON: "Chỉ số cuối không được nhỏ hơn chỉ số gần nhất.",
 };
 
 /** Câu khi bị khóa tạm, có số phút làm tròn lên từ `Retry-After` (spec 0009, AC-13); thiếu thì câu mặc định. */

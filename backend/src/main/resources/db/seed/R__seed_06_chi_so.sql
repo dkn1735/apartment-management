@@ -1,0 +1,58 @@
+-- Đồng hồ và bản ghi chỉ số mẫu (spec 0017, AC-16). Chạy sau R__seed_01 đến 03: dùng căn hộ,
+-- khu vực dùng chung của tòa A, BQL 0900000002 và kỹ thuật viên 0900000003.
+-- Chạy lại an toàn: mỗi đồng hồ mẫu có so_seri cố định và duy nhất trong seed.
+
+-- Đồng hồ (kể cả đồng hồ đã ngừng)
+INSERT INTO dong_ho_tieu_thu (ma_can_ho, ma_khu_vuc, loai_dong_ho, vi_tri_lap_dat, so_seri, chi_so_ban_dau,
+    ngay_lap_dat, trang_thai_dong_ho, chi_so_cuoi, ngay_ngung, ly_do_ngung, ma_nvbql_cap_nhat)
+SELECT v.ma_can_ho, k.ma_khu_vuc, v.loai, v.vi_tri, v.so_seri, v.chi_so_ban_dau, DATE '2026-01-05',
+    CASE WHEN v.ngay_ngung IS NULL THEN 'Đang hoạt động' ELSE 'Ngừng sử dụng' END,
+    v.chi_so_cuoi, v.ngay_ngung, v.ly_do, b.ma_nv
+FROM (VALUES
+        ('A-0101', NULL, 'Điện', 'Hộp kỹ thuật tầng 1', 'SEED-DH-001', 1200.00, NULL::numeric, NULL::date, NULL),
+        ('A-0101', NULL, 'Nước', 'Hộp kỹ thuật tầng 1', 'SEED-DH-002', 85.50, NULL, NULL, NULL),
+        ('A-0201', NULL, 'Điện', 'Hộp kỹ thuật tầng 2', 'SEED-DH-003', 640.00, NULL, NULL, NULL),
+        ('A-0201', NULL, 'Nước', 'Hộp kỹ thuật tầng 2', 'SEED-DH-004', 42.00, NULL, NULL, NULL),
+        ('A-0301', NULL, 'Điện', 'Hộp kỹ thuật tầng 3', 'SEED-DH-005', 300.00, 455.50, DATE '2026-06-15',
+            'Thay đồng hồ định kỳ'),
+        ('A-0103', NULL, 'Nước', 'Hộp kỹ thuật tầng 1', 'SEED-DH-006', 10.00, NULL, DATE '2026-07-01',
+            'Vỡ mặt kính, không đọc được số'),
+        (NULL, 'Sảnh chính', 'Điện', 'Tủ điện sảnh', 'SEED-DH-007', 5000.00, NULL, NULL, NULL),
+        (NULL, 'Phòng kỹ thuật điện nước', 'Nước', 'Đường ống cấp tổng', 'SEED-DH-008', 900.00, NULL, NULL, NULL))
+    AS v (ma_can_ho, ten_khu_vuc, loai, vi_tri, so_seri, chi_so_ban_dau, chi_so_cuoi, ngay_ngung, ly_do)
+LEFT JOIN khu_vuc_dung_chung k ON k.ma_toa_nha = 'A' AND k.ten_khu_vuc = v.ten_khu_vuc
+CROSS JOIN (
+    SELECT q.ma_nv FROM nhan_vien_bql q
+    JOIN nguoi_dung_he_thong nq ON nq.ma_nguoi_dung = q.ma_nguoi_dung
+    WHERE nq.so_dien_thoai = '0900000002') AS b
+WHERE NOT EXISTS (SELECT 1 FROM dong_ho_tieu_thu d WHERE d.so_seri = v.so_seri)
+ON CONFLICT DO NOTHING;
+
+-- Đồng hồ thay thế cho SEED-DH-005
+INSERT INTO dong_ho_tieu_thu (ma_can_ho, loai_dong_ho, vi_tri_lap_dat, so_seri, chi_so_ban_dau, ngay_lap_dat,
+    ma_dong_ho_thay_cho, ma_nvbql_cap_nhat)
+SELECT cu.ma_can_ho, cu.loai_dong_ho, cu.vi_tri_lap_dat, 'SEED-DH-009', 0.00, cu.ngay_ngung, cu.ma_dong_ho,
+    cu.ma_nvbql_cap_nhat
+FROM dong_ho_tieu_thu cu
+WHERE cu.so_seri = 'SEED-DH-005' AND cu.trang_thai_dong_ho = 'Ngừng sử dụng'
+    AND NOT EXISTS (SELECT 1 FROM dong_ho_tieu_thu d WHERE d.so_seri = 'SEED-DH-009')
+ON CONFLICT DO NOTHING;
+
+-- Bản ghi của tháng lúc seed, đủ ba trạng thái; các đồng hồ còn lại chưa ghi
+INSERT INTO bang_ghi_chi_so (ma_dong_ho, ma_nv_ky_thuat, ky_ghi_chi_so, chi_so_ky_truoc, chi_so_hien_tai,
+    luong_tieu_thu, ghi_chu_bat_thuong, trang_thai_ghi)
+SELECT d.ma_dong_ho, kt.ma_nv, ky.ky, d.chi_so_ban_dau, d.chi_so_ban_dau + v.tieu_thu, v.tieu_thu, v.ghi_chu,
+    v.trang_thai
+FROM (VALUES
+        ('SEED-DH-001', 125.00::numeric, NULL, 'Đã ghi nhận'),
+        ('SEED-DH-002', NULL, 'Chỉ số tăng bất thường', 'Chờ xác minh ngoại lệ'),
+        ('SEED-DH-003', NULL, 'Mặt đồng hồ mờ, không đọc được', 'Chưa ghi nhận/Đồng hồ lỗi'))
+    AS v (so_seri, tieu_thu, ghi_chu, trang_thai)
+JOIN dong_ho_tieu_thu d ON d.so_seri = v.so_seri AND d.trang_thai_dong_ho = 'Đang hoạt động'
+CROSS JOIN (SELECT to_char(now() AT TIME ZONE 'Asia/Ho_Chi_Minh', 'YYYY-MM') AS ky) AS ky
+CROSS JOIN (
+    SELECT t.ma_nv FROM nhan_vien_ky_thuat t
+    JOIN nguoi_dung_he_thong n ON n.ma_nguoi_dung = t.ma_nguoi_dung
+    WHERE n.so_dien_thoai = '0900000003') AS kt
+WHERE NOT EXISTS (
+    SELECT 1 FROM bang_ghi_chi_so g WHERE g.ma_dong_ho = d.ma_dong_ho AND g.ky_ghi_chi_so = ky.ky);

@@ -230,7 +230,7 @@ class SchemaMigrationTest {
 		Connection connection = DataSourceUtils.getConnection(this.dataSource);
 		try {
 			for (String seed : List.of("R__seed_01_xac_thuc.sql", "R__seed_02_khong_gian.sql", "R__seed_03_can_ho.sql",
-					"R__seed_04_cu_tru.sql", "R__seed_05_phuong_tien.sql")) {
+					"R__seed_04_cu_tru.sql", "R__seed_05_phuong_tien.sql", "R__seed_06_chi_so.sql")) {
 				ScriptUtils.executeSqlScript(connection,
 						new EncodedResource(new ClassPathResource("db/seed/" + seed), StandardCharsets.UTF_8));
 			}
@@ -281,6 +281,45 @@ class SchemaMigrationTest {
 				INSERT INTO phuong_tien (ma_can_ho, ma_cu_dan_so_huu, loai_phuong_tien, bien_so, trang_thai_dang_ky)
 				SELECT 'A-0201', c.ma_cu_dan, '%s', %s, '%s' FROM cu_dan c LIMIT 1""".formatted(loai, bienSo,
 				trangThai);
+	}
+
+	// Spec 0017, AC-1
+	@Test
+	void v21CoRangBuocVaIndexCuaDongHo() {
+		assertThat(this.jdbc.queryForList(
+				"SELECT conname FROM pg_constraint WHERE conrelid = 'dong_ho_tieu_thu'::regclass", String.class))
+			.contains("chk_dongho_trangthai", "chk_dongho_so_seri", "chk_dongho_chi_so_ban_dau",
+					"chk_dongho_chi_so_cuoi", "chk_dongho_ngay_ngung", "chk_dongho_ngung", "fk_dongho_thay_cho",
+					"uq_dong_ho_thay_cho", "fk_dongho_nvbql_cap_nhat");
+		assertThat(this.jdbc.queryForList("SELECT indexname FROM pg_indexes WHERE tablename = 'dong_ho_tieu_thu'",
+				String.class))
+			.contains("uq_dong_ho_can_ho_loai_hoat_dong", "uq_dong_ho_so_seri_hoat_dong", "idx_dongho_canho",
+					"idx_dongho_khuvuc", "idx_dongho_nvbql_cap_nhat");
+	}
+
+	// Spec 0017, AC-1
+	@ParameterizedTest(name = "{0}")
+	@MethodSource("dongHoSai")
+	@Transactional
+	void dbTuChoiDongHoSai(String truongHop, String sql) {
+		assertSqlState(CHECK_VIOLATION, () -> this.jdbc.update(sql));
+	}
+
+	static Stream<Arguments> dongHoSai() {
+		return Stream.of(Arguments.of("trạng thái cũ", chenDongHo("'Đã ghi nhận'", "NULL", "0", "NULL")),
+				Arguments.of("seri chưa chuẩn hóa", chenDongHo("'Đang hoạt động'", "'ab 1'", "0", "NULL")),
+				Arguments.of("chỉ số âm", chenDongHo("'Đang hoạt động'", "NULL", "-1", "NULL")),
+				Arguments.of("đã ngừng thiếu ngày ngừng", chenDongHo("'Ngừng sử dụng'", "NULL", "0", "NULL")),
+				Arguments.of("đang dùng mà có ngày ngừng",
+						chenDongHo("'Đang hoạt động'", "NULL", "0", "DATE '2026-02-01'")));
+	}
+
+	private static String chenDongHo(String trangThai, String soSeri, String chiSo, String ngayNgung) {
+		return """
+				INSERT INTO dong_ho_tieu_thu (ma_can_ho, loai_dong_ho, vi_tri_lap_dat, trang_thai_dong_ho, so_seri,
+				    chi_so_ban_dau, ngay_lap_dat, ngay_ngung)
+				VALUES ('A-0202', 'Điện', 'Tủ', %s, %s, %s, DATE '2026-01-01', %s)""".formatted(trangThai, soSeri,
+				chiSo, ngayNgung);
 	}
 
 	// Spec 0016, AC-13
