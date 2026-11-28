@@ -96,10 +96,20 @@ final class DocTruong {
 			loi(truong, "Vui lòng nhập chỉ số");
 			return null;
 		}
+		return soThapPhan(raw, truong, CHI_SO_TOI_DA, true,
+				"Chỉ số phải từ 0 đến 9999999999,99 và tối đa 2 chữ số thập phân");
+	}
+
+	/**
+	 * Số JSON tối đa 2 chữ số thập phân, không âm và không quá {@code toiDa}.
+	 * @param nhanKhong nhận cả số 0
+	 */
+	BigDecimal soThapPhan(JsonNode raw, String truong, BigDecimal toiDa, boolean nhanKhong, String cau) {
 		if (raw.isNumber()) {
 			try {
 				BigDecimal value = raw.decimalValue();
-				if (value.signum() >= 0 && value.compareTo(CHI_SO_TOI_DA) <= 0
+				int dau = value.signum();
+				if ((dau > 0 || (dau == 0 && nhanKhong)) && value.compareTo(toiDa) <= 0
 						&& value.stripTrailingZeros().scale() <= 2) {
 					return value.setScale(2);
 				}
@@ -108,7 +118,7 @@ final class DocTruong {
 				// Số quá lớn để đọc thành BigDecimal: rơi xuống lỗi chung
 			}
 		}
-		loi(truong, "Chỉ số phải từ 0 đến 9999999999,99 và tối đa 2 chữ số thập phân");
+		loi(truong, cau);
 		return null;
 	}
 

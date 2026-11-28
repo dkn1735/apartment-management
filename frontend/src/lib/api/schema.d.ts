@@ -92,6 +92,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/meter-readings/{readingId}/verify-exception": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Xác minh ngoại lệ (API-UC03-05)
+         * @description Duyệt với lượng tính ở server theo loại ngoại lệ, hoặc từ chối thành đồng hồ lỗi.
+         *
+         *     Vai trò được phép: BAN_QUAN_LY
+         */
+        put: operations["xacMinh"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/change-password": {
         parameters: {
             query?: never;
@@ -457,7 +479,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * Hàng đợi chờ xác minh và đồng hồ lỗi
+         * @description Mọi kỳ, chỉ tòa trong phạm vi. Mặc định chỉ bản ghi chờ xác minh, kỳ cũ trước. trangThaiGhi lặp được; conLoi chỉ giữ đồng hồ còn lỗi.
+         *
+         *     Vai trò được phép: BAN_QUAN_LY
+         */
+        get: operations["hangDoi"];
         put?: never;
         /**
          * Ghi chỉ số kỳ hiện tại (API-UC03-03)
@@ -466,6 +494,28 @@ export interface paths {
          *     Vai trò được phép: KY_THUAT
          */
         post: operations["ghi"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/meter-readings/exception-report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Báo sự cố đồng hồ (API-UC03-04)
+         * @description Đứt niêm phong kèm chỉ số và chờ BQL xác minh; hỏng hoặc không tiếp cận thành đồng hồ lỗi.
+         *
+         *     Vai trò được phép: KY_THUAT
+         */
+        post: operations["baoSuCo"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1207,6 +1257,37 @@ export interface components {
             hoTenNguoiSua: string | null;
             /** Format: date-time */
             suaLuc: string | null;
+            /** @enum {string|null} */
+            loaiSuCo: "Đồng hồ hỏng" | "Đứt niêm phong" | "Không tiếp cận được" | null;
+            /** @enum {string|null} */
+            ketQuaXacMinh: "Đã duyệt" | "Từ chối" | null;
+            /** @enum {string|null} */
+            loaiNgoaiLe: "Chấp nhận số đọc" | "Quay vòng số" | "Thay đồng hồ" | "Điều chỉnh" | null;
+            giaTriQuayVong: number | null;
+            chiSoCuoiCu: number | null;
+            chiSoDauMoi: number | null;
+            ghiChuXacMinh: string | null;
+            hoTenNguoiXacMinh: string | null;
+            /** Format: date-time */
+            xacMinhLuc: string | null;
+        };
+        XacMinhNgoaiLeRequest: {
+            /** @enum {string} */
+            ketQua: "DUYET" | "TU_CHOI";
+            /**
+             * @description Bắt buộc khi duyệt
+             * @enum {string|null}
+             */
+            loaiNgoaiLe?: "Chấp nhận số đọc" | "Quay vòng số" | "Thay đồng hồ" | "Điều chỉnh" | null;
+            /** @description Chỉ cho Quay vòng số */
+            giaTriQuayVong?: string | null;
+            /** @description Chỉ cho Thay đồng hồ */
+            chiSoCuoiCu?: string | null;
+            /** @description Chỉ cho Thay đồng hồ */
+            chiSoDauMoi?: string | null;
+            /** @description Chỉ cho Điều chỉnh */
+            luongTieuThu?: string | null;
+            ghiChuXacMinh: string;
         };
         DoiMatKhauRequest: {
             matKhauCu: string;
@@ -1479,6 +1560,16 @@ export interface components {
             /** @description Bắt buộc khi xacNhanBatThuong là true */
             ghiChu?: string | null;
             xacNhanBatThuong?: string;
+        };
+        BaoSuCoRequest: {
+            maDongHo: string;
+            /** @example 2026-11 */
+            kyGhiChiSo: string;
+            /** @enum {string} */
+            loaiSuCo: "Đồng hồ hỏng" | "Đứt niêm phong" | "Không tiếp cận được";
+            ghiChu: string;
+            /** @description Bắt buộc khi đứt niêm phong, cấm gửi với loại khác */
+            chiSoHienTai?: string | null;
         };
         ThemToaNhaRequest: {
             /** @example B */
@@ -1828,6 +1919,30 @@ export interface components {
             kyTruoc: string | null;
             mucSoSanh: number | null;
             banGhiKyHienTai: components["schemas"]["BanGhiChiSoResponse"] | null;
+        };
+        ApiResponsePageResponseBanGhiHangDoiResponse: {
+            success?: boolean;
+            /** Format: int32 */
+            code?: number;
+            message?: string;
+            data?: components["schemas"]["PageResponseBanGhiHangDoiResponse"];
+            /** Format: date-time */
+            timestamp?: string;
+        };
+        BanGhiHangDoiResponse: {
+            banGhi: components["schemas"]["BanGhiChiSoResponse"];
+            dongHo: components["schemas"]["DongHoResponse"];
+        };
+        PageResponseBanGhiHangDoiResponse: {
+            items: components["schemas"]["BanGhiHangDoiResponse"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalItems: number;
+            /** Format: int32 */
+            totalPages: number;
         };
         ApiResponsePageResponseKhuVucDungChungResponse: {
             success?: boolean;
@@ -2222,6 +2337,50 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["SuaChiSoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseBanGhiChiSoResponse"];
+                };
+            };
+            /** @description Không đủ quyền (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Lỗi theo vỏ bọc chung */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    xacMinh: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                readingId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["XacMinhNgoaiLeRequest"];
             };
         };
         responses: {
@@ -3115,6 +3274,54 @@ export interface operations {
             };
         };
     };
+    hangDoi: {
+        parameters: {
+            query?: {
+                trangThaiGhi?: string[];
+                maToaNha?: string;
+                loaiDongHo?: string;
+                kyGhiChiSo?: string;
+                conLoi?: string;
+                q?: string;
+                page?: string;
+                size?: string;
+                sort?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponsePageResponseBanGhiHangDoiResponse"];
+                };
+            };
+            /** @description Không đủ quyền (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Lỗi theo vỏ bọc chung */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     ghi: {
         parameters: {
             query?: never;
@@ -3125,6 +3332,48 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["GhiChiSoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseBanGhiChiSoResponse"];
+                };
+            };
+            /** @description Không đủ quyền (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Lỗi theo vỏ bọc chung */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    baoSuCo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BaoSuCoRequest"];
             };
         };
         responses: {

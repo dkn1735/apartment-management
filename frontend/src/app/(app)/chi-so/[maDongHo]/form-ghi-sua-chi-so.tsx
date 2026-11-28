@@ -43,11 +43,12 @@ type FormGhiSuaChiSoProps = {
   onThanhCong: (banGhi: BanGhiChiSo) => void;
   onTaiLaiThongTin: () => Promise<void>;
   onBoQua?: () => void;
+  onBaoSuCo?: () => void;
   onHuySua?: () => void;
 };
 
 /**
- * Form ghi mới hoặc sửa chỉ số kỳ hiện tại (spec 0018, AC-15, AC-16, AC-17, AC-19).
+ * Form ghi mới hoặc sửa chỉ số kỳ hiện tại (spec 0018, AC-15, AC-16, AC-17, AC-19; spec 0019, AC-10, AC-16).
  */
 export function FormGhiSuaChiSo({
   mode,
@@ -60,10 +61,13 @@ export function FormGhiSuaChiSo({
   onThanhCong,
   onTaiLaiThongTin,
   onBoQua,
+  onBaoSuCo,
   onHuySua,
 }: FormGhiSuaChiSoProps) {
   const canhBaoId = useId();
   const [serverBatThuong, setServerBatThuong] = useState(false);
+  const laGhiLaiLoi = mode === "sua" && banGhiHienTai?.trangThaiGhi === "Chưa ghi nhận/Đồng hồ lỗi";
+  const laDutNiemPhong = mode === "sua" && banGhiHienTai?.loaiSuCo === "Đứt niêm phong";
 
   const schema = useMemo(
     () =>
@@ -86,11 +90,18 @@ export function FormGhiSuaChiSo({
           const ghiChuChuan = values.ghiChu.normalize("NFC").trim() || null;
           const khongDoi =
             mode === "sua" &&
+            !laGhiLaiLoi &&
             banGhiHienTai?.chiSoHienTai !== null &&
             banGhiHienTai?.chiSoHienTai !== undefined &&
             so === banGhiHienTai.chiSoHienTai &&
             ghiChuChuan === (banGhiHienTai.ghiChu ?? null);
           if (khongDoi) return;
+          if (laDutNiemPhong) {
+            if (doDaiCodePoint(values.ghiChu) < 1) {
+              ctx.addIssue({ code: "custom", path: ["ghiChu"], message: "Vui lòng ghi chú lý do bất thường" });
+            }
+            return;
+          }
           const ketQua = phanLoaiChiSo(so, chiSoKyTruoc, mucSoSanh);
           if (ketQua.batThuong || serverBatThuong) {
             if (doDaiCodePoint(values.ghiChu) < 1) {
@@ -105,7 +116,7 @@ export function FormGhiSuaChiSo({
             }
           }
         }),
-    [mode, banGhiHienTai, chiSoKyTruoc, mucSoSanh, serverBatThuong],
+    [mode, banGhiHienTai, chiSoKyTruoc, mucSoSanh, serverBatThuong, laGhiLaiLoi, laDutNiemPhong],
   );
 
   const form = useApiForm({
@@ -127,6 +138,7 @@ export function FormGhiSuaChiSo({
   const ghiChuChuan = ghiChuRaw.normalize("NFC").trim() || null;
   const khongDoiKhiSua =
     mode === "sua" &&
+    !laGhiLaiLoi &&
     soHopLe !== undefined &&
     banGhiHienTai?.chiSoHienTai !== null &&
     banGhiHienTai?.chiSoHienTai !== undefined &&
@@ -134,8 +146,9 @@ export function FormGhiSuaChiSo({
     ghiChuChuan === (banGhiHienTai.ghiChu ?? null);
 
   const ketQuaTam = soHopLe !== undefined ? phanLoaiChiSo(soHopLe, chiSoKyTruoc, mucSoSanh) : null;
-  const loiCanhBao = ketQuaTam && !khongDoiKhiSua ? thongBaoCanhBaoChiSo(ketQuaTam, chiSoKyTruoc, mucSoSanh) : null;
-  const canXacNhan = Boolean(loiCanhBao) || (serverBatThuong && !khongDoiKhiSua);
+  const loiCanhBao =
+    !laDutNiemPhong && ketQuaTam && !khongDoiKhiSua ? thongBaoCanhBaoChiSo(ketQuaTam, chiSoKyTruoc, mucSoSanh) : null;
+  const canXacNhan = !laDutNiemPhong && (Boolean(loiCanhBao) || (serverBatThuong && !khongDoiKhiSua));
   const coLoiMang =
     form.formError !== null && (form.formError.errorCode === "BACKEND_UNAVAILABLE" || form.formError.status >= 500);
 
@@ -178,7 +191,8 @@ export function FormGhiSuaChiSo({
     }
   });
 
-  const tieuDe = mode === "ghi" ? "Ghi chỉ số mới" : "Sửa chỉ số kỳ hiện tại";
+  const tieuDe =
+    mode === "ghi" ? "Ghi chỉ số mới" : laGhiLaiLoi ? "Ghi lại chỉ số kỳ hiện tại" : "Sửa chỉ số kỳ hiện tại";
 
   return (
     <Card className="max-w-2xl">
@@ -195,9 +209,11 @@ export function FormGhiSuaChiSo({
               label="Chỉ số hiện tại"
               required
               description={
-                ketQuaTam && !ketQuaTam.batThuong
-                  ? `Lượng tiêu thụ dự kiến: ${formatChiSo(ketQuaTam.luongTieuThu)}`
-                  : "Nhập số đọc trên đồng hồ, tối đa 2 chữ số thập phân (ví dụ: 1234,5)"
+                laDutNiemPhong
+                  ? "Bản ghi đứt niêm phong luôn chờ BQL xác minh"
+                  : ketQuaTam && !ketQuaTam.batThuong
+                    ? `Lượng tiêu thụ dự kiến: ${formatChiSo(ketQuaTam.luongTieuThu)}`
+                    : "Nhập số đọc trên đồng hồ, tối đa 2 chữ số thập phân (ví dụ: 1234,5)"
               }
               render={(field) => {
                 const describedBy = [field["aria-describedby"], loiCanhBao ? canhBaoId : null]
@@ -226,10 +242,10 @@ export function FormGhiSuaChiSo({
               control={form.control}
               name="ghiChu"
               label="Ghi chú"
-              required={canXacNhan}
+              required={canXacNhan || laDutNiemPhong}
               description={
-                canXacNhan
-                  ? `Bắt buộc khi chỉ số bất thường, tối đa ${GHI_CHU_TOI_DA} ký tự`
+                canXacNhan || laDutNiemPhong
+                  ? `Bắt buộc khi chỉ số bất thường hoặc đứt niêm phong, tối đa ${GHI_CHU_TOI_DA} ký tự`
                   : `Tùy chọn, tối đa ${GHI_CHU_TOI_DA} ký tự`
               }
               render={(field) => <Textarea rows={3} maxLength={GHI_CHU_TOI_DA} {...field} />}
@@ -262,6 +278,11 @@ export function FormGhiSuaChiSo({
             <SubmitButton form={form} size="lg">
               {coLoiMang ? "Thử lại" : mode === "ghi" ? "Lưu chỉ số" : "Lưu chỉnh sửa"}
             </SubmitButton>
+            {mode === "ghi" && onBaoSuCo && (
+              <Button type="button" variant="outline" size="lg" onClick={onBaoSuCo}>
+                Báo sự cố
+              </Button>
+            )}
             {mode === "ghi" && onBoQua && (
               <Button type="button" variant="outline" size="lg" loading={dangBoQua} onClick={onBoQua}>
                 Bỏ qua

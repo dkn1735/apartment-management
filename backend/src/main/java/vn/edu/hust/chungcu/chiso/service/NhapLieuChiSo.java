@@ -56,7 +56,7 @@ final class NhapLieuChiSo {
 		return new Ghi(maDongHo.toUpperCase(Locale.ROOT), ky, chiSo, ghiChu, xacNhan);
 	}
 
-	private static String ky(DocTruong doc, JsonNode raw) {
+	static String ky(DocTruong doc, JsonNode raw) {
 		if (!DocTruong.vang(raw) && !raw.isString()) {
 			doc.loi("kyGhiChiSo", "Giá trị không hợp lệ");
 			return null;

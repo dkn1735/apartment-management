@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
 import java.sql.SQLException;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -28,6 +29,7 @@ import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
+import vn.edu.hust.chungcu.common.error.LoiCoSoDuLieu;
 
 /**
  * Kiểm tra schema do Flyway tạo và dữ liệu mẫu (spec 0002). Mỗi kịch bản ghi dữ liệu chạy
@@ -372,6 +374,161 @@ class SchemaMigrationTest {
 				SELECT d.ma_dong_ho, k.ma_nv, '2020-01', 0, %s, %s, %s, %s, %s, %s
 				FROM dong_ho_tieu_thu d CROSS JOIN nhan_vien_ky_thuat k WHERE d.so_seri = 'SEED-DH-007' LIMIT 1"""
 			.formatted(chiSo, luong, trangThai, tang, ghiChu, suaLuc);
+	}
+
+	// Spec 0019, AC-1
+	@Test
+	void v23CoCotRangBuocVaIndexCuaXacMinh() {
+		assertThat(this.jdbc.queryForList(
+				"SELECT column_name FROM information_schema.columns WHERE table_name = 'bang_ghi_chi_so'",
+				String.class))
+			.contains("loai_su_co", "ket_qua_xac_minh", "loai_ngoai_le", "gia_tri_quay_vong", "chi_so_cuoi_cu",
+					"chi_so_dau_moi", "ghi_chu_xac_minh", "xac_minh_luc");
+		assertThat(this.jdbc.queryForList(
+				"SELECT conname FROM pg_constraint WHERE conrelid = 'bang_ghi_chi_so'::regclass", String.class))
+			.contains("chk_bgcs_da_ghi_nhan", "chk_bgcs_dong_ho_loi", "chk_bgcs_loai_su_co", "chk_bgcs_ket_qua_gia_tri",
+					"chk_bgcs_loai_ngoai_le_gia_tri", "chk_bgcs_chi_so_cuoi_cu", "chk_bgcs_chi_so_dau_moi",
+					"chk_bgcs_nguon_loi", "chk_bgcs_dut_niem_phong", "chk_bgcs_su_co_khong_so", "chk_bgcs_xac_minh_du",
+					"chk_bgcs_ket_qua", "chk_bgcs_ngoai_le_dau_vao", "chk_bgcs_ngoai_le_da_duyet", "chk_bgcs_quay_vong",
+					"chk_bgcs_thay_dong_ho", "chk_bgcs_xac_minh_khong_tang");
+		assertThat(this.jdbc.queryForObject("SELECT indexdef FROM pg_indexes WHERE indexname = 'idx_bgcs_cho_xac_minh'",
+				String.class))
+			.contains("ky_ghi_chi_so", "WHERE", "Chờ xác minh ngoại lệ");
+	}
+
+	/**
+	 * Mỗi trường hợp phải bị đúng ràng buộc đang kiểm chặn (spec 0019, AC-1). Dòng gốc là
+	 * một bản ghi chờ hợp lệ, mỗi trường hợp đổi vài cột.
+	 */
+	@ParameterizedTest(name = "{0}: {1}")
+	@MethodSource("xacMinhSai")
+	@Transactional
+	void dbTuChoiXacMinhSai(String rangBuoc, String truongHop, Map<String, String> doi) {
+		assertThatThrownBy(() -> this.jdbc.update(banGhiXacMinh(doi))).satisfies((ex) -> {
+			assertThat(sqlState(ex)).isEqualTo(CHECK_VIOLATION);
+			assertThat(LoiCoSoDuLieu.tenRangBuoc(ex)).contains(rangBuoc);
+		});
+	}
+
+	/** Dòng đúng của từng loại ngoại lệ, từ chối và sự cố đều qua mọi CHECK. */
+	@ParameterizedTest(name = "{0}")
+	@MethodSource("xacMinhDung")
+	@Transactional
+	void dbNhanXacMinhDung(String truongHop, Map<String, String> doi) {
+		assertThat(this.jdbc.update(banGhiXacMinh(doi))).isEqualTo(1);
+	}
+
+	/**
+	 * PostgreSQL kiểm CHECK theo thứ tự tên nên {@code chk_bgcs_ket_qua} chặn trước
+	 * {@code chk_bgcs_ket_qua_gia_tri}; ca này chỉ kiểm được là bị CHECK từ chối.
+	 */
+	@Test
+	@Transactional
+	void dbTuChoiKetQuaXacMinhLa() {
+		assertSqlState(CHECK_VIOLATION, () -> this.jdbc.update(banGhiXacMinh(xacMinh("'Khác'", Map.of()))));
+	}
+
+	static Stream<Arguments> xacMinhDung() {
+		return Stream.of(Arguments.of("chờ xác minh", Map.of()),
+				Arguments.of("chấp nhận số đọc", daDuyet("'Chấp nhận số đọc'", "50", Map.of())),
+				Arguments.of("quay vòng",
+						daDuyet("'Quay vòng số'", "950", Map.of("chi_so_hien_tai", "50", "gia_tri_quay_vong", "1000"))),
+				Arguments.of("thay đồng hồ",
+						daDuyet("'Thay đồng hồ'", "60", Map.of("chi_so_cuoi_cu", "120", "chi_so_dau_moi", "110"))),
+				Arguments.of("điều chỉnh", daDuyet("'Điều chỉnh'", "7", Map.of())),
+				Arguments.of("từ chối giữ số", tuChoi(Map.of())), Arguments.of("báo hỏng", loi(Map.of())));
+	}
+
+	static Stream<Arguments> xacMinhSai() {
+		return Stream.of(Arguments.of("chk_bgcs_chi_so_cuoi_cu", "chỉ số cuối cũ âm", Map.of("chi_so_cuoi_cu", "-1")),
+				Arguments.of("chk_bgcs_chi_so_dau_moi", "chỉ số đầu mới âm", Map.of("chi_so_dau_moi", "-1")),
+				Arguments.of("chk_bgcs_loai_ngoai_le_gia_tri", "loại ngoại lệ lạ", Map.of("loai_ngoai_le", "'Khác'")),
+				Arguments.of("chk_bgcs_da_ghi_nhan", "quay vòng lệch công thức",
+						daDuyet("'Quay vòng số'", "1", Map.of("chi_so_hien_tai", "50", "gia_tri_quay_vong", "1000"))),
+				Arguments.of("chk_bgcs_dong_ho_loi", "lỗi chưa xác minh mà giữ số",
+						loi(Map.of("chi_so_hien_tai", "150"))),
+				Arguments.of("chk_bgcs_loai_su_co", "loại sự cố lạ", loi(Map.of("loai_su_co", "'Mất'"))),
+				Arguments.of("chk_bgcs_nguon_loi", "lỗi không rõ nguồn", loi(Map.of("loai_su_co", "NULL"))),
+				Arguments.of("chk_bgcs_dut_niem_phong", "đứt niêm phong ghi nhận mà chưa duyệt",
+						Map.of("loai_su_co", "'Đứt niêm phong'", "trang_thai_ghi", "'Đã ghi nhận'", "luong_tieu_thu",
+								"50")),
+				Arguments.of("chk_bgcs_su_co_khong_so", "đồng hồ hỏng mà chờ xác minh",
+						Map.of("loai_su_co", "'Đồng hồ hỏng'")),
+				Arguments.of("chk_bgcs_xac_minh_du", "chỉ có giờ xác minh", Map.of("xac_minh_luc", "now()")),
+				Arguments.of("chk_bgcs_ket_qua", "đã duyệt mà vẫn chờ",
+						xacMinh("'Đã duyệt'", Map.of("loai_ngoai_le", "'Điều chỉnh'"))),
+				Arguments.of("chk_bgcs_ngoai_le_dau_vao", "điều chỉnh mà có giá trị quay vòng",
+						daDuyet("'Điều chỉnh'", "7", Map.of("gia_tri_quay_vong", "1000"))),
+				Arguments.of("chk_bgcs_ngoai_le_da_duyet", "có loại ngoại lệ mà chưa duyệt",
+						Map.of("loai_ngoai_le", "'Điều chỉnh'")),
+				Arguments.of("chk_bgcs_quay_vong", "quay vòng mà số không giảm",
+						daDuyet("'Quay vòng số'", "1050", Map.of("gia_tri_quay_vong", "1000"))),
+				Arguments.of("chk_bgcs_thay_dong_ho", "chỉ số cuối cũ nhỏ hơn kỳ trước",
+						daDuyet("'Thay đồng hồ'", "30", Map.of("chi_so_cuoi_cu", "90", "chi_so_dau_moi", "110"))),
+				Arguments.of("chk_bgcs_su_co_khong_so", "đồng hồ hỏng bị từ chối mà giữ số",
+						tuChoi(Map.of("loai_su_co", "'Đồng hồ hỏng'"))),
+				Arguments.of("chk_bgcs_xac_minh_khong_tang", "đã xác minh mà còn cờ tăng bất thường",
+						daDuyet("'Chấp nhận số đọc'", "50", Map.of("tang_bat_thuong", "true"))));
+	}
+
+	/**
+	 * {@code chk_bgcs_ngoai_le_dau_vao} đứng trước theo tên nên che mất ca này; gỡ nó
+	 * trong transaction của test để chắc {@code chk_bgcs_thay_dong_ho} tự đứng được.
+	 */
+	@Test
+	@Transactional
+	void dbThayDongHoThieuChiSoDauMoiTuBiChan() {
+		this.jdbc.execute("ALTER TABLE bang_ghi_chi_so DROP CONSTRAINT chk_bgcs_ngoai_le_dau_vao");
+		assertThatThrownBy(() -> this.jdbc.update(banGhiXacMinh(Map.of("chi_so_cuoi_cu", "120"))))
+			.satisfies((ex) -> assertThat(LoiCoSoDuLieu.tenRangBuoc(ex)).contains("chk_bgcs_thay_dong_ho"));
+	}
+
+	private static Map<String, String> xacMinh(String ketQua, Map<String, String> them) {
+		Map<String, String> doi = new LinkedHashMap<>();
+		doi.put("ket_qua_xac_minh", ketQua);
+		doi.put("ma_nvbql_xac_minh", "(SELECT ma_nv FROM nhan_vien_bql LIMIT 1)");
+		doi.put("xac_minh_luc", "now()");
+		doi.put("ghi_chu_xac_minh", "'x'");
+		doi.putAll(them);
+		return doi;
+	}
+
+	private static Map<String, String> daDuyet(String loai, String luong, Map<String, String> them) {
+		Map<String, String> doi = xacMinh("'Đã duyệt'", them);
+		doi.put("trang_thai_ghi", "'Đã ghi nhận'");
+		doi.put("loai_ngoai_le", loai);
+		doi.put("luong_tieu_thu", luong);
+		return doi;
+	}
+
+	private static Map<String, String> tuChoi(Map<String, String> them) {
+		Map<String, String> doi = xacMinh("'Từ chối'", them);
+		doi.put("trang_thai_ghi", "'Chưa ghi nhận/Đồng hồ lỗi'");
+		return doi;
+	}
+
+	private static Map<String, String> loi(Map<String, String> them) {
+		Map<String, String> doi = new LinkedHashMap<>();
+		doi.put("trang_thai_ghi", "'Chưa ghi nhận/Đồng hồ lỗi'");
+		doi.put("loai_su_co", "'Đồng hồ hỏng'");
+		doi.put("chi_so_hien_tai", "NULL");
+		doi.putAll(them);
+		return doi;
+	}
+
+	private static String banGhiXacMinh(Map<String, String> doi) {
+		Map<String, String> cot = new LinkedHashMap<>();
+		cot.put("ma_dong_ho", "d.ma_dong_ho");
+		cot.put("ma_nv_ky_thuat", "k.ma_nv");
+		cot.put("ky_ghi_chi_so", "'2020-01'");
+		cot.put("chi_so_ky_truoc", "100");
+		cot.put("chi_so_hien_tai", "150");
+		cot.put("trang_thai_ghi", "'Chờ xác minh ngoại lệ'");
+		cot.put("ghi_chu_bat_thuong", "'x'");
+		cot.putAll(doi);
+		return "INSERT INTO bang_ghi_chi_so (" + String.join(", ", cot.keySet()) + ") SELECT "
+				+ String.join(", ", cot.values()) + " FROM dong_ho_tieu_thu d CROSS JOIN nhan_vien_ky_thuat k"
+				+ " WHERE d.so_seri = 'SEED-DH-007' LIMIT 1";
 	}
 
 	// Spec 0016, AC-13

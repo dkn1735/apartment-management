@@ -86,6 +86,15 @@ const BAN_GHI_MAU: BanGhiChiSo = {
   thoiGianGhi: "2026-11-28T02:00:00Z",
   hoTenNguoiSua: null,
   suaLuc: null,
+  loaiSuCo: null,
+  ketQuaXacMinh: null,
+  loaiNgoaiLe: null,
+  giaTriQuayVong: null,
+  chiSoCuoiCu: null,
+  chiSoDauMoi: null,
+  ghiChuXacMinh: null,
+  hoTenNguoiXacMinh: null,
+  xacMinhLuc: null,
 };
 
 function hienThi(vaiTro: string[] = ["KY_THUAT"], search = "") {
@@ -305,19 +314,111 @@ describe("ChiTietGhiChiSoView (spec 0018, AC-15 đến AC-19)", () => {
     });
   });
 
-  // covers: AC-18
-  it("bản ghi đồng hồ lỗi hiện thông báo không sửa được và ẩn nút Sửa", async () => {
-    get.mockResolvedValueOnce({
+  // covers: AC-16, AC-18 (spec 0019)
+  it("bản ghi đồng hồ lỗi hiện loại sự cố và cho phép Ghi lại chỉ số bắt buộc lý do", async () => {
+    const user = userEvent.setup();
+    get.mockResolvedValue({
       ...THONG_TIN_CHUA_GHI,
       banGhiKyHienTai: {
         ...BAN_GHI_MAU,
         chiSoHienTai: null,
         luongTieuThu: null,
         trangThaiGhi: "Chưa ghi nhận/Đồng hồ lỗi",
+        loaiSuCo: "Không tiếp cận được",
+        ghiChu: "Khóa cửa căn hộ",
+      },
+    });
+    put.mockResolvedValue({ ...BAN_GHI_MAU, chiSoHienTai: 1215, luongTieuThu: 15, lyDoChinhSua: "Chủ nhà mở cửa" });
+
+    hienThi(["KY_THUAT"]);
+    expect(await screen.findByText("Không tiếp cận được")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Ghi lại chỉ số/i }));
+
+    expect(await screen.findByRole("heading", { name: "Ghi lại chỉ số kỳ hiện tại" })).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: /Ghi chú/i })).toHaveValue("Khóa cửa căn hộ");
+    await user.type(screen.getByRole("textbox", { name: /Chỉ số hiện tại/i }), "1215");
+    await user.type(screen.getByRole("textbox", { name: /Lý do chỉnh sửa/i }), "Chủ nhà mở cửa");
+    await user.click(screen.getByRole("button", { name: "Lưu chỉnh sửa" }));
+
+    await waitFor(() =>
+      expect(put).toHaveBeenCalledWith("/api/v1/meter-readings/{readingId}", {
+        params: { path: { readingId: "BG00000001" } },
+        body: { chiSoHienTai: 1215, ghiChu: "Khóa cửa căn hộ", lyDo: "Chủ nhà mở cửa", xacNhanBatThuong: false },
+      }),
+    );
+  });
+
+  // covers: AC-16, AC-18 (spec 0019)
+  it("Kỹ thuật báo sự cố: chỉ hiện ô chỉ số khi chọn Đứt niêm phong và hiện nút Đồng hồ tiếp theo", async () => {
+    const user = userEvent.setup();
+    post.mockResolvedValue({
+      ...BAN_GHI_MAU,
+      chiSoHienTai: 1210,
+      luongTieuThu: null,
+      trangThaiGhi: "Chờ xác minh ngoại lệ",
+      loaiSuCo: "Đứt niêm phong",
+      ghiChu: "Đứt dây chì",
+    });
+
+    const { container } = hienThi(["KY_THUAT"]);
+    await user.click(await screen.findByRole("button", { name: "Báo sự cố" }));
+
+    expect(screen.queryByRole("textbox", { name: /Chỉ số hiện tại/i })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("combobox", { name: /Loại sự cố/i }));
+    await user.click(await screen.findByRole("option", { name: "Đứt niêm phong" }));
+
+    const oChiSo = await screen.findByRole("textbox", { name: /Chỉ số hiện tại/i });
+    await user.type(oChiSo, "1210");
+    await user.type(screen.getByRole("textbox", { name: /Mô tả sự cố/i }), "Đứt dây chì");
+    await user.click(screen.getByRole("button", { name: "Gửi báo sự cố" }));
+
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith("/api/v1/meter-readings/exception-report", {
+        body: {
+          maDongHo: "DH00000001",
+          kyGhiChiSo: "2026-11",
+          loaiSuCo: "Đứt niêm phong",
+          ghiChu: "Đứt dây chì",
+          chiSoHienTai: 1210,
+        },
+      }),
+    );
+    expect(await screen.findByRole("status")).toHaveTextContent("Chờ BQL xác minh");
+    expect(screen.getByRole("button", { name: /Đồng hồ tiếp theo/i })).toBeInTheDocument();
+    await expectNoA11yViolations(container);
+  });
+
+  // covers: AC-16 (spec 0019)
+  it("Bản ghi chờ đứt niêm phong hiện thông báo và nút Xác minh cho BQL; bản ghi đã duyệt ẩn Sửa", async () => {
+    get.mockResolvedValueOnce({
+      ...THONG_TIN_CHUA_GHI,
+      banGhiKyHienTai: {
+        ...BAN_GHI_MAU,
+        chiSoHienTai: 1210,
+        luongTieuThu: null,
+        trangThaiGhi: "Chờ xác minh ngoại lệ",
+        loaiSuCo: "Đứt niêm phong",
+        ghiChu: "Đứt dây chì",
+      },
+    });
+    const { unmount } = hienThi(["BAN_QUAN_LY"]);
+    expect(await screen.findByText("Bản ghi đứt niêm phong luôn chờ BQL xác minh.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Xác minh" })).toBeInTheDocument();
+    unmount();
+
+    get.mockResolvedValueOnce({
+      ...THONG_TIN_CHUA_GHI,
+      banGhiKyHienTai: {
+        ...BAN_GHI_MAU,
+        ketQuaXacMinh: "Đã duyệt",
+        loaiNgoaiLe: "Chấp nhận số đọc",
+        ghiChuXacMinh: "Đã kiểm tra thực tế",
+        hoTenNguoiXacMinh: "Nguyễn BQL",
+        xacMinhLuc: "2026-11-28T04:00:00Z",
       },
     });
     hienThi(["BAN_QUAN_LY"]);
-    expect(await screen.findByText("Bản ghi đồng hồ lỗi")).toBeInTheDocument();
+    expect(await screen.findByText("Đã duyệt: Chấp nhận số đọc")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Sửa/i })).not.toBeInTheDocument();
   });
 });

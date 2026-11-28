@@ -81,8 +81,16 @@ export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
   CHISO_CHI_SO_GIAM: "Chỉ số mới nhỏ hơn chỉ số kỳ trước. Vui lòng kiểm tra lại, xác nhận và ghi chú lý do.",
   CHISO_TANG_BAT_THUONG:
     "Lượng tiêu thụ tăng cao bất thường so với mức trung bình. Vui lòng kiểm tra lại, xác nhận và ghi chú lý do.",
-  CHISO_BAN_GHI_KHONG_SUA_DUOC: "Bản ghi đồng hồ lỗi chưa sửa được tại màn hình này.",
   CHISO_HET_KY_SUA: "Chỉ sửa được bản ghi chỉ số của kỳ hiện tại.",
+  // Spec 0019: đồng hồ lỗi và xác minh ngoại lệ
+  CHISO_DA_XAC_MINH: "Bản ghi đã được BQL xác minh, không sửa được.",
+  CHISO_CAN_GHI_CHU: "Vui lòng ghi chú lý do bất thường.",
+  CHISO_KHONG_CHO_XAC_MINH: "Bản ghi này không còn chờ xác minh.",
+  CHISO_CON_BAN_GHI_CU_HON: "Còn bản ghi chờ xác minh của kỳ cũ hơn. Vui lòng xử lý kỳ đó trước.",
+  CHISO_THIEU_CHI_SO: "Bản ghi không có chỉ số, chỉ từ chối được.",
+  CHISO_DAU_VAO_XAC_MINH: "Thông tin xác minh chưa thỏa điều kiện của loại ngoại lệ đã chọn.",
+  CHISO_VUOT_CHI_SO_CUOI: "Chỉ số đang duyệt lớn hơn chỉ số cuối lúc ngừng đồng hồ.",
+  CHISO_TINH_LAI_AM: "Chỉ số đang duyệt lớn hơn chỉ số của kỳ sau đã ghi nhận. Vui lòng xem lại trước khi duyệt.",
 };
 
 /** Câu khi bị khóa tạm, có số phút làm tròn lên từ `Retry-After` (spec 0009, AC-13); thiếu thì câu mặc định. */

@@ -34,7 +34,7 @@ Tài liệu nguồn: `sql/database_schema_quan_ly_chung_cu.sql` (38 bảng) và 
 | 19  | Phương tiện gửi xe căn hộ            | Slice 15   | done        |
 | 20  | Danh mục & quản lý đồng hồ           | Slice 16   | done        |
 | 21  | Ghi & sửa chỉ số hằng tháng          | Slice 17   | in-progress |
-| 22  | Đồng hồ lỗi & xác minh ngoại lệ      | Slice 18   | planned     |
+| 22  | Đồng hồ lỗi & xác minh ngoại lệ      | Slice 18   | done        |
 | 23  | Tổng hợp chỉ số cho kế toán          | Slice 19   | planned     |
 | 24  | Ảnh minh chứng chỉ số                | Slice 20   | planned     |
 
@@ -398,12 +398,23 @@ spec [0018](../specs/0018-ghi-sua-chi-so/index.md) · code in `backend/src/main/
 
 ## Slice 18: Đồng hồ lỗi & xác minh ngoại lệ
 
-### 22. Đồng hồ lỗi & xác minh ngoại lệ · needs a decision
+### 22. Đồng hồ lỗi & xác minh ngoại lệ · done
 
 Kỹ thuật báo đồng hồ hỏng, đứt niêm phong hoặc không tiếp cận được (`API-UC03-04`); BQL xác minh các bản ghi bất thường như thay đồng hồ, quay vòng số hoặc số liệu cần giải trình (`API-UC03-05`). Cần chốt vòng đời trạng thái bản ghi, cách tính lượng tiêu thụ khi duyệt, BQL từ chối thì sao, và nối với việc thay đồng hồ ở tính năng 20.
 **Done when:** kỹ thuật gửi được báo cáo đồng hồ lỗi kèm lý do; BQL thấy hàng đợi chờ xác minh, duyệt hoặc từ chối được; lượng tiêu thụ sau khi duyệt không âm; mọi quyết định có nhật ký kiểm toán.
 
-- [ ] Design it (spec): `/architect đồng hồ lỗi & xác minh ngoại lệ`
+spec [0019](../specs/0019-dong-ho-loi-xac-minh/index.md) · code in `backend/src/main/java/vn/edu/hust/chungcu/chiso`, `frontend/src/lib/xac-minh-chi-so.ts`, `frontend/src/app/(app)/chi-so/`, `frontend/src/lib/phan-quyen/muc-chuc-nang.ts`, `frontend/src/lib/api/error-messages.ts`
+
+- [x] Design it (spec): `/architect đồng hồ lỗi & xác minh ngoại lệ`
+- [x] Build backend: `/develop đồng hồ lỗi & xác minh ngoại lệ backend`
+  - [x] Đường mỏng: `V23`, `LuongNgoaiLe`, `POST .../exception-report`, `PUT .../verify-exception` kèm khóa và luật, trường mới của bản ghi, nhật ký (AC-1 đến AC-4, AC-6 đến AC-8, AC-11, AC-12, AC-19)
+  - [x] Dây chuyền, hàng đợi và sửa: `DayChuyenKyTruoc`, `GET /meter-readings`, đổi `PUT` sửa, `R__seed_06`, OpenAPI (AC-5, AC-9, AC-10, AC-12, AC-13, AC-19)
+- [x] Verify backend: `/check verify đồng hồ lỗi & xác minh ngoại lệ backend`
+- [x] Build frontend: `/develop đồng hồ lỗi & xác minh ngoại lệ frontend`
+  - [x] Trang đồng hồ: báo sự cố, ghi lại bản ghi lỗi, hiện bản ghi đã duyệt và bị từ chối, link trên `/chi-so` (AC-16, AC-17, AC-18)
+  - [x] Hàng đợi và hoàn tất: `/chi-so/xac-minh`, hộp thoại xác minh dùng chung, câu lỗi, WCAG AA (AC-14 đến AC-18)
+- [x] Verify it: `/check verify đồng hồ lỗi & xác minh ngoại lệ`
+- [x] Test it: `/test đồng hồ lỗi & xác minh ngoại lệ`
 
 ## Slice 19: Tổng hợp chỉ số cho kế toán
 
@@ -430,6 +441,7 @@ Ngoài phạm vi đợt này, ghi lại để kế hoạch trung thực. Mỗi p
 - **Giới hạn đăng nhập theo IP**: chống dò rải trên nhiều tài khoản và giảm việc cố tình khóa tài khoản người khác; cần chốt có tin `X-Forwarded-For` sau proxy hay không · needs a decision · from spec 0009
 - **Mở, chốt và ghi bù kỳ chỉ số**: kỳ hiện tính theo tháng đang chạy, nên tháng bị lỡ không ghi bù được; làm khi cần khóa sổ kỳ hoặc ghi muộn (ngoài 81 API) · needs a decision · from UC03
 - **Cư dân xem lịch sử tiêu thụ**: cư dân xem chỉ số và lượng điện, nước của căn mình qua các kỳ (ngoài 81 API) · needs a decision · from UC03
+- **Hủy quyết định xác minh chỉ số**: BQL hoàn tác một lần duyệt hoặc từ chối nhầm; hiện không làm được, phải sửa trong database · needs a decision · from spec 0019
 - **UC04 Tài chính & Công nợ**: biểu phí, tính phí, phát hành, đối soát (9 API) · needs a decision · GA
 - **UC05 Thanh toán trực tuyến**: cổng thanh toán, webhook, biên nhận (5 API) · needs a decision · GA
 - **UC06 Service Desk**: ticket cư dân, tệp đính kèm (4 API) · needs a decision

@@ -22,6 +22,7 @@ import {
   chonDongHoTiepTheo,
   duocGhiChiSo,
   duocSuaChiSo,
+  duocXacMinhChiSo,
   formatChiSo,
   formatKyHienTai,
   khoaThongTinGhiChiSo,
@@ -36,6 +37,7 @@ import {
   type ThongTinGhiChiSo,
 } from "@/lib/chi-so";
 import { EMPTY_VALUE } from "@/lib/format";
+import { FormBaoSuCo } from "./form-bao-su-co";
 import { FormGhiSuaChiSo } from "./form-ghi-sua-chi-so";
 import { KetQuaBanGhiCard } from "./ket-qua-ban-ghi-card";
 
@@ -50,7 +52,7 @@ function taoQueryDanhSach(maToaNha?: string, loaiDongHo?: LoaiDongHo, q?: string
 }
 
 /**
- * Trang ghi và sửa chỉ số một đồng hồ `/chi-so/[maDongHo]` (spec 0018, AC-15, AC-16, AC-17, AC-19).
+ * Trang ghi, sửa, báo sự cố và xác minh chỉ số một đồng hồ `/chi-so/[maDongHo]` (spec 0018, spec 0019 AC-16).
  */
 export function ChiTietGhiChiSoView() {
   const params = useParams<{ maDongHo: string }>();
@@ -69,9 +71,12 @@ export function ChiTietGhiChiSoView() {
 
   const laKyThuat = duocGhiChiSo(vaiTro);
   const coQuyenSua = duocSuaChiSo(vaiTro);
+  const laBql = duocXacMinhChiSo(vaiTro);
 
   const [banGhiVuaLuu, setBanGhiVuaLuu] = useState<BanGhiChiSo | null>(null);
+  const [loaiVuaLuu, setLoaiVuaLuu] = useState<"ghi" | "sua" | "bao-su-co" | null>(null);
   const [dangSua, setDangSua] = useState(false);
+  const [dangBaoSuCo, setDangBaoSuCo] = useState(false);
   const [dangMoSua, setDangMoSua] = useState(false);
   const [dangDiTiep, setDangDiTiep] = useState(false);
   const [loiDiTiep, setLoiDiTiep] = useState<string | null>(null);
@@ -128,11 +133,14 @@ export function ChiTietGhiChiSoView() {
   const banGhiHienTai = thongTin.banGhiKyHienTai;
   const banGhiHienThi = banGhiVuaLuu ?? banGhiHienTai;
   const daNgung = dongHo.trangThaiDongHo !== "Đang hoạt động";
-  const laDongHoLoi = banGhiHienTai?.trangThaiGhi === "Chưa ghi nhận/Đồng hồ lỗi";
+  const daDuyet = banGhiHienThi?.ketQuaXacMinh === "Đã duyệt";
   const suaDuoc =
     !daNgung &&
     coQuyenSua &&
-    (banGhiHienThi?.trangThaiGhi === "Đã ghi nhận" || banGhiHienThi?.trangThaiGhi === "Chờ xác minh ngoại lệ");
+    !daDuyet &&
+    (banGhiHienThi?.trangThaiGhi === "Đã ghi nhận" ||
+      banGhiHienThi?.trangThaiGhi === "Chờ xác minh ngoại lệ" ||
+      banGhiHienThi?.trangThaiGhi === "Chưa ghi nhận/Đồng hồ lỗi");
 
   const noiLap = dongHo.maCanHo ? `Căn hộ ${dongHo.maCanHo}` : (dongHo.tenKhuVuc ?? dongHo.maKhuVuc ?? EMPTY_VALUE);
   const kyHienTaiHienThi = formatKyHienTai(thongTin.kyHienTai) ?? thongTin.kyHienTai;
@@ -140,15 +148,29 @@ export function ChiTietGhiChiSoView() {
   const chiSoKyTruocHienThi = banGhiHienTai ? banGhiHienTai.chiSoKyTruoc : thongTin.chiSoKyTruoc;
 
   async function taiLaiThongTin() {
+    setBanGhiVuaLuu(null);
+    setDangBaoSuCo(false);
     await thongTinQuery.refetch();
   }
 
-  async function xuLyThanhCong(ketQua: BanGhiChiSo) {
+  async function xuLyThanhCong(ketQua: BanGhiChiSo, loai: "ghi" | "sua" | "bao-su-co") {
     setBanGhiVuaLuu(ketQua);
+    setLoaiVuaLuu(loai);
     setDangSua(false);
+    setDangBaoSuCo(false);
     lamMoiDongHo(queryClient);
     await thongTinQuery.refetch();
-    notifySuccess(dangSua ? "Đã cập nhật chỉ số" : "Đã ghi nhận chỉ số");
+    if (loai === "bao-su-co") {
+      notifySuccess("Đã gửi báo sự cố đồng hồ");
+    } else {
+      notifySuccess(loai === "sua" ? "Đã cập nhật chỉ số" : "Đã ghi nhận chỉ số");
+    }
+  }
+
+  async function xuLyXacMinhThanhCong(ketQua: BanGhiChiSo) {
+    setBanGhiVuaLuu(ketQua);
+    setLoaiVuaLuu(null);
+    await thongTinQuery.refetch();
   }
 
   async function moFormSua() {
@@ -156,6 +178,7 @@ export function ChiTietGhiChiSoView() {
     try {
       await thongTinQuery.refetch();
       setBanGhiVuaLuu(null);
+      setLoaiVuaLuu(null);
       setDangSua(true);
     } finally {
       setDangMoSua(false);
@@ -203,34 +226,27 @@ export function ChiTietGhiChiSoView() {
   let phanHanhDong;
   if (daNgung) {
     phanHanhDong = (
-      <Alert tone="info" className="max-w-2xl">
-        <Info aria-hidden="true" />
-        <AlertTitle>Đồng hồ đã ngừng sử dụng</AlertTitle>
-        <AlertDescription>
-          Đồng hồ này không còn hoạt động nên không thể ghi mới hoặc chỉnh sửa chỉ số.
-        </AlertDescription>
-      </Alert>
-    );
-  } else if (laDongHoLoi) {
-    phanHanhDong = (
       <div className="flex flex-col gap-4">
-        <Alert tone="warning" className="max-w-2xl">
+        <Alert tone="info" className="max-w-2xl">
           <Info aria-hidden="true" />
-          <AlertTitle>Bản ghi đồng hồ lỗi</AlertTitle>
+          <AlertTitle>Đồng hồ đã ngừng sử dụng</AlertTitle>
           <AlertDescription>
-            Đồng hồ đang có bản ghi chưa ghi nhận được trong kỳ này nên chưa sửa được tại màn hình này.
+            Đồng hồ này không còn hoạt động nên không thể ghi mới hoặc chỉnh sửa chỉ số.
           </AlertDescription>
         </Alert>
-        {banGhiHienTai && (
+        {banGhiHienThi && (
           <KetQuaBanGhiCard
-            banGhi={banGhiHienTai}
-            laVuaLuu={false}
+            dongHo={dongHo}
+            banGhi={banGhiHienThi}
             choPhepSua={false}
-            coNutTiepTheo={laKyThuat}
-            dangDiTiep={dangDiTiep}
+            choPhepXacMinh={laBql}
+            coNutTiepTheo={false}
+            dangDiTiep={false}
             dangMoSua={false}
             onDongHoTiepTheo={() => void diTiep(false)}
             onBatDauSua={() => void moFormSua()}
+            onXacMinhThanhCong={xuLyXacMinhThanhCong}
+            onTaiLaiThongTin={taiLaiThongTin}
           />
         )}
       </div>
@@ -245,7 +261,7 @@ export function ChiTietGhiChiSoView() {
         chiSoKyTruoc={banGhiHienThi.chiSoKyTruoc}
         mucSoSanh={thongTin.mucSoSanh}
         banGhiHienTai={banGhiHienThi}
-        onThanhCong={(ketQua) => void xuLyThanhCong(ketQua)}
+        onThanhCong={(ketQua) => void xuLyThanhCong(ketQua, "sua")}
         onTaiLaiThongTin={taiLaiThongTin}
         onHuySua={() => setDangSua(false)}
       />
@@ -253,14 +269,28 @@ export function ChiTietGhiChiSoView() {
   } else if (banGhiHienThi) {
     phanHanhDong = (
       <KetQuaBanGhiCard
+        dongHo={dongHo}
         banGhi={banGhiHienThi}
-        laVuaLuu={Boolean(banGhiVuaLuu)}
+        loaiVuaLuu={loaiVuaLuu}
         choPhepSua={suaDuoc}
+        choPhepXacMinh={laBql}
         coNutTiepTheo={Boolean(banGhiVuaLuu) || laKyThuat}
         dangDiTiep={dangDiTiep}
         dangMoSua={dangMoSua}
         onDongHoTiepTheo={() => void diTiep(false)}
         onBatDauSua={() => void moFormSua()}
+        onXacMinhThanhCong={xuLyXacMinhThanhCong}
+        onTaiLaiThongTin={taiLaiThongTin}
+      />
+    );
+  } else if (laKyThuat && dangBaoSuCo) {
+    phanHanhDong = (
+      <FormBaoSuCo
+        dongHo={dongHo}
+        kyHienTai={thongTin.kyHienTai}
+        onThanhCong={(ketQua) => void xuLyThanhCong(ketQua, "bao-su-co")}
+        onDaTonTaiHoacSaiKy={taiLaiThongTin}
+        onHuy={() => setDangBaoSuCo(false)}
       />
     );
   } else if (laKyThuat) {
@@ -273,9 +303,10 @@ export function ChiTietGhiChiSoView() {
         chiSoKyTruoc={thongTin.chiSoKyTruoc}
         mucSoSanh={thongTin.mucSoSanh}
         dangBoQua={dangDiTiep}
-        onThanhCong={(ketQua) => void xuLyThanhCong(ketQua)}
+        onThanhCong={(ketQua) => void xuLyThanhCong(ketQua, "ghi")}
         onTaiLaiThongTin={taiLaiThongTin}
         onBoQua={() => void diTiep(true)}
+        onBaoSuCo={() => setDangBaoSuCo(true)}
       />
     );
   } else {

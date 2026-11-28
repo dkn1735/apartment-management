@@ -378,11 +378,6 @@ class GhiChiSoIntegrationTest {
 		assertThat(this.nhatKy.theoDoiTuong("BanGhiChiSo:" + banGhi)).hasSize(soLogTruoc);
 		sua(this.kyThuat, cu, thanSua(11, "x")).andExpect(status().isUnprocessableContent())
 			.andExpect(jsonPath("$.errorCode").value("CHISO_HET_KY_SUA"));
-		this.jdbc.update("""
-				UPDATE bang_ghi_chi_so SET trang_thai_ghi = 'Chưa ghi nhận/Đồng hồ lỗi', chi_so_hien_tai = NULL,
-				    luong_tieu_thu = NULL WHERE ma_ban_ghi = ?""", banGhi);
-		sua(this.kyThuat, banGhi, thanSua(11, "x")).andExpect(status().isConflict())
-			.andExpect(jsonPath("$.errorCode").value("CHISO_BAN_GHI_KHONG_SUA_DUOC"));
 		gui(post("/api/v1/meters/" + ma + "/stop"), this.bql, Map.of("khongDocDuoc", true, "lyDo", "Hỏng"))
 			.andExpect(status().isOk());
 		sua(this.kyThuat, banGhi, thanSua(11, "x")).andExpect(status().isConflict())

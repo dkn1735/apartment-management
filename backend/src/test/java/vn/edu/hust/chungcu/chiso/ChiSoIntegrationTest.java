@@ -412,10 +412,10 @@ class ChiSoIntegrationTest {
 	private void banGhi(String maDongHo, String ky, String trangThai, String chiSo) {
 		this.jdbc.update("""
 				INSERT INTO bang_ghi_chi_so (ma_dong_ho, ma_nv_ky_thuat, ky_ghi_chi_so, chi_so_ky_truoc,
-				    chi_so_hien_tai, luong_tieu_thu, trang_thai_ghi, ghi_chu_bat_thuong)
-				SELECT ?, ma_nv, ?, 0, CAST(? AS numeric), CAST(? AS numeric), ?, 'Ghi chú thử'
+				    chi_so_hien_tai, luong_tieu_thu, trang_thai_ghi, ghi_chu_bat_thuong, loai_su_co)
+				SELECT ?, ma_nv, ?, 0, CAST(? AS numeric), CAST(? AS numeric), ?, 'Ghi chú thử', CAST(? AS varchar)
 				FROM nhan_vien_ky_thuat LIMIT 1""", maDongHo, ky, chiSo, "Đã ghi nhận".equals(trangThai) ? chiSo : null,
-				trangThai);
+				trangThai, "Chưa ghi nhận/Đồng hồ lỗi".equals(trangThai) ? "Đồng hồ hỏng" : null);
 	}
 
 	private static String seriMoi() {

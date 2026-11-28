@@ -16,7 +16,9 @@ import vn.edu.hust.chungcu.nhatky.dto.LoaiThaoTac;
 import vn.edu.hust.chungcu.nhatky.dto.SuKienNhatKy;
 import vn.edu.hust.chungcu.nhatky.service.NhatKyService;
 
-/** Sửa bản ghi của kỳ hiện tại (spec 0018, AC-7 đến AC-9, AC-11, AC-12). */
+/**
+ * Sửa bản ghi của kỳ hiện tại (spec 0018, AC-7 đến AC-9, AC-11, AC-12; spec 0019, AC-10).
+ */
 @Service
 public class SuaChiSoService {
 
@@ -58,7 +60,9 @@ public class SuaChiSoService {
 		}
 		BanGhiChiSoDong cu = this.query.theoMa(ma).orElseThrow(DongHoLoi::khongThay);
 		kiemSuaDuoc(dongHo, cu, phien.ky());
-		if (ChiTietSuaChiSo.cungSo(cu.chiSoHienTai(), moi.chiSoHienTai())
+		// Ghi lại bản ghi lỗi luôn tính là có đổi
+		if (!PhanLoaiChiSo.DONG_HO_LOI.equals(cu.trangThaiGhi())
+				&& ChiTietSuaChiSo.cungSo(cu.chiSoHienTai(), moi.chiSoHienTai())
 				&& Objects.equals(cu.ghiChu(), moi.ghiChu())) {
 			return this.hienThi.dung(cu);
 		}
@@ -73,16 +77,25 @@ public class SuaChiSoService {
 		if (!GiaTriDongHo.DANG_HOAT_DONG.equals(dongHo.trangThai())) {
 			throw DongHoLoi.daNgung();
 		}
-		if (PhanLoaiChiSo.DONG_HO_LOI.equals(banGhi.trangThaiGhi())) {
-			throw BanGhiLoi.khongSuaDuoc();
+		if (GiaTriNgoaiLe.DA_DUYET.equals(banGhi.ketQuaXacMinh())) {
+			throw BanGhiLoi.daXacMinh();
 		}
 		if (!banGhi.kyGhiChiSo().equals(ky)) {
 			throw BanGhiLoi.hetKySua();
 		}
 	}
 
-	/** So với chỉ số kỳ trước đang lưu, không tính lại; mức so sánh tính lúc sửa. */
+	/**
+	 * So với chỉ số kỳ trước đang lưu, không tính lại; mức so sánh tính lúc sửa. Đứt niêm
+	 * phong luôn chờ BQL, không hỏi xác nhận (spec 0019, AC-10).
+	 */
 	private BanGhiChiSoGhi.GiaTri phanLoai(BanGhiChiSoDong cu, NhapLieuChiSo.Sua moi, String ky) {
+		if (GiaTriNgoaiLe.DUT_NIEM_PHONG.equals(cu.loaiSuCo())) {
+			if (moi.ghiChu() == null) {
+				throw BanGhiLoi.canGhiChu();
+			}
+			return new BanGhiChiSoGhi.GiaTri(moi.chiSoHienTai(), null, PhanLoaiChiSo.CHO_XAC_MINH, false, moi.ghiChu());
+		}
 		BigDecimal mucSoSanh = this.query.mucSoSanh(cu.maDongHo(), ky).orElse(null);
 		PhanLoaiChiSo.KetQua ketQua = PhanLoaiChiSo.cua(moi.chiSoHienTai(), cu.chiSoKyTruoc(), mucSoSanh);
 		BanGhiLoi.yeuCauXacNhan(ketQua, moi.xacNhanBatThuong(), cu.chiSoKyTruoc(), mucSoSanh);

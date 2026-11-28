@@ -20,6 +20,10 @@ class NguoiGhiChiSo {
 	record Phien(String maNguoiDung, String maNvKyThuat, String ky, Instant bayGio) {
 	}
 
+	/** {@code maNvbql} cho cột người xác minh. */
+	record PhienXacMinh(String maNguoiDung, String maNvbql, Instant bayGio) {
+	}
+
 	private final CuTruDinhDanhService dinhDanh;
 
 	private final Clock clock;
@@ -44,9 +48,25 @@ class NguoiGhiChiSo {
 		return phien(phamVi, null);
 	}
 
+	/** Ném 403 khi người gọi không còn dòng {@code nhan_vien_bql} (spec 0019, AC-19). */
+	PhienXacMinh xacMinh(PhamViTruyCap phamVi) {
+		String maNv = this.dinhDanh.maNvbqlCua(phamVi.maNguoiDung()).orElseThrow(DongHoLoi::khongCoQuyen);
+		return new PhienXacMinh(phamVi.maNguoiDung(), maNv, bayGio());
+	}
+
+	/** Ném 403 khi người gọi không còn dòng {@code nhan_vien_bql}. */
+	void yeuCauBql(PhamViTruyCap phamVi) {
+		if (this.dinhDanh.maNvbqlCua(phamVi.maNguoiDung()).isEmpty()) {
+			throw DongHoLoi.khongCoQuyen();
+		}
+	}
+
 	private Phien phien(PhamViTruyCap phamVi, String maNvKyThuat) {
-		return new Phien(phamVi.maNguoiDung(), maNvKyThuat, kyHienTai(),
-				Instant.now(this.clock).truncatedTo(ChronoUnit.MICROS));
+		return new Phien(phamVi.maNguoiDung(), maNvKyThuat, kyHienTai(), bayGio());
+	}
+
+	private Instant bayGio() {
+		return Instant.now(this.clock).truncatedTo(ChronoUnit.MICROS);
 	}
 
 	String kyHienTai() {

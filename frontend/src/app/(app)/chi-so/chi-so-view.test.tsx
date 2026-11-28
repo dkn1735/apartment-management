@@ -182,11 +182,14 @@ describe("ChiSoView (spec 0017, AC-17, AC-19, AC-20)", () => {
     expect(screen.getByText("Căn hộ A-0101")).toBeInTheDocument();
   });
 
-  it("BQL thấy Xem, sửa ở đồng hồ đã ghi nhưng không thấy Ghi ở đồng hồ chưa ghi (spec 0018, AC-18)", async () => {
+  it("BQL thấy Xem, sửa ở đồng hồ đã ghi và Xem, ghi lại ở đồng hồ Không ghi được (spec 0018, AC-18; spec 0019, AC-17)", async () => {
+    setupDefaultGet([DH_DIEN, DH_KHU_VUC, { ...DH_DIEN, maDongHo: "DH00000003", tinhTrangKy: "Không ghi được" }]);
     hienThi(["BAN_QUAN_LY"]);
     expect(await screen.findByText("DH00000001")).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Ghi" })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Xem, sửa" })).toHaveAttribute("href", "/chi-so/DH00000002");
+    expect(screen.getByRole("link", { name: "Xem, ghi lại" })).toHaveAttribute("href", "/chi-so/DH00000003");
+    expect(screen.getByRole("link", { name: "Xác minh chỉ số" })).toHaveAttribute("href", "/chi-so/xac-minh");
     expect(messageFor(new ApiError({ status: 422, errorCode: "CHISO_HET_KY_SUA", message: "", errors: [] }))).toBe(
       "Chỉ sửa được bản ghi chỉ số của kỳ hiện tại.",
     );

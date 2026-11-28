@@ -169,6 +169,7 @@ function taoCot(laBql: boolean, laKyThuat: boolean) {
           }
           const coTheGhi = laKyThuat && d.tinhTrangKy === "Chưa ghi";
           const coTheSua = (laKyThuat || laBql) && (d.tinhTrangKy === "Đã ghi" || d.tinhTrangKy === "Chờ xác minh");
+          const coTheGhiLai = (laKyThuat || laBql) && d.tinhTrangKy === "Không ghi được";
           const linkChiSo = coTheGhi ? (
             <Link href={`/chi-so/${d.maDongHo}`} className="font-medium whitespace-nowrap">
               Ghi
@@ -176,6 +177,10 @@ function taoCot(laBql: boolean, laKyThuat: boolean) {
           ) : coTheSua ? (
             <Link href={`/chi-so/${d.maDongHo}`} className="font-medium whitespace-nowrap">
               Xem, sửa
+            </Link>
+          ) : coTheGhiLai ? (
+            <Link href={`/chi-so/${d.maDongHo}`} className="font-medium whitespace-nowrap">
+              Xem, ghi lại
             </Link>
           ) : null;
 
@@ -412,6 +417,11 @@ export function ChiSoView() {
               {laKyThuat && (
                 <Button asChild variant={laBql ? "outline" : "primary"}>
                   <Link href="/chi-so/ghi">Ghi chỉ số</Link>
+                </Button>
+              )}
+              {laBql && (
+                <Button asChild variant="outline">
+                  <Link href="/chi-so/xac-minh">Xác minh chỉ số</Link>
                 </Button>
               )}
               {laBql && <LapDongHoDialog toaNha={toaNha.data?.items} />}

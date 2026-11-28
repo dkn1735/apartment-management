@@ -20,5 +20,18 @@ public record BanGhiChiSoResponse(
 		@Schema(requiredMode = Schema.RequiredMode.REQUIRED) String hoTenNguoiGhi,
 		@Schema(requiredMode = Schema.RequiredMode.REQUIRED) Instant thoiGianGhi,
 		@Schema(requiredMode = Schema.RequiredMode.REQUIRED, nullable = true) String hoTenNguoiSua,
-		@Schema(requiredMode = Schema.RequiredMode.REQUIRED, nullable = true) Instant suaLuc){
+		@Schema(requiredMode = Schema.RequiredMode.REQUIRED, nullable = true) Instant suaLuc,
+		@Schema(requiredMode = Schema.RequiredMode.REQUIRED, nullable = true,
+				allowableValues = { "Đồng hồ hỏng", "Đứt niêm phong", "Không tiếp cận được" }) String loaiSuCo,
+		@Schema(requiredMode = Schema.RequiredMode.REQUIRED, nullable = true,
+				allowableValues = { "Đã duyệt", "Từ chối" }) String ketQuaXacMinh,
+		@Schema(requiredMode = Schema.RequiredMode.REQUIRED, nullable = true,
+				allowableValues = { "Chấp nhận số đọc", "Quay vòng số", "Thay đồng hồ",
+						"Điều chỉnh" }) String loaiNgoaiLe,
+		@Schema(requiredMode = Schema.RequiredMode.REQUIRED, nullable = true) BigDecimal giaTriQuayVong,
+		@Schema(requiredMode = Schema.RequiredMode.REQUIRED, nullable = true) BigDecimal chiSoCuoiCu,
+		@Schema(requiredMode = Schema.RequiredMode.REQUIRED, nullable = true) BigDecimal chiSoDauMoi,
+		@Schema(requiredMode = Schema.RequiredMode.REQUIRED, nullable = true) String ghiChuXacMinh,
+		@Schema(requiredMode = Schema.RequiredMode.REQUIRED, nullable = true) String hoTenNguoiXacMinh,
+		@Schema(requiredMode = Schema.RequiredMode.REQUIRED, nullable = true) Instant xacMinhLuc){
 }

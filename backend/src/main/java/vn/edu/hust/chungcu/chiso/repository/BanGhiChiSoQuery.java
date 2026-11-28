@@ -1,6 +1,7 @@
 package vn.edu.hust.chungcu.chiso.repository;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -46,6 +47,26 @@ public class BanGhiChiSoQuery {
 			.query(String.class)
 			.optional()
 			.isPresent();
+	}
+
+	/**
+	 * Khóa và đọc bản ghi của kỳ {@code ky} cùng mọi bản ghi kỳ sau, theo kỳ tăng dần
+	 * (spec 0019, AC-7); gọi sau khi đã khóa đồng hồ.
+	 */
+	public List<BanGhiChiSoDong> khoaTuKy(String maDongHo, String ky) {
+		return this.jdbc.sql(CHON + "WHERE ma_dong_ho = :ma AND ky_ghi_chi_so >= :ky ORDER BY ky_ghi_chi_so FOR UPDATE")
+			.param("ma", maDongHo)
+			.param("ky", ky)
+			.query(BanGhiChiSoDong::doc)
+			.list();
+	}
+
+	/** Kỳ của bản ghi chờ xác minh cũ nhất trước {@code ky} (spec 0019, AC-7). */
+	public Optional<String> choCuNhat(String maDongHo, String ky) {
+		return this.jdbc.sql("""
+				SELECT ky_ghi_chi_so FROM bang_ghi_chi_so
+				WHERE ma_dong_ho = :ma AND trang_thai_ghi = 'Chờ xác minh ngoại lệ' AND ky_ghi_chi_so < :ky
+				ORDER BY ky_ghi_chi_so LIMIT 1""").param("ma", maDongHo).param("ky", ky).query(String.class).optional();
 	}
 
 	/** Rỗng khi chưa có kỳ nào được ghi nhận trước {@code ky}. */

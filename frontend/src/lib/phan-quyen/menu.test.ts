@@ -6,12 +6,21 @@ import { MUC_CHUC_NANG, type MucChucNang } from "./muc-chuc-nang";
 const tenNhom = (vaiTro: string[]) => nhomMenu(vaiTro).map((g) => [g.label, g.items.map((i) => i.label)]);
 
 describe("nhomMenu (spec 0006, AC-10)", () => {
-  it("BQL thấy nhóm Ban quản lý có Tòa nhà, Căn hộ, Khu vực chung, Hồ sơ cư trú, Chỉ số điện nước, Nhật ký hệ thống và Tài khoản", () => {
+  it("BQL thấy nhóm Ban quản lý có Tòa nhà, Căn hộ, Khu vực chung, Hồ sơ cư trú, Chỉ số điện nước, Xác minh chỉ số, Nhật ký hệ thống và Tài khoản", () => {
     expect(tenNhom(["BAN_QUAN_LY"])).toEqual([
       [undefined, ["Tổng quan", "Hồ sơ"]],
       [
         "Ban quản lý",
-        ["Tòa nhà", "Căn hộ", "Khu vực chung", "Hồ sơ cư trú", "Chỉ số điện nước", "Nhật ký hệ thống", "Tài khoản"],
+        [
+          "Tòa nhà",
+          "Căn hộ",
+          "Khu vực chung",
+          "Hồ sơ cư trú",
+          "Chỉ số điện nước",
+          "Xác minh chỉ số",
+          "Nhật ký hệ thống",
+          "Tài khoản",
+        ],
       ],
     ]);
   });
@@ -62,9 +71,9 @@ describe("nhomMenu (spec 0006, AC-10)", () => {
     expect(hrefs).not.toContain("/c");
   });
 
-  it("ma trận có 23 dòng, href không trùng", () => {
-    expect(MUC_CHUC_NANG).toHaveLength(23);
-    expect(new Set(MUC_CHUC_NANG.map((m) => m.href)).size).toBe(23);
+  it("ma trận có 24 dòng, href không trùng", () => {
+    expect(MUC_CHUC_NANG).toHaveLength(24);
+    expect(new Set(MUC_CHUC_NANG.map((m) => m.href)).size).toBe(24);
   });
 });
 
@@ -79,6 +88,7 @@ describe("mucCuaDuongDan, duocVao (AC-11)", () => {
     ["/can-ho/A-0101", "/can-ho"],
     ["/can-ho-cua-toi/A-0101", "/can-ho-cua-toi"],
     ["/chi-so/ghi", "/chi-so/ghi"],
+    ["/chi-so/xac-minh", "/chi-so/xac-minh"],
     ["/chi-so/DH00000001", "/chi-so"],
   ])("%s khớp %s", (pathname, href) => {
     expect(mucCuaDuongDan(pathname)?.href).toBe(href);
@@ -100,5 +110,9 @@ describe("mucCuaDuongDan, duocVao (AC-11)", () => {
     const ghiChiSo = mucCuaDuongDan("/chi-so/ghi")!;
     expect(duocVao(ghiChiSo, ["KY_THUAT"])).toBe(true);
     expect(duocVao(ghiChiSo, ["BAN_QUAN_LY"])).toBe(false);
+
+    const xacMinhChiSo = mucCuaDuongDan("/chi-so/xac-minh")!;
+    expect(duocVao(xacMinhChiSo, ["BAN_QUAN_LY"])).toBe(true);
+    expect(duocVao(xacMinhChiSo, ["KY_THUAT"])).toBe(false);
   });
 });

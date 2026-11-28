@@ -1,6 +1,6 @@
 package vn.edu.hust.chungcu.chiso.repository;
 
-import java.util.ArrayList;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -97,6 +97,18 @@ public class DongHoQuery {
 			.isPresent();
 	}
 
+	/** Đọc theo lô; tập rỗng thì không truy vấn (spec 0019, AC-5). */
+	public List<DongHoDong> theoMa(Collection<String> maDongHo, String ky) {
+		if (maDongHo.isEmpty()) {
+			return List.of();
+		}
+		return this.jdbc.sql(DongHoDong.CHON + "WHERE d.ma_dong_ho IN (:ma)")
+			.param("ma", maDongHo)
+			.param("ky", ky)
+			.query(DongHoDong::doc)
+			.list();
+	}
+
 	/** Kỳ lớn nhất trong mọi bản ghi của đồng hồ, mọi trạng thái. */
 	public Optional<String> kyLonNhat(String maDongHo) {
 		return this.jdbc.sql("""
@@ -105,16 +117,7 @@ public class DongHoQuery {
 	}
 
 	private static String where(DongHoBoLoc loc, Map<String, Object> thamSo) {
-		List<String> noiLap = new ArrayList<>();
-		if (!loc.maCanHo().isEmpty()) {
-			noiLap.add("d.ma_can_ho IN (:canHo)");
-			thamSo.put("canHo", loc.maCanHo());
-		}
-		if (!loc.maKhuVuc().isEmpty()) {
-			noiLap.add("d.ma_khu_vuc IN (:khuVuc)");
-			thamSo.put("khuVuc", loc.maKhuVuc());
-		}
-		StringBuilder sql = new StringBuilder("WHERE (").append(String.join(" OR ", noiLap)).append(')');
+		StringBuilder sql = new StringBuilder("WHERE ").append(SqlDongHo.noiLap(loc.maCanHo(), loc.maKhuVuc(), thamSo));
 		sql.append(" AND d.trang_thai_dong_ho IN (:trangThai)");
 		thamSo.put("trangThai", loc.trangThaiDongHo());
 		if (loc.loaiDongHo() != null) {
@@ -126,13 +129,7 @@ public class DongHoQuery {
 			thamSo.put("ghi", loc.trangThaiGhi());
 		}
 		if (loc.q() != null) {
-			// Text block bỏ thụt lề đầu dòng, nên cần dấu cách để không dính vào tham số
-			// trước (:loaiAND).
-			sql.append(' ')
-				.append("""
-						AND (upper(d.ma_dong_ho) LIKE upper(:mau) ESCAPE '\\' OR upper(d.so_seri) LIKE upper(:mau) ESCAPE '\\'
-						     OR upper(d.ma_can_ho) LIKE upper(:mau) ESCAPE '\\')""");
-			thamSo.put("mau", "%" + loc.q().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%");
+			sql.append(SqlDongHo.tuKhoa(loc.q(), thamSo));
 		}
 		return sql.append(' ').toString();
 	}

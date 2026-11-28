@@ -127,3 +127,4 @@ export function hienKhoiDongHo(vaiTro: readonly VaiTro[] | undefined, choPhepSua
 }
 
 export * from "./ghi-chi-so";
+export * from "./xac-minh-chi-so";

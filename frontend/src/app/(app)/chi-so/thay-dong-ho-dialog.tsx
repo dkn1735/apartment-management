@@ -95,7 +95,7 @@ const GIA_TRI_MAC_DINH: Values = {
 /**
  * Hộp thoại BQL thay đồng hồ trong một giao dịch: ngừng đồng hồ cũ và lắp đồng hồ mới (spec 0017, AC-12, AC-19).
  */
-export function ThayDongHoDialog({ dongHo }: { dongHo: DongHo }) {
+export function ThayDongHoDialog({ dongHo, nhanMo = "Thay" }: { dongHo: DongHo; nhanMo?: string }) {
   const [open, setOpen] = useState(false);
   const queryClient = useQueryClient();
   const form = useApiForm({ schema, defaultValues: GIA_TRI_MAC_DINH });
@@ -143,7 +143,7 @@ export function ThayDongHoDialog({ dongHo }: { dongHo: DongHo }) {
     >
       <DialogTrigger asChild>
         <Button type="button" size="sm" variant="outline">
-          Thay
+          {nhanMo}
         </Button>
       </DialogTrigger>
       <DialogContent className="max-h-[90vh] overflow-y-auto">

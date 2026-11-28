@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import jakarta.servlet.http.Cookie;
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -54,6 +55,28 @@ class ChiSoSeedIntegrationTest {
 		assertThat(lichSu.get(0).get("chi_so_ky_truoc")).isEqualTo(lichSu.get(0).get("chi_so_ban_dau"));
 		assertThat(lichSu.get(1).get("chi_so_ky_truoc")).isEqualTo(lichSu.get(0).get("chi_so_hien_tai"));
 		assertThat(lichSu.get(2).get("chi_so_ky_truoc")).isEqualTo(lichSu.get(1).get("chi_so_hien_tai"));
+	}
+
+	// Spec 0019, AC-13
+	@Test
+	void seedCoLoaiSuCoVaHaiBanGhiCho() {
+		assertThat(banGhiSeed("SEED-DH-003")).containsEntry("loai_su_co", "Đồng hồ hỏng");
+		assertThat(banGhiSeed("SEED-DH-007")).containsEntry("trang_thai_ghi", "Chờ xác minh ngoại lệ")
+			.containsEntry("chi_so_ky_truoc", new BigDecimal("5000.00"))
+			.containsEntry("chi_so_hien_tai", new BigDecimal("40.00"))
+			.containsEntry("ky_cu", true);
+		assertThat(banGhiSeed("SEED-DH-008")).containsEntry("loai_su_co", "Đứt niêm phong")
+			.containsEntry("chi_so_ky_truoc", new BigDecimal("900.00"))
+			.containsEntry("chi_so_hien_tai", new BigDecimal("960.00"))
+			.containsEntry("ky_cu", false);
+	}
+
+	private Map<String, Object> banGhiSeed(String soSeri) {
+		return this.jdbc.queryForMap("""
+				SELECT g.trang_thai_ghi, g.loai_su_co, g.chi_so_ky_truoc, g.chi_so_hien_tai,
+				    g.ky_ghi_chi_so < to_char(now() AT TIME ZONE 'Asia/Ho_Chi_Minh', 'YYYY-MM') AS ky_cu
+				FROM bang_ghi_chi_so g JOIN dong_ho_tieu_thu d ON d.ma_dong_ho = g.ma_dong_ho
+				WHERE d.so_seri = ?""", soSeri);
 	}
 
 	@Test
