@@ -1,5 +1,6 @@
 import {
   Building2,
+  Calculator,
   ClipboardCheck,
   ClipboardPen,
   DoorOpen,
@@ -101,6 +102,14 @@ export const MUC_CHUC_NANG: readonly MucChucNang[] = [
     sanSang: true,
     moTa: "Xử lý bản ghi chỉ số chờ xác minh ngoại lệ và đồng hồ báo lỗi",
     icon: FileCheck2,
+  },
+  {
+    href: "/chi-so/tong-hop",
+    label: "Tổng hợp chỉ số",
+    vaiTro: ["KE_TOAN"],
+    sanSang: true,
+    moTa: "Tổng hợp lượng điện, nước của các căn hộ theo kỳ để lập phí",
+    icon: Calculator,
   },
   { href: "/bieu-phi", label: "Biểu phí", vaiTro: ["BAN_QUAN_LY", "KE_TOAN"], sanSang: false },
   { href: "/thong-bao-phi", label: "Thông báo phí", vaiTro: ["BAN_QUAN_TRI", "KE_TOAN"], sanSang: false },

@@ -896,6 +896,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/meter-readings/batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tổng hợp chỉ số tiêu thụ theo kỳ (API-UC03-06)
+         * @description Mỗi dòng là một căn và một loại đồng hồ kèm các đoạn tiêu thụ. kyGhiChiSo bắt buộc; tinhTrang lặp được; sort theo maCanHo hoặc luongTieuThu.
+         *
+         *     Vai trò được phép: KE_TOAN
+         */
+        get: operations["danhSach_4"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/meter-readings/batch/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tóm tắt chỉ số một kỳ
+         * @description Tổng lượng và số dòng theo loại. Vắng kyGhiChiSo thì lấy kỳ liền trước kỳ hiện tại.
+         *
+         *     Vai trò được phép: KE_TOAN
+         */
+        get: operations["tomTat"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/common-areas": {
         parameters: {
             query?: never;
@@ -909,7 +953,7 @@ export interface paths {
          *
          *     Vai trò được phép: BAN_QUAN_LY, KY_THUAT
          */
-        get: operations["danhSach_4"];
+        get: operations["danhSach_5"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1943,6 +1987,102 @@ export interface components {
             totalItems: number;
             /** Format: int32 */
             totalPages: number;
+        };
+        ApiResponsePageResponseDongTongHop: {
+            success?: boolean;
+            /** Format: int32 */
+            code?: number;
+            message?: string;
+            data?: components["schemas"]["PageResponseDongTongHop"];
+            /** Format: date-time */
+            timestamp?: string;
+        };
+        DoanTieuThu: {
+            /** @enum {string} */
+            nguon: "BAN_GHI" | "DOAN_NGUNG";
+            /** @example DH00000001 */
+            maDongHo: string;
+            soSeri: string | null;
+            maBanGhi: string | null;
+            /** @enum {string} */
+            tinhTrang: "Hợp lệ" | "Chưa ghi" | "Chờ xác minh" | "Không ghi được" | "Không đọc được";
+            chiSoDau: number | null;
+            chiSoCuoi: number | null;
+            luongTieuThu: number | null;
+            /** Format: date */
+            ngayNgung: string | null;
+            tangBatThuong: boolean;
+            daSua: boolean;
+            biTuChoi: boolean;
+            /** @enum {string|null} */
+            loaiNgoaiLe: "Chấp nhận số đọc" | "Quay vòng số" | "Thay đồng hồ" | "Điều chỉnh" | null;
+            /** @enum {string|null} */
+            loaiSuCo: "Đồng hồ hỏng" | "Đứt niêm phong" | "Không tiếp cận được" | null;
+            ghiChuXacMinh: string | null;
+            /** @example 2026-09 */
+            kyChoTinhLai: string | null;
+        };
+        DongTongHop: {
+            /** @example A-0101 */
+            maCanHo: string;
+            /** @example A */
+            maToaNha: string;
+            /** @enum {string} */
+            loaiDongHo: "Điện" | "Nước";
+            /** @enum {string} */
+            tinhTrang: "Chưa ghi" | "Chờ xác minh" | "Không ghi được" | "Đủ số";
+            luongTieuThu: number;
+            coTheTinhLai: boolean;
+            doan: components["schemas"]["DoanTieuThu"][];
+        };
+        PageResponseDongTongHop: {
+            items: components["schemas"]["DongTongHop"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalItems: number;
+            /** Format: int32 */
+            totalPages: number;
+        };
+        ApiResponseTomTatKy: {
+            success?: boolean;
+            /** Format: int32 */
+            code?: number;
+            message?: string;
+            data?: components["schemas"]["TomTatKy"];
+            /** Format: date-time */
+            timestamp?: string;
+        };
+        SoDongTheoTinhTrang: {
+            /** Format: int64 */
+            chuaGhi: number;
+            /** Format: int64 */
+            choXacMinh: number;
+            /** Format: int64 */
+            khongGhiDuoc: number;
+            /** Format: int64 */
+            duSo: number;
+        };
+        TomTatKy: {
+            /** @example 2026-10 */
+            kyGhiChiSo: string;
+            /** @example 2026-11 */
+            kyHienTai: string;
+            tamTinh: boolean;
+            theoLoai: components["schemas"]["TomTatLoai"][];
+        };
+        TomTatLoai: {
+            /** @enum {string} */
+            loaiDongHo: "Điện" | "Nước";
+            tongLuongTieuThu: number;
+            tongLuongDuSo: number;
+            /** Format: int64 */
+            soDong: number;
+            soDongTheoTinhTrang: components["schemas"]["SoDongTheoTinhTrang"];
+            /** Format: int64 */
+            soDongCoTheTinhLai: number;
         };
         ApiResponsePageResponseKhuVucDungChungResponse: {
             success?: boolean;
@@ -4240,6 +4380,95 @@ export interface operations {
         };
     };
     danhSach_4: {
+        parameters: {
+            query?: {
+                kyGhiChiSo?: string;
+                maToaNha?: string;
+                loaiDongHo?: string;
+                tinhTrang?: string[];
+                coTheTinhLai?: string;
+                q?: string;
+                page?: string;
+                size?: string;
+                sort?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponsePageResponseDongTongHop"];
+                };
+            };
+            /** @description Không đủ quyền (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Lỗi theo vỏ bọc chung */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    tomTat: {
+        parameters: {
+            query?: {
+                kyGhiChiSo?: string;
+                maToaNha?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseTomTatKy"];
+                };
+            };
+            /** @description Không đủ quyền (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Lỗi theo vỏ bọc chung */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    danhSach_5: {
         parameters: {
             query?: {
                 /** @description Mã tòa nhà; bỏ trống là mọi tòa trong phạm vi */

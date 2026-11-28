@@ -1,7 +1,7 @@
 # 0018. Ghi và sửa chỉ số hằng tháng: phân loại bất thường ở server, xác nhận hai bước, sửa trong kỳ hiện tại
 
 **Date**: 2026-11-27
-**Status**: In Progress
+**Status**: Accepted
 
 ## Summary
 

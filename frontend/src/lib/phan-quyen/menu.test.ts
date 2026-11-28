@@ -32,6 +32,13 @@ describe("nhomMenu (spec 0006, AC-10)", () => {
     ]);
   });
 
+  it("Kế toán thấy Tòa nhà, Căn hộ và Tổng hợp chỉ số, không thấy Chỉ số điện nước (spec 0020, AC-10)", () => {
+    expect(tenNhom(["KE_TOAN"])).toEqual([
+      [undefined, ["Tổng quan", "Hồ sơ"]],
+      ["Kế toán", ["Tòa nhà", "Căn hộ", "Tổng hợp chỉ số"]],
+    ]);
+  });
+
   it("Admin thấy nhóm Quản trị viên có Nhật ký hệ thống và Tài khoản", () => {
     expect(tenNhom(["QUAN_TRI_VIEN"])).toEqual([
       [undefined, ["Tổng quan", "Hồ sơ"]],
@@ -71,9 +78,9 @@ describe("nhomMenu (spec 0006, AC-10)", () => {
     expect(hrefs).not.toContain("/c");
   });
 
-  it("ma trận có 24 dòng, href không trùng", () => {
-    expect(MUC_CHUC_NANG).toHaveLength(24);
-    expect(new Set(MUC_CHUC_NANG.map((m) => m.href)).size).toBe(24);
+  it("ma trận có 25 dòng, href không trùng", () => {
+    expect(MUC_CHUC_NANG).toHaveLength(25);
+    expect(new Set(MUC_CHUC_NANG.map((m) => m.href)).size).toBe(25);
   });
 });
 
@@ -89,6 +96,7 @@ describe("mucCuaDuongDan, duocVao (AC-11)", () => {
     ["/can-ho-cua-toi/A-0101", "/can-ho-cua-toi"],
     ["/chi-so/ghi", "/chi-so/ghi"],
     ["/chi-so/xac-minh", "/chi-so/xac-minh"],
+    ["/chi-so/tong-hop", "/chi-so/tong-hop"],
     ["/chi-so/DH00000001", "/chi-so"],
   ])("%s khớp %s", (pathname, href) => {
     expect(mucCuaDuongDan(pathname)?.href).toBe(href);
@@ -114,5 +122,10 @@ describe("mucCuaDuongDan, duocVao (AC-11)", () => {
     const xacMinhChiSo = mucCuaDuongDan("/chi-so/xac-minh")!;
     expect(duocVao(xacMinhChiSo, ["BAN_QUAN_LY"])).toBe(true);
     expect(duocVao(xacMinhChiSo, ["KY_THUAT"])).toBe(false);
+
+    const tongHopChiSo = mucCuaDuongDan("/chi-so/tong-hop")!;
+    expect(duocVao(tongHopChiSo, ["KE_TOAN"])).toBe(true);
+    expect(duocVao(tongHopChiSo, ["BAN_QUAN_LY"])).toBe(false);
+    expect(duocVao(tongHopChiSo, ["KY_THUAT"])).toBe(false);
   });
 });

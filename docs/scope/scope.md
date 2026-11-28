@@ -33,9 +33,9 @@ Tài liệu nguồn: `sql/database_schema_quan_ly_chung_cu.sql` (38 bảng) và 
 | 18  | Đề nghị cư trú & tra cứu hồ sơ       | Slice 14   | done        |
 | 19  | Phương tiện gửi xe căn hộ            | Slice 15   | done        |
 | 20  | Danh mục & quản lý đồng hồ           | Slice 16   | done        |
-| 21  | Ghi & sửa chỉ số hằng tháng          | Slice 17   | in-progress |
+| 21  | Ghi & sửa chỉ số hằng tháng          | Slice 17   | done        |
 | 22  | Đồng hồ lỗi & xác minh ngoại lệ      | Slice 18   | done        |
-| 23  | Tổng hợp chỉ số cho kế toán          | Slice 19   | planned     |
+| 23  | Tổng hợp chỉ số cho kế toán          | Slice 19   | done        |
 | 24  | Ảnh minh chứng chỉ số                | Slice 20   | planned     |
 
 ## Foundations
@@ -378,7 +378,7 @@ spec [0017](../specs/0017-quan-ly-dong-ho/index.md) · code in `backend/src/main
 
 ## Slice 17: Ghi & sửa chỉ số hằng tháng
 
-### 21. Ghi & sửa chỉ số hằng tháng · in-progress
+### 21. Ghi & sửa chỉ số hằng tháng · done
 
 Kỹ thuật chọn đồng hồ, xem chỉ số kỳ trước, loại và vị trí lắp (`API-UC03-02`), rồi nhập chỉ số kỳ hiện tại để hệ thống tính lượng tiêu thụ (`API-UC03-03`, chưa kèm ảnh). Kỹ thuật hoặc BQL sửa được bản ghi của kỳ hiện tại kèm lý do (ngoài 81 API). Cần chốt xử lý chỉ số nhỏ hơn kỳ trước (file đặc tả vừa ghi lỗi 400, vừa có luồng BQL xác minh ngoại lệ ở `API-UC03-05`), ngưỡng nào là tăng bất thường, và chỉ số kỳ trước của lần ghi đầu tiên.
 **Done when:** kỹ thuật ghi được chỉ số trên màn hình dùng tốt ở điện thoại và thấy lượng tiêu thụ; ghi trùng đồng hồ trong cùng kỳ bị từ chối với mã lỗi rõ ràng; chỉ số nhỏ hơn kỳ trước không được tính như bản ghi bình thường; sửa chỉ số bắt buộc lý do và có nhật ký kiểm toán giá trị cũ, mới.
@@ -418,12 +418,23 @@ spec [0019](../specs/0019-dong-ho-loi-xac-minh/index.md) · code in `backend/src
 
 ## Slice 19: Tổng hợp chỉ số cho kế toán
 
-### 23. Tổng hợp chỉ số cho kế toán · needs a decision
+### 23. Tổng hợp chỉ số cho kế toán · done
 
 Kế toán lấy lượng tiêu thụ điện, nước của mọi căn hộ trong một kỳ để chuyển sang tính phí (`API-UC03-06`). Đây là đầu vào của UC04, nên cần chốt hình dạng dữ liệu, bản ghi nào được coi là hợp lệ để tính phí, cách báo căn còn thiếu hoặc chờ xác minh, và khóa sửa chỉ số đã dùng để tính phí ra sao.
-**Done when:** kế toán xem được tổng hợp theo kỳ và tòa trên `/chi-so`; chỉ bản ghi hợp lệ được tính vào số liệu; căn thiếu số hoặc đang chờ xác minh được chỉ rõ; vai trò không phải kế toán bị chặn.
+**Done when:** kế toán xem được tổng hợp theo kỳ và tòa trên `/chi-so/tong-hop`; chỉ bản ghi hợp lệ được tính vào số liệu; căn thiếu số hoặc đang chờ xác minh được chỉ rõ; vai trò không phải kế toán bị chặn.
 
-- [ ] Design it (spec): `/architect tổng hợp chỉ số cho kế toán`
+spec [0020](../specs/0020-tong-hop-chi-so-ke-toan/index.md) · code in `backend/src/main/java/vn/edu/hust/chungcu/chiso`, `frontend/src/lib/tong-hop-chi-so.ts`, `frontend/src/app/(app)/chi-so/tong-hop/`, `frontend/src/lib/phan-quyen/muc-chuc-nang.ts`
+
+- [x] Design it (spec): `/architect tổng hợp chỉ số cho kế toán`
+- [x] Build backend: `/develop tổng hợp chỉ số cho kế toán backend`
+  - [x] Đường mỏng: một câu SQL đồng hồ và bản ghi kỳ, đoạn bản ghi, tình trạng dòng, `TongHopKyService.theoKy`, `GET /meter-readings/batch` (AC-1, AC-2, AC-4, AC-5, AC-7 đến AC-9)
+  - [x] Đầy đủ: đoạn ngừng, số tổng hợp và nhãn tính lại, đủ bộ lọc và `sort`, `GET .../batch/summary`, test seed, OpenAPI (AC-2 đến AC-6, AC-8, AC-13, AC-14)
+- [x] Verify backend: `/check verify tổng hợp chỉ số cho kế toán backend`
+- [x] Build frontend: `/develop tổng hợp chỉ số cho kế toán frontend`
+  - [x] Đường mỏng: mục `"Tổng hợp chỉ số"`, trang `/chi-so/tong-hop` với kỳ, tòa, bảng có phân trang (AC-10, AC-11)
+  - [x] Hoàn tất: khối tóm tắt, đủ bộ lọc, mở rộng dòng với đoạn và nhãn, WCAG AA (AC-11, AC-12)
+- [x] Verify it: `/check verify tổng hợp chỉ số cho kế toán`
+- [x] Test it: `/test tổng hợp chỉ số cho kế toán`
 
 ## Slice 20: Ảnh minh chứng chỉ số
 
@@ -442,6 +453,8 @@ Ngoài phạm vi đợt này, ghi lại để kế hoạch trung thực. Mỗi p
 - **Mở, chốt và ghi bù kỳ chỉ số**: kỳ hiện tính theo tháng đang chạy, nên tháng bị lỡ không ghi bù được; làm khi cần khóa sổ kỳ hoặc ghi muộn (ngoài 81 API) · needs a decision · from UC03
 - **Cư dân xem lịch sử tiêu thụ**: cư dân xem chỉ số và lượng điện, nước của căn mình qua các kỳ (ngoài 81 API) · needs a decision · from UC03
 - **Hủy quyết định xác minh chỉ số**: BQL hoàn tác một lần duyệt hoặc từ chối nhầm; hiện không làm được, phải sửa trong database · needs a decision · from spec 0019
+- **Xuất tổng hợp chỉ số ra tệp**: kế toán tải tổng hợp của kỳ và tòa ra CSV (ngoài 81 API) · needs a decision · from spec 0020
+- **Lượng đồng hồ khu vực chung**: kế toán xem lượng của đồng hồ khu vực dùng chung để đối chiếu tổng tòa hoặc phân bổ (ngoài 81 API) · needs a decision · from spec 0020
 - **UC04 Tài chính & Công nợ**: biểu phí, tính phí, phát hành, đối soát (9 API) · needs a decision · GA
 - **UC05 Thanh toán trực tuyến**: cổng thanh toán, webhook, biên nhận (5 API) · needs a decision · GA
 - **UC06 Service Desk**: ticket cư dân, tệp đính kèm (4 API) · needs a decision

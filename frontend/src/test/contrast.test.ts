@@ -74,6 +74,14 @@ describe("bảng tương phản của token", () => {
     expect(contrast(tokens[fg], tokens[bg])).toBeGreaterThanOrEqual(min);
   });
 
+  it("ô ngày, tháng có vòng focus theo :focus-within cho nút lịch trong shadow DOM", () => {
+    // Tab tới nút lịch thì ô không khớp :focus-visible, chỉ khớp :focus-within
+    const rule = css.match(/input:is\(([^)]*)\):focus-within\s*\{([^}]*)\}/);
+    expect(rule, "thiếu quy tắc input:is(...):focus-within").not.toBeNull();
+    for (const type of ["date", "month"]) expect(rule?.[1]).toContain(`[type="${type}"]`);
+    expect(rule?.[2]).toMatch(/outline:\s*2px solid var\(--ring\)/);
+  });
+
   it("không còn biến --chart-* và --sidebar-* do shadcn sinh", () => {
     expect(css).not.toMatch(/--(chart|sidebar)-/);
   });
