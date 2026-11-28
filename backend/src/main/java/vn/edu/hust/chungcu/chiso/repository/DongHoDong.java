@@ -22,10 +22,8 @@ public record DongHoDong(String maDongHo, String maCanHo, String maKhuVuc, Strin
 			SELECT d.ma_dong_ho, d.ma_can_ho, d.ma_khu_vuc, d.loai_dong_ho, d.vi_tri_lap_dat, d.trang_thai_dong_ho,
 			       d.so_seri, d.chi_so_ban_dau, d.ngay_lap_dat, d.chi_so_cuoi, d.ngay_ngung, d.ly_do_ngung,
 			       d.ma_dong_ho_thay_cho, d.ma_nvbql_cap_nhat, d.cap_nhat_luc,
-			       COALESCE((SELECT b.chi_so_hien_tai FROM bang_ghi_chi_so b
-			                 WHERE b.ma_dong_ho = d.ma_dong_ho AND b.trang_thai_ghi = 'Đã ghi nhận'
-			                   AND b.chi_so_hien_tai IS NOT NULL
-			                 ORDER BY b.ky_ghi_chi_so DESC LIMIT 1), d.chi_so_ban_dau) AS chi_so_gan_nhat,
+			       COALESCE((""" + SqlBanGhi.ghiNhanGanNhat("b.chi_so_hien_tai", "d.ma_dong_ho", "") + """
+			       ), d.chi_so_ban_dau) AS chi_so_gan_nhat,
 			       k.trang_thai_ghi AS trang_thai_ghi_ky,
 			       t.ma_dong_ho AS ma_dong_ho_thay_the
 			FROM dong_ho_tieu_thu d

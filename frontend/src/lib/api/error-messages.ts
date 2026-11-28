@@ -75,6 +75,14 @@ export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
   CHISO_DA_CO_BAN_GHI: "Đồng hồ đã có bản ghi chỉ số, không sửa được chỉ số ban đầu và ngày lắp đặt.",
   CHISO_NGAY_KHONG_HOP_LE: "Ngày đã chọn không hợp lệ với lịch sử đồng hồ.",
   CHISO_CHI_SO_CUOI_NHO_HON: "Chỉ số cuối không được nhỏ hơn chỉ số gần nhất.",
+  // Spec 0018: ghi và sửa chỉ số hằng tháng
+  CHISO_SAI_KY: "Kỳ ghi chỉ số đã chuyển sang tháng mới. Vui lòng tải lại trang để ghi kỳ hiện tại.",
+  CHISO_DA_GHI_KY_NAY: "Đồng hồ này đã được ghi chỉ số trong kỳ hiện tại.",
+  CHISO_CHI_SO_GIAM: "Chỉ số mới nhỏ hơn chỉ số kỳ trước. Vui lòng kiểm tra lại, xác nhận và ghi chú lý do.",
+  CHISO_TANG_BAT_THUONG:
+    "Lượng tiêu thụ tăng cao bất thường so với mức trung bình. Vui lòng kiểm tra lại, xác nhận và ghi chú lý do.",
+  CHISO_BAN_GHI_KHONG_SUA_DUOC: "Bản ghi đồng hồ lỗi chưa sửa được tại màn hình này.",
+  CHISO_HET_KY_SUA: "Chỉ sửa được bản ghi chỉ số của kỳ hiện tại.",
 };
 
 /** Câu khi bị khóa tạm, có số phút làm tròn lên từ `Retry-After` (spec 0009, AC-13); thiếu thì câu mặc định. */

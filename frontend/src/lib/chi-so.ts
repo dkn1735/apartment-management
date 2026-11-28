@@ -125,3 +125,5 @@ export function hienKhoiDongHo(vaiTro: readonly VaiTro[] | undefined, choPhepSua
     ? vaiTro.some((v) => v === "BAN_QUAN_LY" || v === "BAN_QUAN_TRI" || v === "KE_TOAN")
     : vaiTro.includes("CU_DAN");
 }
+
+export * from "./ghi-chi-so";

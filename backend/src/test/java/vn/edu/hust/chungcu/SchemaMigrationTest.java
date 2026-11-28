@@ -322,6 +322,58 @@ class SchemaMigrationTest {
 				chiSo, ngayNgung);
 	}
 
+	// Spec 0018, AC-1
+	@Test
+	void v22CoCotRangBuocVaIndexCuaBanGhiChiSo() {
+		assertThat(this.jdbc.queryForList(
+				"SELECT column_name FROM information_schema.columns WHERE table_name = 'bang_ghi_chi_so'",
+				String.class))
+			.contains("tang_bat_thuong", "ma_nguoi_sua", "sua_luc");
+		assertThat(this.jdbc.queryForList(
+				"SELECT conname FROM pg_constraint WHERE conrelid = 'bang_ghi_chi_so'::regclass", String.class))
+			.contains("fk_bgcs_nguoi_sua", "chk_bgcs_da_ghi_nhan", "chk_bgcs_cho_xac_minh", "chk_bgcs_dong_ho_loi",
+					"chk_bgcs_tang_bat_thuong", "chk_bgcs_ghi_chu", "chk_bgcs_sua");
+		assertThat(this.jdbc.queryForList("SELECT indexname FROM pg_indexes WHERE tablename = 'bang_ghi_chi_so'",
+				String.class))
+			.contains("idx_bang_ghi_chi_so_ma_nguoi_sua");
+	}
+
+	// Spec 0018, AC-1
+	@ParameterizedTest(name = "{0}")
+	@MethodSource("banGhiSai")
+	@Transactional
+	void dbTuChoiBanGhiChiSoSai(String truongHop, String sql) {
+		assertSqlState(CHECK_VIOLATION, () -> this.jdbc.update(sql));
+	}
+
+	static Stream<Arguments> banGhiSai() {
+		return Stream.of(
+				Arguments.of("đã ghi nhận mà tiêu thụ lệch",
+						chenBanGhi("10", "5", "'Đã ghi nhận'", "false", "NULL", "NULL")),
+				Arguments.of("đã ghi nhận thiếu chỉ số",
+						chenBanGhi("NULL", "NULL", "'Đã ghi nhận'", "false", "NULL", "NULL")),
+				Arguments.of("chờ xác minh mà có tiêu thụ",
+						chenBanGhi("10", "10", "'Chờ xác minh ngoại lệ'", "false", "'x'", "NULL")),
+				Arguments.of("đồng hồ lỗi mà có chỉ số",
+						chenBanGhi("10", "NULL", "'Chưa ghi nhận/Đồng hồ lỗi'", "false", "NULL", "NULL")),
+				Arguments.of("tăng bất thường khi chưa ghi nhận",
+						chenBanGhi("10", "NULL", "'Chờ xác minh ngoại lệ'", "true", "'x'", "NULL")),
+				Arguments.of("bất thường thiếu ghi chú",
+						chenBanGhi("10", "10", "'Đã ghi nhận'", "true", "NULL", "NULL")),
+				Arguments.of("có giờ sửa mà thiếu người sửa",
+						chenBanGhi("10", "10", "'Đã ghi nhận'", "false", "NULL", "now()")));
+	}
+
+	private static String chenBanGhi(String chiSo, String luong, String trangThai, String tang, String ghiChu,
+			String suaLuc) {
+		return """
+				INSERT INTO bang_ghi_chi_so (ma_dong_ho, ma_nv_ky_thuat, ky_ghi_chi_so, chi_so_ky_truoc,
+				    chi_so_hien_tai, luong_tieu_thu, trang_thai_ghi, tang_bat_thuong, ghi_chu_bat_thuong, sua_luc)
+				SELECT d.ma_dong_ho, k.ma_nv, '2020-01', 0, %s, %s, %s, %s, %s, %s
+				FROM dong_ho_tieu_thu d CROSS JOIN nhan_vien_ky_thuat k WHERE d.so_seri = 'SEED-DH-007' LIMIT 1"""
+			.formatted(chiSo, luong, trangThai, tang, ghiChu, suaLuc);
+	}
+
 	// Spec 0016, AC-13
 	@Test
 	void seedPhuongTienPhuDuLoaiVaTrangThai() {

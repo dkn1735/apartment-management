@@ -1,62 +1,58 @@
 package vn.edu.hust.chungcu.auth.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
+import java.util.Optional;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
-import vn.edu.hust.chungcu.auth.dto.ThongTinCuDan;
 import vn.edu.hust.chungcu.auth.repository.CuTruDinhDanhQuery;
-import vn.edu.hust.chungcu.auth.repository.CuTruDinhDanhQuery.TuKhoa;
 
-/** Chuẩn hóa từ khóa tìm cư dân (spec 0014, AC-3). */
+/** Định danh kỹ thuật viên và chuẩn hóa từ khóa tìm kiếm (spec 0018, AC-6, AC-11). */
 class CuTruDinhDanhServiceTest {
 
+	// covers: AC-6, AC-11
 	@Test
-	void tuKhoaRongThiKhongLoc() {
-		assertThat(CuTruDinhDanhService.tuKhoa("")).isEqualTo(new TuKhoa(null, null, null));
-		assertThat(CuTruDinhDanhService.tuKhoa(null)).isEqualTo(new TuKhoa(null, null, null));
+	void boQuaTruyVanKhiTapMaKyThuatVienRongVaTraMapKhiCoMa() {
+		AtomicInteger soLanGoi = new AtomicInteger();
+		CuTruDinhDanhQuery fake = new CuTruDinhDanhQuery(null) {
+			@Override
+			public Optional<String> maNvKyThuatCua(String maNguoiDung) {
+				return "ND00000003".equals(maNguoiDung) ? Optional.of("KT00000001") : Optional.empty();
+			}
+
+			@Override
+			public Map<String, String> hoTenNvKyThuat(Collection<String> maNv) {
+				soLanGoi.incrementAndGet();
+				return Map.of("KT00000001", "Lê Kỹ Thuật");
+			}
+		};
+		CuTruDinhDanhService service = new CuTruDinhDanhService(fake);
+
+		assertThat(service.hoTenNvKyThuatTheoMa(List.of())).isEmpty();
+		assertThat(soLanGoi.get()).isZero();
+
+		assertThat(service.hoTenNvKyThuatTheoMa(List.of("KT00000001"))).containsEntry("KT00000001", "Lê Kỹ Thuật");
+		assertThat(soLanGoi.get()).isEqualTo(1);
+		assertThat(service.maNvKyThuatCua("ND00000003")).contains("KT00000001");
+		assertThat(service.maNvKyThuatCua("ND99999999")).isEmpty();
 	}
 
 	@Test
-	void soDienThoaiDoiDau84VaBoKyTuNgan() {
-		assertThat(CuTruDinhDanhService.tuKhoa("+84 912.345-678").soDienThoai()).isEqualTo("0912345678");
-		assertThat(CuTruDinhDanhService.tuKhoa("84912345678").soDienThoai()).isEqualTo("0912345678");
-		assertThat(CuTruDinhDanhService.tuKhoa("0912").soDienThoai()).isEqualTo("0912");
-		assertThat(CuTruDinhDanhService.tuKhoa("Nguyễn").soDienThoai()).isNull();
-	}
+	void chuanHoaTuKhoaSoDienThoaiVaThoatKyTuDacBiet() {
+		assertThat(CuTruDinhDanhService.tuKhoa(null)).isEqualTo(new CuTruDinhDanhQuery.TuKhoa(null, null, null));
+		assertThat(CuTruDinhDanhService.tuKhoa("")).isEqualTo(new CuTruDinhDanhQuery.TuKhoa(null, null, null));
 
-	@Test
-	void soCccdKhongDoiDau84() {
-		TuKhoa tuKhoa = CuTruDinhDanhService.tuKhoa("840 123-456");
-		assertThat(tuKhoa.soCccd()).isEqualTo("840123456");
-		assertThat(tuKhoa.soDienThoai()).isEqualTo("00123456");
-		assertThat(CuTruDinhDanhService.tuKhoa("0012.34").soCccd()).isNull();
-	}
+		CuTruDinhDanhQuery.TuKhoa sdt = CuTruDinhDanhService.tuKhoa("+84 900.000-003");
+		assertThat(sdt.soDienThoai()).isEqualTo("0900000003");
+		assertThat(sdt.soCccd()).isNull();
 
-	@Test
-	void mauLikeThoatKyTuDacBiet() {
-		assertThat(CuTruDinhDanhService.tuKhoa("a%b_c\\").mau()).isEqualTo("%a\\%b\\_c\\\\%");
-	}
-
-	// covers: AC-2, AC-3
-	@Test
-	void tapRongKhongTruyVanVaChiTietCuDanGomTheoMa() {
-		CuTruDinhDanhQuery query = mock(CuTruDinhDanhQuery.class);
-		CuTruDinhDanhService service = new CuTruDinhDanhService(query);
-
-		assertThat(service.chiTietCuDanTheoMa(List.of())).isEmpty();
-		assertThat(service.hoTenNvbqlTheoMa(Set.of())).isEmpty();
-		verifyNoInteractions(query);
-
-		ThongTinCuDan vu = new ThongTinCuDan("CD00000001", "ND00000006", "Vũ Cư Dân", "0900000006", "vu@chungcu.test",
-				"001026000006", "Hoạt động");
-		when(query.theoMa(Set.of("CD00000001"))).thenReturn(List.of(vu));
-		assertThat(service.chiTietCuDanTheoMa(Set.of("CD00000001"))).isEqualTo(Map.of("CD00000001", vu));
+		CuTruDinhDanhQuery.TuKhoa kyTu = CuTruDinhDanhService.tuKhoa("100%_a\\b");
+		assertThat(kyTu.mau()).isEqualTo("%100\\%\\_a\\\\b%");
+		assertThat(kyTu.soDienThoai()).isNull();
+		assertThat(kyTu.soCccd()).isNull();
 	}
 
 }

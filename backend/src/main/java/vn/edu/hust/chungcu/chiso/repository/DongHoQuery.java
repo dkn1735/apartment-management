@@ -122,7 +122,7 @@ public class DongHoQuery {
 			thamSo.put("loai", loc.loaiDongHo());
 		}
 		if (loc.trangThaiGhi() != null) {
-			sql.append(" AND d.trang_thai_dong_ho = 'Đang hoạt động' AND COALESCE(k.trang_thai_ghi, '') = :ghi");
+			sql.append(" AND d.trang_thai_dong_ho = 'Đang hoạt động' AND COALESCE(k.trang_thai_ghi, '') IN (:ghi)");
 			thamSo.put("ghi", loc.trangThaiGhi());
 		}
 		if (loc.q() != null) {

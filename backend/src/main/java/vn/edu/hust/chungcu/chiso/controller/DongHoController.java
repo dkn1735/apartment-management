@@ -35,13 +35,13 @@ public class DongHoController {
 
 	@Operation(summary = "Danh sách đồng hồ (API-UC03-01)",
 			description = "Chỉ đồng hồ thuộc tòa trong phạm vi. Mặc định chỉ đồng hồ đang hoạt động, sắp theo nơi lắp. "
-					+ "tinhTrangKy tính theo kỳ là tháng hiện tại.")
+					+ "tinhTrangKy tính theo kỳ là tháng hiện tại và lặp được.")
 	@ChoPhep({ BAN_QUAN_LY, KY_THUAT })
 	@GetMapping
 	public ResponseEntity<ApiResponse<PageResponse<DongHoResponse>>> danhSach(
 			@RequestParam(required = false) String maToaNha, @RequestParam(required = false) String loaiDongHo,
 			@RequestParam(required = false) String noiLap, @RequestParam(required = false) List<String> trangThaiDongHo,
-			@RequestParam(required = false) String tinhTrangKy, @RequestParam(required = false) String q,
+			@RequestParam(required = false) List<String> tinhTrangKy, @RequestParam(required = false) String q,
 			@RequestParam(required = false) String page, @RequestParam(required = false) String size,
 			@RequestParam(required = false) String sort) {
 		BoLocYeuCau loc = new BoLocYeuCau(maToaNha, loaiDongHo, noiLap, trangThaiDongHo, tinhTrangKy, q, page, size,

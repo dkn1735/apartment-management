@@ -20,6 +20,7 @@ import type { PageResponse } from "@/lib/api/page";
 import { useHoSo } from "@/lib/auth/use-ho-so";
 import {
   DONG_HO_QUERY_KEY,
+  duocGhiChiSo,
   duocQuanLyDongHo,
   formatChiSo,
   formatKyHienTai,
@@ -52,7 +53,7 @@ const SORT_MAC_DINH: TableSort = { field: "noiLap", dir: "asc" };
 
 const col = dataTableColumns<DongHo>();
 
-function taoCot(laBql: boolean) {
+function taoCot(laBql: boolean, laKyThuat: boolean) {
   const base = [
     col.accessor("maDongHo", {
       header: "Mã đồng hồ",
@@ -156,21 +157,42 @@ function taoCot(laBql: boolean) {
     }),
   ];
 
-  if (laBql) {
+  if (laBql || laKyThuat) {
     base.push(
       col.display({
-        id: "hanhDong",
-        header: "Hành động",
+        id: "thaoTac",
+        header: "Thao tác",
         cell: (info) => {
           const d = info.row.original;
           if (d.trangThaiDongHo !== "Đang hoạt động") {
             return <span className="text-muted-foreground">{EMPTY_VALUE}</span>;
           }
+          const coTheGhi = laKyThuat && d.tinhTrangKy === "Chưa ghi";
+          const coTheSua = (laKyThuat || laBql) && (d.tinhTrangKy === "Đã ghi" || d.tinhTrangKy === "Chờ xác minh");
+          const linkChiSo = coTheGhi ? (
+            <Link href={`/chi-so/${d.maDongHo}`} className="font-medium whitespace-nowrap">
+              Ghi
+            </Link>
+          ) : coTheSua ? (
+            <Link href={`/chi-so/${d.maDongHo}`} className="font-medium whitespace-nowrap">
+              Xem, sửa
+            </Link>
+          ) : null;
+
+          if (!linkChiSo && !laBql) {
+            return <span className="text-muted-foreground">{EMPTY_VALUE}</span>;
+          }
+
           return (
             <div className="flex flex-wrap items-center gap-2">
-              <SuaDongHoDialog dongHo={d} />
-              <ThayDongHoDialog dongHo={d} />
-              <NgungDongHoDialog dongHo={d} />
+              {linkChiSo}
+              {laBql && (
+                <>
+                  <SuaDongHoDialog dongHo={d} />
+                  <ThayDongHoDialog dongHo={d} />
+                  <NgungDongHoDialog dongHo={d} />
+                </>
+              )}
             </div>
           );
         },
@@ -187,13 +209,14 @@ function taoCot(laBql: boolean) {
 export function ChiSoView() {
   const vaiTro = useHoSo().data?.vaiTro;
   const laBql = duocQuanLyDongHo(vaiTro);
+  const laKyThuat = duocGhiChiSo(vaiTro);
   const searchParams = useSearchParams();
   const { page, size, sort } = parseTableParams(searchParams);
   const sortHieuLuc = sort ?? SORT_MAC_DINH;
   const boLoc = docBoLocDongHo(searchParams);
   const capNhatUrl = useCapNhatUrl(searchParams);
 
-  const columns = useMemo(() => taoCot(laBql), [laBql]);
+  const columns = useMemo(() => taoCot(laBql, laKyThuat), [laBql, laKyThuat]);
 
   const toaNha = useQuery<PageResponse<ToaNha>, ApiError>({
     queryKey: [...TOA_NHA_QUERY_KEY, "lua-chon"],
@@ -215,7 +238,7 @@ export function ChiSoView() {
                 maToaNha: boLoc.maToaNha,
                 loaiDongHo: boLoc.loaiDongHo as LoaiDongHo | undefined,
                 noiLap: boLoc.noiLap as NoiLap | undefined,
-                tinhTrangKy: tt,
+                tinhTrangKy: [tt],
                 size: "1",
               },
             },
@@ -238,7 +261,7 @@ export function ChiSoView() {
               loaiDongHo: boLoc.loaiDongHo as LoaiDongHo | undefined,
               noiLap: boLoc.noiLap as NoiLap | undefined,
               trangThaiDongHo: boLoc.trangThaiDongHo as TrangThaiDongHo[],
-              tinhTrangKy: boLoc.tinhTrangKy as TinhTrangKy | undefined,
+              tinhTrangKy: boLoc.tinhTrangKy ? [boLoc.tinhTrangKy as TinhTrangKy] : undefined,
               q: boLoc.q,
             },
           },
@@ -383,7 +406,18 @@ export function ChiSoView() {
             ? `Danh mục đồng hồ điện, nước và tình trạng ghi kỳ ${kyHienTai}.`
             : "Danh mục đồng hồ điện, nước và tình trạng ghi theo kỳ."
         }
-        actions={laBql ? <LapDongHoDialog toaNha={toaNha.data?.items} /> : undefined}
+        actions={
+          laBql || laKyThuat ? (
+            <div className="flex flex-wrap items-center gap-2">
+              {laKyThuat && (
+                <Button asChild variant={laBql ? "outline" : "primary"}>
+                  <Link href="/chi-so/ghi">Ghi chỉ số</Link>
+                </Button>
+              )}
+              {laBql && <LapDongHoDialog toaNha={toaNha.data?.items} />}
+            </div>
+          ) : undefined
+        }
       />
       <div className="flex flex-col gap-4">
         <div

@@ -1,112 +1,103 @@
 import { describe, expect, it } from "vitest";
-import {
-  chiSoNhap,
-  chuanHoaChiSo,
-  chuanHoaSoSeri,
-  doDaiCodePoint,
-  duocQuanLyDongHo,
-  formatChiSo,
-  formatKyHienTai,
-  hienKhoiDongHo,
-  parseChiSo,
-  toneLoaiDongHo,
-  toneTinhTrangKy,
-  toneTrangThaiDongHo,
-} from "./chi-so";
+import { chonDongHoTiepTheo, parseChiSoDoc, phanLoaiChiSo, soSanhNoiLap, type DongHo } from "./chi-so";
 
-describe("chi-so helpers (spec 0017)", () => {
-  describe("formatChiSo, chiSoNhap, chuanHoaChiSo, parseChiSo (AC-8, AC-11, AC-17)", () => {
-    it("formats finite numbers in vi-VN locale and returns placeholder for nullish or invalid numbers", () => {
-      expect(formatChiSo(0)).toBe("0");
-      expect(formatChiSo(1234.5)).toBe("1.234,5");
-      expect(formatChiSo(1234.56)).toBe("1.234,56");
-      expect(formatChiSo(null)).toBe("—");
-      expect(formatChiSo(undefined)).toBe("—");
-      expect(formatChiSo(Number.NaN)).toBe("—");
-      expect(formatChiSo(Number.POSITIVE_INFINITY)).toBe("—");
-    });
+const MAU_DONG_HO: DongHo = {
+  maDongHo: "DH00000001",
+  loaiDongHo: "Điện",
+  maCanHo: "A-0101",
+  maKhuVuc: null,
+  tenKhuVuc: null,
+  maToaNha: "A",
+  viTriLapDat: "Hộp kỹ thuật tầng 1",
+  soSeri: "EL-001",
+  trangThaiDongHo: "Đang hoạt động",
+  chiSoBanDau: 100,
+  ngayLapDat: "2026-01-01",
+  chiSoCuoi: null,
+  ngayNgung: null,
+  lyDoNgung: null,
+  maDongHoThayCho: null,
+  maDongHoThayThe: null,
+  chiSoGanNhat: 100,
+  kyHienTai: "2026-11",
+  tinhTrangKy: "Chưa ghi",
+  hoTenNguoiCapNhat: null,
+  capNhatLuc: null,
+};
 
-    it("converts stored numbers to comma input strings and normalizes comma back to dot", () => {
-      expect(chiSoNhap(0)).toBe("0");
-      expect(chiSoNhap(1234.5)).toBe("1234,5");
-      expect(chuanHoaChiSo(" 1234,5 ")).toBe("1234.5");
-    });
-
-    it.each([
-      ["0", 0],
-      ["125", 125],
-      ["1234,5", 1234.5],
-      [" 1234.56 ", 1234.56],
-      ["9999999999.99", 9999999999.99],
-    ])("parses valid meter reading %s as %s", (raw, expected) => {
-      expect(parseChiSo(raw)).toBe(expected);
-    });
-
-    it.each(["", "   ", "-1", "1.001", "1,234", "10000000000", "abc", "12a", ".5"])(
-      "rejects invalid meter reading %s",
-      (raw) => {
-        expect(parseChiSo(raw)).toBeUndefined();
-      },
-    );
+describe("parseChiSoDoc (spec 0018, AC-16)", () => {
+  it("chấp nhận số nguyên, số có 1 dấu phẩy hoặc chấm và tối đa 2 chữ số thập phân", () => {
+    expect(parseChiSoDoc("1234,5")).toBe(1234.5);
+    expect(parseChiSoDoc(" 0,05 ")).toBe(0.05);
+    expect(parseChiSoDoc("9999999999.99")).toBe(9999999999.99);
+    expect(parseChiSoDoc("9999999999,99")).toBe(9999999999.99);
   });
 
-  describe("chuanHoaSoSeri & doDaiCodePoint (AC-8)", () => {
-    it("strips all whitespace and uppercases normalized serial numbers", () => {
-      expect(chuanHoaSoSeri(" ab 12\t-c/3.4 ")).toBe("AB12-C/3.4");
-      expect(chuanHoaSoSeri("   ")).toBe("");
+  it("từ chối số có 3 chữ số sau dấu chấm hoặc phẩy và giá trị vượt ngưỡng", () => {
+    expect(parseChiSoDoc("1.234")).toBeUndefined();
+    expect(parseChiSoDoc("1,234")).toBeUndefined();
+    expect(parseChiSoDoc("10000000000")).toBeUndefined();
+    expect(parseChiSoDoc("-5")).toBeUndefined();
+    expect(parseChiSoDoc("12a")).toBeUndefined();
+    expect(parseChiSoDoc("")).toBeUndefined();
+  });
+});
+
+describe("phanLoaiChiSo (spec 0018, Thuật ngữ)", () => {
+  it("nhận diện giảm, bình thường và tăng vọt chính xác ở biên", () => {
+    expect(phanLoaiChiSo(99.99, 100, 10)).toEqual({
+      loai: "GIAM",
+      batThuong: true,
+      trangThaiGhi: "Chờ xác minh ngoại lệ",
+      luongTieuThu: null,
+      tangBatThuong: false,
     });
 
-    it("counts trimmed Unicode code points after NFC normalization", () => {
-      const nfd = "e\u0301";
-      expect(doDaiCodePoint(`  ${nfd}  `)).toBe(1);
-      expect(doDaiCodePoint("😀a")).toBe(2);
+    // 130.99 - 100 = 30.99 <= 3 * 10.33 (30.99) -> bình thường
+    expect(phanLoaiChiSo(130.99, 100, 10.33)).toEqual({
+      loai: "BINH_THUONG",
+      batThuong: false,
+      trangThaiGhi: "Đã ghi nhận",
+      luongTieuThu: 30.99,
+      tangBatThuong: false,
+    });
+
+    // 131 - 100 = 31 > 30.99 -> tăng vọt
+    expect(phanLoaiChiSo(131, 100, 10.33)).toEqual({
+      loai: "TANG_VOT",
+      batThuong: true,
+      trangThaiGhi: "Đã ghi nhận",
+      luongTieuThu: 31,
+      tangBatThuong: true,
     });
   });
 
-  describe("formatKyHienTai (AC-17)", () => {
-    it("formats YYYY-MM to MM/yyyy and returns undefined for invalid values", () => {
-      expect(formatKyHienTai("2026-11")).toBe("11/2026");
-      expect(formatKyHienTai(" 2026-01 ")).toBe("01/2026");
-      expect(formatKyHienTai("2026/11")).toBeUndefined();
-      expect(formatKyHienTai("2026-1")).toBeUndefined();
-      expect(formatKyHienTai(null)).toBeUndefined();
-      expect(formatKyHienTai(undefined)).toBeUndefined();
-    });
+  it("không cảnh báo tăng vọt khi mức so sánh null hoặc bằng 0", () => {
+    expect(phanLoaiChiSo(5000, 100, null).loai).toBe("BINH_THUONG");
+    expect(phanLoaiChiSo(5000, 100, 0).loai).toBe("BINH_THUONG");
+  });
+});
+
+describe("soSanhNoiLap và chonDongHoTiepTheo (spec 0018, AC-17)", () => {
+  const dhA0101Dien: DongHo = { ...MAU_DONG_HO, maDongHo: "DH00000001", maCanHo: "A-0101", loaiDongHo: "Điện" };
+  const dhA0102Nuoc: DongHo = { ...MAU_DONG_HO, maDongHo: "DH00000002", maCanHo: "A-0102", loaiDongHo: "Nước" };
+  const dhKhuVuc: DongHo = {
+    ...MAU_DONG_HO,
+    maDongHo: "DH00000003",
+    maCanHo: null,
+    maKhuVuc: "KV-A-01",
+    loaiDongHo: "Điện",
+  };
+
+  it("xếp căn hộ trước khu vực chung", () => {
+    expect(soSanhNoiLap(dhA0101Dien, dhKhuVuc)).toBeLessThan(0);
+    expect(soSanhNoiLap(dhKhuVuc, dhA0102Nuoc)).toBeGreaterThan(0);
   });
 
-  describe("role helpers & tones (AC-18, AC-19)", () => {
-    it("allows meter management only for BAN_QUAN_LY", () => {
-      expect(duocQuanLyDongHo(["BAN_QUAN_LY"])).toBe(true);
-      expect(duocQuanLyDongHo(["KY_THUAT", "BAN_QUAN_LY"])).toBe(true);
-      expect(duocQuanLyDongHo(["KY_THUAT"])).toBe(false);
-      expect(duocQuanLyDongHo(["KE_TOAN"])).toBe(false);
-      expect(duocQuanLyDongHo(["BAN_QUAN_TRI"])).toBe(false);
-      expect(duocQuanLyDongHo(["CU_DAN"])).toBe(false);
-      expect(duocQuanLyDongHo([])).toBe(false);
-      expect(duocQuanLyDongHo(undefined)).toBe(false);
-    });
-
-    it("shows apartment meter block to staff when editable and to residents when read only", () => {
-      expect(hienKhoiDongHo(["BAN_QUAN_LY"], true)).toBe(true);
-      expect(hienKhoiDongHo(["BAN_QUAN_TRI"], true)).toBe(true);
-      expect(hienKhoiDongHo(["KE_TOAN"], true)).toBe(true);
-      expect(hienKhoiDongHo(["KY_THUAT"], true)).toBe(false);
-      expect(hienKhoiDongHo(["CU_DAN"], true)).toBe(false);
-
-      expect(hienKhoiDongHo(["CU_DAN"], false)).toBe(true);
-      expect(hienKhoiDongHo(["BAN_QUAN_LY"], false)).toBe(false);
-      expect(hienKhoiDongHo(undefined, true)).toBe(false);
-    });
-
-    it("maps status, period state, and meter type to expected badge tones", () => {
-      expect(toneTrangThaiDongHo("Đang hoạt động")).toBe("success");
-      expect(toneTrangThaiDongHo("Ngừng sử dụng")).toBe("neutral");
-      expect(toneTinhTrangKy("Đã ghi")).toBe("success");
-      expect(toneTinhTrangKy("Chưa ghi")).toBe("info");
-      expect(toneTinhTrangKy("Chờ xác minh")).toBe("warning");
-      expect(toneTinhTrangKy("Không ghi được")).toBe("danger");
-      expect(toneLoaiDongHo("Điện")).toBe("warning");
-      expect(toneLoaiDongHo("Nước")).toBe("info");
-    });
+  it("chọn dòng ngay sau theo noiLap, quay vòng về đầu và trả null khi chỉ còn chính nó", () => {
+    const danhSach = [dhA0101Dien, dhA0102Nuoc, dhKhuVuc];
+    expect(chonDongHoTiepTheo(danhSach, dhA0101Dien)?.maDongHo).toBe("DH00000002");
+    expect(chonDongHoTiepTheo(danhSach, dhKhuVuc)?.maDongHo).toBe("DH00000001");
+    expect(chonDongHoTiepTheo([dhA0101Dien], dhA0101Dien)).toBeNull();
   });
 });

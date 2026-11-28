@@ -14,12 +14,12 @@ class ThamSoDanhSachTest {
 	@Test
 	void macDinhVaChuanHoaThamSo() {
 		ThamSoDanhSach kq = ThamSoDanhSach
-			.tu(new BoLocYeuCau(" a ", "", "  ", List.of(" ", ""), "Chưa ghi", "  ", null, null, null));
+			.tu(new BoLocYeuCau(" a ", "", "  ", List.of(" ", ""), List.of("Chưa ghi", " "), "  ", null, null, null));
 		assertThat(kq.maToaNha()).isEqualTo("A");
 		assertThat(kq.loaiDongHo()).isNull();
 		assertThat(kq.noiLap()).isNull();
 		assertThat(kq.trangThaiDongHo()).containsExactly("Đang hoạt động");
-		assertThat(kq.trangThaiGhi()).isEmpty();
+		assertThat(kq.trangThaiGhi()).containsExactly("");
 		assertThat(kq.q()).isNull();
 		assertThat(kq.trang().page()).isEqualTo(1);
 		assertThat(kq.trang().size()).isEqualTo(20);
@@ -41,8 +41,8 @@ class ThamSoDanhSachTest {
 
 	@Test
 	void gopLoiNhieuThamSoTrongMot400() {
-		BoLocYeuCau sai = new BoLocYeuCau(null, "Gas", "KHU", List.of("Đang hoạt động", "X"), "Khác", "a".repeat(101),
-				"0", "101", "maDongHo,side");
+		BoLocYeuCau sai = new BoLocYeuCau(null, "Gas", "KHU", List.of("Đang hoạt động", "X"), List.of("Khác"),
+				"a".repeat(101), "0", "101", "maDongHo,side");
 		assertThatThrownBy(() -> ThamSoDanhSach.tu(sai)).isInstanceOf(ApiException.class)
 			.extracting(ex -> ((ApiException) ex).getErrors().stream().map(FieldError::field).toList())
 			.isEqualTo(List.of("loaiDongHo", "noiLap", "trangThaiDongHo", "tinhTrangKy", "q", "page", "size", "sort"));

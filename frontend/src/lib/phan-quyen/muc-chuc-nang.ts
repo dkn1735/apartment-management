@@ -1,6 +1,7 @@
 import {
   Building2,
   ClipboardCheck,
+  ClipboardPen,
   DoorOpen,
   Gauge,
   House,
@@ -83,6 +84,14 @@ export const MUC_CHUC_NANG: readonly MucChucNang[] = [
     sanSang: true,
     moTa: "Danh mục đồng hồ điện, nước và tình trạng ghi chỉ số theo kỳ",
     icon: Gauge,
+  },
+  {
+    href: "/chi-so/ghi",
+    label: "Ghi chỉ số",
+    vaiTro: ["KY_THUAT"],
+    sanSang: true,
+    moTa: "Ghi chỉ số điện, nước hằng tháng ngoài hiện trường",
+    icon: ClipboardPen,
   },
   { href: "/bieu-phi", label: "Biểu phí", vaiTro: ["BAN_QUAN_LY", "KE_TOAN"], sanSang: false },
   { href: "/thong-bao-phi", label: "Thông báo phí", vaiTro: ["BAN_QUAN_TRI", "KE_TOAN"], sanSang: false },

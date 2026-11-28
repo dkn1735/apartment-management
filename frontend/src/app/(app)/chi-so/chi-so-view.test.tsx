@@ -171,12 +171,25 @@ describe("ChiSoView (spec 0017, AC-17, AC-19, AC-20)", () => {
   it("Kỹ thuật không thấy nút Lắp, Sửa, Thay, Ngừng và không gắn link tới trang căn hộ", async () => {
     hienThi(["KY_THUAT"]);
     expect(await screen.findByText("DH00000001")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Ghi chỉ số" })).toHaveAttribute("href", "/chi-so/ghi");
+    expect(screen.getByRole("link", { name: "Ghi" })).toHaveAttribute("href", "/chi-so/DH00000001");
+    expect(screen.getByRole("link", { name: "Xem, sửa" })).toHaveAttribute("href", "/chi-so/DH00000002");
     expect(screen.queryByRole("button", { name: /Lắp đồng hồ/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Sửa" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Thay" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Ngừng" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /Căn hộ A-0101/i })).not.toBeInTheDocument();
     expect(screen.getByText("Căn hộ A-0101")).toBeInTheDocument();
+  });
+
+  it("BQL thấy Xem, sửa ở đồng hồ đã ghi nhưng không thấy Ghi ở đồng hồ chưa ghi (spec 0018, AC-18)", async () => {
+    hienThi(["BAN_QUAN_LY"]);
+    expect(await screen.findByText("DH00000001")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Ghi" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Xem, sửa" })).toHaveAttribute("href", "/chi-so/DH00000002");
+    expect(messageFor(new ApiError({ status: 422, errorCode: "CHISO_HET_KY_SUA", message: "", errors: [] }))).toBe(
+      "Chỉ sửa được bản ghi chỉ số của kỳ hiện tại.",
+    );
   });
 
   it("NgungDongHoDialog: tắt ô chỉ số cuối khi chọn không đọc được và không gửi chiSoCuoi", async () => {

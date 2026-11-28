@@ -1,0 +1,280 @@
+"use client";
+
+import { TriangleAlert } from "lucide-react";
+import { useId, useMemo, useState } from "react";
+import { useWatch } from "react-hook-form";
+import * as z from "zod";
+import { CheckboxControl } from "@/components/form/field-controls";
+import { FormAlert } from "@/components/form/form-alert";
+import { FormField } from "@/components/form/form-field";
+import { SubmitButton } from "@/components/form/submit-button";
+import { useApiForm } from "@/components/form/use-api-form";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { FieldGroup } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { ApiError } from "@/lib/api/api";
+import { messageFor } from "@/lib/api/error-messages";
+import { notifyInfo } from "@/components/feedback/notify";
+import {
+  chiSoNhap,
+  doDaiCodePoint,
+  formatChiSo,
+  GHI_CHU_TOI_DA,
+  guiGhiChiSo,
+  guiSuaChiSo,
+  parseChiSoDoc,
+  phanLoaiChiSo,
+  thongBaoCanhBaoChiSo,
+  type BanGhiChiSo,
+  type DongHo,
+} from "@/lib/chi-so";
+
+type FormGhiSuaChiSoProps = {
+  mode: "ghi" | "sua";
+  dongHo: DongHo;
+  kyHienTai: string;
+  chiSoKyTruoc: number;
+  mucSoSanh: number | null;
+  banGhiHienTai?: BanGhiChiSo | null;
+  dangBoQua?: boolean;
+  onThanhCong: (banGhi: BanGhiChiSo) => void;
+  onTaiLaiThongTin: () => Promise<void>;
+  onBoQua?: () => void;
+  onHuySua?: () => void;
+};
+
+/**
+ * Form ghi mới hoặc sửa chỉ số kỳ hiện tại (spec 0018, AC-15, AC-16, AC-17, AC-19).
+ */
+export function FormGhiSuaChiSo({
+  mode,
+  dongHo,
+  kyHienTai,
+  chiSoKyTruoc,
+  mucSoSanh,
+  banGhiHienTai,
+  dangBoQua = false,
+  onThanhCong,
+  onTaiLaiThongTin,
+  onBoQua,
+  onHuySua,
+}: FormGhiSuaChiSoProps) {
+  const canhBaoId = useId();
+  const [serverBatThuong, setServerBatThuong] = useState(false);
+
+  const schema = useMemo(
+    () =>
+      z
+        .object({
+          chiSoHienTai: z
+            .string()
+            .refine((v) => v.trim().length > 0, "Vui lòng nhập chỉ số")
+            .refine((v) => parseChiSoDoc(v) !== undefined, "Chỉ nhập số, tối đa 2 chữ số thập phân"),
+          ghiChu: z.string().refine((v) => doDaiCodePoint(v) <= GHI_CHU_TOI_DA, `Tối đa ${GHI_CHU_TOI_DA} ký tự`),
+          xacNhanBatThuong: z.boolean(),
+          lyDo: z.string().refine((v) => doDaiCodePoint(v) <= GHI_CHU_TOI_DA, `Tối đa ${GHI_CHU_TOI_DA} ký tự`),
+        })
+        .superRefine((values, ctx) => {
+          if (mode === "sua" && doDaiCodePoint(values.lyDo) < 1) {
+            ctx.addIssue({ code: "custom", path: ["lyDo"], message: "Vui lòng nhập lý do sửa" });
+          }
+          const so = parseChiSoDoc(values.chiSoHienTai);
+          if (so === undefined) return;
+          const ghiChuChuan = values.ghiChu.normalize("NFC").trim() || null;
+          const khongDoi =
+            mode === "sua" &&
+            banGhiHienTai?.chiSoHienTai !== null &&
+            banGhiHienTai?.chiSoHienTai !== undefined &&
+            so === banGhiHienTai.chiSoHienTai &&
+            ghiChuChuan === (banGhiHienTai.ghiChu ?? null);
+          if (khongDoi) return;
+          const ketQua = phanLoaiChiSo(so, chiSoKyTruoc, mucSoSanh);
+          if (ketQua.batThuong || serverBatThuong) {
+            if (doDaiCodePoint(values.ghiChu) < 1) {
+              ctx.addIssue({ code: "custom", path: ["ghiChu"], message: "Vui lòng ghi chú lý do bất thường" });
+            }
+            if (!values.xacNhanBatThuong) {
+              ctx.addIssue({
+                code: "custom",
+                path: ["xacNhanBatThuong"],
+                message: "Vui lòng đánh dấu xác nhận đã kiểm tra lại số này",
+              });
+            }
+          }
+        }),
+    [mode, banGhiHienTai, chiSoKyTruoc, mucSoSanh, serverBatThuong],
+  );
+
+  const form = useApiForm({
+    schema,
+    defaultValues: {
+      chiSoHienTai:
+        mode === "sua" && banGhiHienTai?.chiSoHienTai !== null && banGhiHienTai?.chiSoHienTai !== undefined
+          ? chiSoNhap(banGhiHienTai.chiSoHienTai)
+          : "",
+      ghiChu: mode === "sua" ? (banGhiHienTai?.ghiChu ?? "") : "",
+      xacNhanBatThuong: false,
+      lyDo: "",
+    },
+  });
+
+  const chiSoRaw = useWatch({ control: form.control, name: "chiSoHienTai" });
+  const ghiChuRaw = useWatch({ control: form.control, name: "ghiChu" });
+  const soHopLe = parseChiSoDoc(chiSoRaw);
+  const ghiChuChuan = ghiChuRaw.normalize("NFC").trim() || null;
+  const khongDoiKhiSua =
+    mode === "sua" &&
+    soHopLe !== undefined &&
+    banGhiHienTai?.chiSoHienTai !== null &&
+    banGhiHienTai?.chiSoHienTai !== undefined &&
+    soHopLe === banGhiHienTai.chiSoHienTai &&
+    ghiChuChuan === (banGhiHienTai.ghiChu ?? null);
+
+  const ketQuaTam = soHopLe !== undefined ? phanLoaiChiSo(soHopLe, chiSoKyTruoc, mucSoSanh) : null;
+  const loiCanhBao = ketQuaTam && !khongDoiKhiSua ? thongBaoCanhBaoChiSo(ketQuaTam, chiSoKyTruoc, mucSoSanh) : null;
+  const canXacNhan = Boolean(loiCanhBao) || (serverBatThuong && !khongDoiKhiSua);
+  const coLoiMang =
+    form.formError !== null && (form.formError.errorCode === "BACKEND_UNAVAILABLE" || form.formError.status >= 500);
+
+  const onSubmit = form.submitWith(async (values) => {
+    const so = parseChiSoDoc(values.chiSoHienTai);
+    if (so === undefined) return;
+    const ghiChu = values.ghiChu.normalize("NFC").trim() || null;
+
+    try {
+      const ketQua =
+        mode === "ghi"
+          ? await guiGhiChiSo({
+              maDongHo: dongHo.maDongHo,
+              kyGhiChiSo: kyHienTai,
+              chiSoHienTai: so,
+              ...(ghiChu ? { ghiChu } : {}),
+              xacNhanBatThuong: canXacNhan ? values.xacNhanBatThuong : false,
+            })
+          : await guiSuaChiSo(banGhiHienTai!.maBanGhi, {
+              chiSoHienTai: so,
+              ...(ghiChu ? { ghiChu } : {}),
+              lyDo: values.lyDo.normalize("NFC").trim(),
+              xacNhanBatThuong: canXacNhan ? values.xacNhanBatThuong : false,
+            });
+      onThanhCong(ketQua);
+    } catch (error) {
+      if (error instanceof ApiError) {
+        if (error.errorCode === "CHISO_CHI_SO_GIAM" || error.errorCode === "CHISO_TANG_BAT_THUONG") {
+          setServerBatThuong(true);
+          await onTaiLaiThongTin();
+          throw error;
+        }
+        if (error.errorCode === "CHISO_SAI_KY" || error.errorCode === "CHISO_DA_GHI_KY_NAY") {
+          notifyInfo(messageFor(error));
+          await onTaiLaiThongTin();
+          return;
+        }
+      }
+      throw error;
+    }
+  });
+
+  const tieuDe = mode === "ghi" ? "Ghi chỉ số mới" : "Sửa chỉ số kỳ hiện tại";
+
+  return (
+    <Card className="max-w-2xl">
+      <CardHeader>
+        <h2 className="type-card-title">{tieuDe}</h2>
+      </CardHeader>
+      <CardContent>
+        <form onSubmit={onSubmit} noValidate aria-label={tieuDe} className="flex flex-col gap-5">
+          <FormAlert error={form.formError} focusKey={form.formErrorKey} />
+          <FieldGroup>
+            <FormField
+              control={form.control}
+              name="chiSoHienTai"
+              label="Chỉ số hiện tại"
+              required
+              description={
+                ketQuaTam && !ketQuaTam.batThuong
+                  ? `Lượng tiêu thụ dự kiến: ${formatChiSo(ketQuaTam.luongTieuThu)}`
+                  : "Nhập số đọc trên đồng hồ, tối đa 2 chữ số thập phân (ví dụ: 1234,5)"
+              }
+              render={(field) => {
+                const describedBy = [field["aria-describedby"], loiCanhBao ? canhBaoId : null]
+                  .filter(Boolean)
+                  .join(" ");
+                return (
+                  <Input
+                    {...field}
+                    inputMode="decimal"
+                    autoComplete="off"
+                    aria-describedby={describedBy || undefined}
+                  />
+                );
+              }}
+            />
+
+            {loiCanhBao && (
+              <Alert id={canhBaoId} tone="warning">
+                <TriangleAlert aria-hidden="true" />
+                <AlertTitle>Cảnh báo chỉ số bất thường</AlertTitle>
+                <AlertDescription>{loiCanhBao}</AlertDescription>
+              </Alert>
+            )}
+
+            <FormField
+              control={form.control}
+              name="ghiChu"
+              label="Ghi chú"
+              required={canXacNhan}
+              description={
+                canXacNhan
+                  ? `Bắt buộc khi chỉ số bất thường, tối đa ${GHI_CHU_TOI_DA} ký tự`
+                  : `Tùy chọn, tối đa ${GHI_CHU_TOI_DA} ký tự`
+              }
+              render={(field) => <Textarea rows={3} maxLength={GHI_CHU_TOI_DA} {...field} />}
+            />
+
+            {canXacNhan && (
+              <FormField
+                control={form.control}
+                name="xacNhanBatThuong"
+                label="Tôi đã kiểm tra lại số này"
+                layout="horizontal"
+                required
+                render={(field) => <CheckboxControl field={field} />}
+              />
+            )}
+
+            {mode === "sua" && (
+              <FormField
+                control={form.control}
+                name="lyDo"
+                label="Lý do chỉnh sửa"
+                required
+                description={`Bắt buộc để lưu dấu vết kiểm toán, tối đa ${GHI_CHU_TOI_DA} ký tự`}
+                render={(field) => <Textarea rows={3} maxLength={GHI_CHU_TOI_DA} {...field} />}
+              />
+            )}
+          </FieldGroup>
+
+          <div className="flex flex-wrap items-center gap-3">
+            <SubmitButton form={form} size="lg">
+              {coLoiMang ? "Thử lại" : mode === "ghi" ? "Lưu chỉ số" : "Lưu chỉnh sửa"}
+            </SubmitButton>
+            {mode === "ghi" && onBoQua && (
+              <Button type="button" variant="outline" size="lg" loading={dangBoQua} onClick={onBoQua}>
+                Bỏ qua
+              </Button>
+            )}
+            {mode === "sua" && onHuySua && (
+              <Button type="button" variant="outline" size="lg" onClick={onHuySua}>
+                Hủy sửa
+              </Button>
+            )}
+          </div>
+        </form>
+      </CardContent>
+    </Card>
+  );
+}

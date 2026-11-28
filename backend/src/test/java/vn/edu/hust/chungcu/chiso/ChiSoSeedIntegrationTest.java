@@ -1,5 +1,6 @@
 package vn.edu.hust.chungcu.chiso;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasItems;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -7,6 +8,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import jakarta.servlet.http.Cookie;
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -34,6 +37,24 @@ class ChiSoSeedIntegrationTest {
 
 	@Autowired
 	JdbcTemplate jdbc;
+
+	// Spec 0018, AC-13
+	@Test
+	void seedCoBanGhiGiamVaBaThangLichSu() {
+		assertThat(this.jdbc.queryForObject("""
+				SELECT count(*) FROM bang_ghi_chi_so g JOIN dong_ho_tieu_thu d ON d.ma_dong_ho = g.ma_dong_ho
+				WHERE d.so_seri = 'SEED-DH-002' AND g.trang_thai_ghi = 'Chờ xác minh ngoại lệ'
+				    AND g.chi_so_hien_tai < g.chi_so_ky_truoc""", Integer.class)).isEqualTo(1);
+		List<Map<String, Object>> lichSu = this.jdbc.queryForList("""
+				SELECT g.chi_so_ky_truoc, g.chi_so_hien_tai, d.chi_so_ban_dau,
+				    g.ky_ghi_chi_so < to_char(now() AT TIME ZONE 'Asia/Ho_Chi_Minh', 'YYYY-MM') AS ky_cu
+				FROM bang_ghi_chi_so g JOIN dong_ho_tieu_thu d ON d.ma_dong_ho = g.ma_dong_ho
+				WHERE d.so_seri = 'SEED-DH-004' AND g.trang_thai_ghi = 'Đã ghi nhận' ORDER BY g.ky_ghi_chi_so""");
+		assertThat(lichSu).hasSize(3).allMatch(d -> Boolean.TRUE.equals(d.get("ky_cu")));
+		assertThat(lichSu.get(0).get("chi_so_ky_truoc")).isEqualTo(lichSu.get(0).get("chi_so_ban_dau"));
+		assertThat(lichSu.get(1).get("chi_so_ky_truoc")).isEqualTo(lichSu.get(0).get("chi_so_hien_tai"));
+		assertThat(lichSu.get(2).get("chi_so_ky_truoc")).isEqualTo(lichSu.get(1).get("chi_so_hien_tai"));
+	}
 
 	@Test
 	void seedDuBonTinhTrangVaCapDaThay() throws Exception {

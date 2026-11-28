@@ -1,10 +1,7 @@
 package vn.edu.hust.chungcu.chiso.service;
 
 import java.math.BigDecimal;
-import java.text.DecimalFormat;
-import java.text.DecimalFormatSymbols;
 import java.util.List;
-import java.util.Locale;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import vn.edu.hust.chungcu.auth.dto.PhamViTruyCap;
@@ -55,11 +52,7 @@ final class DongHoLoi {
 
 	/** Số trong câu theo kiểu Việt Nam, ví dụ {@code 1.234,5} (AC-11). */
 	static ApiException chiSoCuoiNhoHon(BigDecimal chiSoGanNhat) {
-		DecimalFormatSymbols kyHieu = new DecimalFormatSymbols(Locale.ROOT);
-		kyHieu.setGroupingSeparator('.');
-		kyHieu.setDecimalSeparator(',');
-		String cau = "Chỉ số cuối không được nhỏ hơn chỉ số gần nhất ("
-				+ new DecimalFormat("#,##0.##", kyHieu).format(chiSoGanNhat) + ")";
+		String cau = "Chỉ số cuối không được nhỏ hơn chỉ số gần nhất (" + SoKieuViet.in(chiSoGanNhat) + ")";
 		return new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, ChiSoErrorCodes.CHISO_CHI_SO_CUOI_NHO_HON, cau,
 				List.of(new FieldError("chiSoCuoi", cau)));
 	}

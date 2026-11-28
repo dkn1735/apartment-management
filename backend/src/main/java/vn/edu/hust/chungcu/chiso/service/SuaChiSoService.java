@@ -1,0 +1,93 @@
+package vn.edu.hust.chungcu.chiso.service;
+
+import java.math.BigDecimal;
+import java.util.Objects;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import vn.edu.hust.chungcu.auth.dto.PhamViTruyCap;
+import vn.edu.hust.chungcu.chiso.dto.BanGhiChiSoResponse;
+import vn.edu.hust.chungcu.chiso.dto.SuaChiSoRequest;
+import vn.edu.hust.chungcu.chiso.repository.BanGhiChiSoDong;
+import vn.edu.hust.chungcu.chiso.repository.BanGhiChiSoGhi;
+import vn.edu.hust.chungcu.chiso.repository.BanGhiChiSoQuery;
+import vn.edu.hust.chungcu.chiso.repository.DongHoDong;
+import vn.edu.hust.chungcu.nhatky.dto.DoiTuongTacDong;
+import vn.edu.hust.chungcu.nhatky.dto.LoaiThaoTac;
+import vn.edu.hust.chungcu.nhatky.dto.SuKienNhatKy;
+import vn.edu.hust.chungcu.nhatky.service.NhatKyService;
+
+/** Sửa bản ghi của kỳ hiện tại (spec 0018, AC-7 đến AC-9, AC-11, AC-12). */
+@Service
+public class SuaChiSoService {
+
+	private final NguoiGhiChiSo nguoiGhi;
+
+	private final KhoaDongHo khoaDongHo;
+
+	private final BanGhiChiSoQuery query;
+
+	private final BanGhiChiSoGhi ghi;
+
+	private final HienThiBanGhi hienThi;
+
+	private final NhatKyService nhatKy;
+
+	SuaChiSoService(NguoiGhiChiSo nguoiGhi, KhoaDongHo khoaDongHo, BanGhiChiSoQuery query, BanGhiChiSoGhi ghi,
+			HienThiBanGhi hienThi, NhatKyService nhatKy) {
+		this.nguoiGhi = nguoiGhi;
+		this.khoaDongHo = khoaDongHo;
+		this.query = query;
+		this.ghi = ghi;
+		this.hienThi = hienThi;
+		this.nhatKy = nhatKy;
+	}
+
+	@Transactional
+	public BanGhiChiSoResponse sua(PhamViTruyCap phamVi, String readingId, SuaChiSoRequest request) {
+		NguoiGhiChiSo.Phien phien = this.nguoiGhi.sua(phamVi);
+		NhapLieuChiSo.Sua moi = NhapLieuChiSo.sua(request);
+		String ma = NhapLieuChiSo.maBanGhi(readingId);
+		if (ma == null) {
+			throw DongHoLoi.khongThay();
+		}
+		// Đọc chưa khóa chỉ để biết đồng hồ; mã đồng hồ của bản ghi không bao giờ đổi
+		String maDongHo = this.query.theoMa(ma).orElseThrow(DongHoLoi::khongThay).maDongHo();
+		DongHoDong dongHo = this.khoaDongHo.khoa(phamVi, maDongHo, phien.ky()).dong();
+		if (!this.query.khoaDong(ma)) {
+			throw DongHoLoi.khongThay();
+		}
+		BanGhiChiSoDong cu = this.query.theoMa(ma).orElseThrow(DongHoLoi::khongThay);
+		kiemSuaDuoc(dongHo, cu, phien.ky());
+		if (ChiTietSuaChiSo.cungSo(cu.chiSoHienTai(), moi.chiSoHienTai())
+				&& Objects.equals(cu.ghiChu(), moi.ghiChu())) {
+			return this.hienThi.dung(cu);
+		}
+		BanGhiChiSoGhi.GiaTri giaTri = phanLoai(cu, moi, phien.ky());
+		this.ghi.sua(ma, giaTri, moi.lyDo(), phien.maNguoiDung(), phien.bayGio());
+		this.nhatKy.ghi(new SuKienNhatKy(LoaiThaoTac.CHISO_SUA_CHI_SO, phien.maNguoiDung(),
+				DoiTuongTacDong.banGhiChiSo(ma), ChiTietSuaChiSo.giua(cu, giaTri, moi.lyDo())));
+		return this.hienThi.dung(this.query.theoMa(ma).orElseThrow());
+	}
+
+	private static void kiemSuaDuoc(DongHoDong dongHo, BanGhiChiSoDong banGhi, String ky) {
+		if (!GiaTriDongHo.DANG_HOAT_DONG.equals(dongHo.trangThai())) {
+			throw DongHoLoi.daNgung();
+		}
+		if (PhanLoaiChiSo.DONG_HO_LOI.equals(banGhi.trangThaiGhi())) {
+			throw BanGhiLoi.khongSuaDuoc();
+		}
+		if (!banGhi.kyGhiChiSo().equals(ky)) {
+			throw BanGhiLoi.hetKySua();
+		}
+	}
+
+	/** So với chỉ số kỳ trước đang lưu, không tính lại; mức so sánh tính lúc sửa. */
+	private BanGhiChiSoGhi.GiaTri phanLoai(BanGhiChiSoDong cu, NhapLieuChiSo.Sua moi, String ky) {
+		BigDecimal mucSoSanh = this.query.mucSoSanh(cu.maDongHo(), ky).orElse(null);
+		PhanLoaiChiSo.KetQua ketQua = PhanLoaiChiSo.cua(moi.chiSoHienTai(), cu.chiSoKyTruoc(), mucSoSanh);
+		BanGhiLoi.yeuCauXacNhan(ketQua, moi.xacNhanBatThuong(), cu.chiSoKyTruoc(), mucSoSanh);
+		return new BanGhiChiSoGhi.GiaTri(moi.chiSoHienTai(), ketQua.luongTieuThu(), ketQua.trangThaiGhi(),
+				ketQua.tangBatThuong(), moi.ghiChu());
+	}
+
+}

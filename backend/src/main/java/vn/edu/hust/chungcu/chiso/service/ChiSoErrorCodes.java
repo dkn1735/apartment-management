@@ -1,6 +1,6 @@
 package vn.edu.hust.chungcu.chiso.service;
 
-/** Mã lỗi riêng của phân hệ chỉ số (spec 0017). */
+/** Mã lỗi riêng của phân hệ chỉ số (spec 0017, 0018). */
 public final class ChiSoErrorCodes {
 
 	/** Căn đã có đồng hồ loại này đang hoạt động (AC-9). */
@@ -20,6 +20,24 @@ public final class ChiSoErrorCodes {
 
 	/** Chỉ số cuối nhỏ hơn chỉ số gần nhất (AC-11). */
 	public static final String CHISO_CHI_SO_CUOI_NHO_HON = "CHISO_CHI_SO_CUOI_NHO_HON";
+
+	/** Kỳ gửi lên không phải kỳ hiện tại của server (spec 0018, AC-5). */
+	public static final String CHISO_SAI_KY = "CHISO_SAI_KY";
+
+	/** Đồng hồ đã có bản ghi của kỳ (spec 0018, AC-5). */
+	public static final String CHISO_DA_GHI_KY_NAY = "CHISO_DA_GHI_KY_NAY";
+
+	/** Số mới nhỏ hơn kỳ trước mà chưa xác nhận (spec 0018, AC-5). */
+	public static final String CHISO_CHI_SO_GIAM = "CHISO_CHI_SO_GIAM";
+
+	/** Tiêu thụ tăng vọt mà chưa xác nhận (spec 0018, AC-5). */
+	public static final String CHISO_TANG_BAT_THUONG = "CHISO_TANG_BAT_THUONG";
+
+	/** Bản ghi đồng hồ lỗi không sửa ở đây (spec 0018, AC-8). */
+	public static final String CHISO_BAN_GHI_KHONG_SUA_DUOC = "CHISO_BAN_GHI_KHONG_SUA_DUOC";
+
+	/** Chỉ sửa được bản ghi của kỳ hiện tại (spec 0018, AC-8). */
+	public static final String CHISO_HET_KY_SUA = "CHISO_HET_KY_SUA";
 
 	private ChiSoErrorCodes() {
 	}

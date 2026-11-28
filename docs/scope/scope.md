@@ -33,7 +33,7 @@ Tài liệu nguồn: `sql/database_schema_quan_ly_chung_cu.sql` (38 bảng) và 
 | 18  | Đề nghị cư trú & tra cứu hồ sơ       | Slice 14   | done        |
 | 19  | Phương tiện gửi xe căn hộ            | Slice 15   | done        |
 | 20  | Danh mục & quản lý đồng hồ           | Slice 16   | done        |
-| 21  | Ghi & sửa chỉ số hằng tháng          | Slice 17   | planned     |
+| 21  | Ghi & sửa chỉ số hằng tháng          | Slice 17   | in-progress |
 | 22  | Đồng hồ lỗi & xác minh ngoại lệ      | Slice 18   | planned     |
 | 23  | Tổng hợp chỉ số cho kế toán          | Slice 19   | planned     |
 | 24  | Ảnh minh chứng chỉ số                | Slice 20   | planned     |
@@ -378,12 +378,23 @@ spec [0017](../specs/0017-quan-ly-dong-ho/index.md) · code in `backend/src/main
 
 ## Slice 17: Ghi & sửa chỉ số hằng tháng
 
-### 21. Ghi & sửa chỉ số hằng tháng · needs a decision
+### 21. Ghi & sửa chỉ số hằng tháng · in-progress
 
 Kỹ thuật chọn đồng hồ, xem chỉ số kỳ trước, loại và vị trí lắp (`API-UC03-02`), rồi nhập chỉ số kỳ hiện tại để hệ thống tính lượng tiêu thụ (`API-UC03-03`, chưa kèm ảnh). Kỹ thuật hoặc BQL sửa được bản ghi của kỳ hiện tại kèm lý do (ngoài 81 API). Cần chốt xử lý chỉ số nhỏ hơn kỳ trước (file đặc tả vừa ghi lỗi 400, vừa có luồng BQL xác minh ngoại lệ ở `API-UC03-05`), ngưỡng nào là tăng bất thường, và chỉ số kỳ trước của lần ghi đầu tiên.
 **Done when:** kỹ thuật ghi được chỉ số trên màn hình dùng tốt ở điện thoại và thấy lượng tiêu thụ; ghi trùng đồng hồ trong cùng kỳ bị từ chối với mã lỗi rõ ràng; chỉ số nhỏ hơn kỳ trước không được tính như bản ghi bình thường; sửa chỉ số bắt buộc lý do và có nhật ký kiểm toán giá trị cũ, mới.
 
-- [ ] Design it (spec): `/architect ghi & sửa chỉ số hằng tháng`
+spec [0018](../specs/0018-ghi-sua-chi-so/index.md) · code in `backend/src/main/java/vn/edu/hust/chungcu/chiso`, `frontend/src/lib/chi-so.ts`, `frontend/src/app/(app)/chi-so/`, `frontend/src/lib/phan-quyen/muc-chuc-nang.ts`, `frontend/src/lib/api/error-messages.ts`
+
+- [x] Design it (spec): `/architect ghi & sửa chỉ số hằng tháng`
+- [x] Build backend: `/develop ghi & sửa chỉ số hằng tháng backend`
+  - [x] Đường mỏng: `V22`, hai hàm mới ở `auth`, `PhanLoaiChiSo`, `GET .../readings/previous`, `POST /meter-readings` kèm khóa, luật bất thường và nhật ký, `tinhTrangKy` lặp được (AC-1 đến AC-6, AC-10, AC-11, AC-12)
+  - [x] Sửa và seed: `PUT /meter-readings/{readingId}`, test song song, `R__seed_06`, OpenAPI (AC-7, AC-8, AC-9, AC-11, AC-12, AC-13)
+- [x] Verify backend: `/check verify ghi & sửa chỉ số hằng tháng backend`
+- [x] Build frontend: `/develop ghi & sửa chỉ số hằng tháng frontend`
+  - [x] Đường ghi: `/chi-so/ghi`, `/chi-so/[maDongHo]` với cảnh báo, kết quả, đồng hồ tiếp theo (AC-14 đến AC-17, AC-19)
+  - [x] Sửa và hoàn tất: form sửa, cột thao tác trên `/chi-so`, câu lỗi, WCAG AA (AC-15, AC-18, AC-19)
+- [x] Verify it: `/check verify ghi & sửa chỉ số hằng tháng`
+- [x] Test it: `/test ghi & sửa chỉ số hằng tháng`
 
 ## Slice 18: Đồng hồ lỗi & xác minh ngoại lệ
 
