@@ -33,7 +33,7 @@ class NhapLieuChiSoTest {
 	@Test
 	void ghiChuanHoaMaDongHoVaChoPhepBoTrongXacNhan() {
 		GhiChiSoRequest req = new GhiChiSoRequest(StringNode.valueOf(" dh00000001 "), StringNode.valueOf("2026-11"),
-				DoubleNode.valueOf(123.45), NullNode.getInstance(), null);
+				DoubleNode.valueOf(123.45), NullNode.getInstance(), null, null);
 
 		NhapLieuChiSo.Ghi kq = NhapLieuChiSo.ghi(req);
 
@@ -48,7 +48,7 @@ class NhapLieuChiSoTest {
 	@Test
 	void ghiTuChoiKyKhongHopLeVaGhiChuQuaDai() {
 		GhiChiSoRequest req = new GhiChiSoRequest(StringNode.valueOf("DH00000001"), StringNode.valueOf("2026-13"),
-				IntNode.valueOf(100), StringNode.valueOf("a".repeat(501)), BooleanNode.TRUE);
+				IntNode.valueOf(100), StringNode.valueOf("a".repeat(501)), BooleanNode.TRUE, null);
 
 		assertThatThrownBy(() -> NhapLieuChiSo.ghi(req)).isInstanceOf(ApiException.class)
 			.extracting(ex -> ((ApiException) ex).getErrors().stream().map(FieldError::field).toList())
@@ -59,13 +59,13 @@ class NhapLieuChiSoTest {
 	@Test
 	void ghiBatBuocGhiChuKhiXacNhanBatThuongVaTuChoiXacNhanKhongPhaiBoolean() {
 		GhiChiSoRequest thieuGhiChu = new GhiChiSoRequest(StringNode.valueOf("DH00000001"),
-				StringNode.valueOf("2026-01"), IntNode.valueOf(10), StringNode.valueOf("  "), BooleanNode.TRUE);
+				StringNode.valueOf("2026-01"), IntNode.valueOf(10), StringNode.valueOf("  "), BooleanNode.TRUE, null);
 		assertThatThrownBy(() -> NhapLieuChiSo.ghi(thieuGhiChu)).isInstanceOf(ApiException.class)
 			.extracting(ex -> ((ApiException) ex).getErrors().stream().map(FieldError::field).toList())
 			.isEqualTo(List.of("ghiChu"));
 
 		GhiChiSoRequest saiKieu = new GhiChiSoRequest(StringNode.valueOf("DH00000001"), StringNode.valueOf("2026-12"),
-				IntNode.valueOf(10), null, StringNode.valueOf("yes"));
+				IntNode.valueOf(10), null, StringNode.valueOf("yes"), null);
 		assertThatThrownBy(() -> NhapLieuChiSo.ghi(saiKieu)).isInstanceOf(ApiException.class)
 			.extracting(ex -> ((ApiException) ex).getErrors().stream().map(FieldError::field).toList())
 			.isEqualTo(List.of("xacNhanBatThuong"));
@@ -75,15 +75,16 @@ class NhapLieuChiSoTest {
 	@Test
 	void suaChoPhepBoTrongGhiChuKhiKhongXacNhanVaBatBuocLyDo() {
 		JsonNode vang = NullNode.getInstance();
-		SuaChiSoRequest hopLe = new SuaChiSoRequest(IntNode.valueOf(200), vang, StringNode.valueOf("  Gõ nhầm  "),
-				vang);
+		SuaChiSoRequest hopLe = new SuaChiSoRequest(IntNode.valueOf(200), vang, StringNode.valueOf("  Gõ nhầm  "), vang,
+				null);
 		NhapLieuChiSo.Sua kq = NhapLieuChiSo.sua(hopLe);
 		assertThat(kq.chiSoHienTai()).isEqualByComparingTo("200");
 		assertThat(kq.ghiChu()).isNull();
 		assertThat(kq.lyDo()).isEqualTo("Gõ nhầm");
 		assertThat(kq.xacNhanBatThuong()).isFalse();
 
-		SuaChiSoRequest thieuLyDo = new SuaChiSoRequest(IntNode.valueOf(200), vang, StringNode.valueOf("   "), vang);
+		SuaChiSoRequest thieuLyDo = new SuaChiSoRequest(IntNode.valueOf(200), vang, StringNode.valueOf("   "), vang,
+				null);
 		assertThatThrownBy(() -> NhapLieuChiSo.sua(thieuLyDo)).isInstanceOf(ApiException.class)
 			.extracting(ex -> ((ApiException) ex).getErrors().stream().map(FieldError::field).toList())
 			.isEqualTo(List.of("lyDo"));

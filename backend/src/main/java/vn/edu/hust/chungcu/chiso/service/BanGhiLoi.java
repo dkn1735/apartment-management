@@ -9,11 +9,17 @@ import org.springframework.http.HttpStatus;
 import vn.edu.hust.chungcu.common.error.ApiException;
 import vn.edu.hust.chungcu.common.error.ErrorResponse.FieldError;
 import vn.edu.hust.chungcu.common.error.LoiCoSoDuLieu;
+import vn.edu.hust.chungcu.common.tep.TepLoi;
 
-/** Lỗi của ghi, sửa và xác minh chỉ số (spec 0018, AC-5, AC-8; spec 0019). */
+/** Lỗi của ghi, sửa và xác minh chỉ số (spec 0018, AC-5, AC-8; spec 0019; spec 0021). */
 final class BanGhiLoi {
 
 	private static final String UQ_DONG_HO_KY = "uq_bgcs_dongho_ky";
+
+	/** Khóa ngoại và UNIQUE của {@code anh_minh_chung} (V24). */
+	private static final String FK_ANH = "fk_bgcs_anh_minh_chung";
+
+	private static final String UQ_ANH = "uq_bgcs_anh_minh_chung";
 
 	private static final DateTimeFormatter THANG_NAM = DateTimeFormatter.ofPattern("MM/yyyy");
 
@@ -90,11 +96,30 @@ final class BanGhiLoi {
 						+ SoKieuViet.in(mucSoSanh) + "). Kiểm tra lại, nếu đúng thì xác nhận và ghi chú.");
 	}
 
-	/** Trùng kỳ lọt qua khóa được UNIQUE chặn. Gọi sau khi transaction đã rollback. */
+	/** Bản ghi chờ xác minh phải có ảnh (spec 0021, AC-5). */
+	static void yeuCauAnh(String trangThaiGhi, String maTepAnh) {
+		if (maTepAnh == null && PhanLoaiChiSo.CHO_XAC_MINH.equals(trangThaiGhi)) {
+			throw theoTruong(ChiSoErrorCodes.CHISO_CAN_ANH_MINH_CHUNG, "maTepAnh",
+					"Bản ghi cần xác minh phải có ảnh chụp đồng hồ.");
+		}
+	}
+
+	/**
+	 * Trùng kỳ hoặc tệp lọt qua khóa được ràng buộc chặn. Gọi sau khi transaction đã
+	 * rollback.
+	 */
 	static RuntimeException dich(DataIntegrityViolationException ex) {
-		boolean trungKy = LoiCoSoDuLieu.sqlState(ex).filter(LoiCoSoDuLieu.TRUNG_KHOA::equals).isPresent()
-				&& LoiCoSoDuLieu.tenRangBuoc(ex).filter(UQ_DONG_HO_KY::equals).isPresent();
-		return trungKy ? daGhiKyNay() : ex;
+		String sqlState = LoiCoSoDuLieu.sqlState(ex).orElse("");
+		String rangBuoc = LoiCoSoDuLieu.tenRangBuoc(ex).orElse("");
+		boolean trung = LoiCoSoDuLieu.TRUNG_KHOA.equals(sqlState);
+		if (trung && UQ_DONG_HO_KY.equals(rangBuoc)) {
+			return daGhiKyNay();
+		}
+		if ((trung && UQ_ANH.equals(rangBuoc))
+				|| (LoiCoSoDuLieu.KHOA_NGOAI.equals(sqlState) && FK_ANH.equals(rangBuoc))) {
+			return TepLoi.khongGanDuoc();
+		}
+		return ex;
 	}
 
 	private static String thangNam(String ky) {

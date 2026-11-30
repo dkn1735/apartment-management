@@ -25,7 +25,8 @@ final class NhapLieuNgoaiLe {
 	private static final String CAU_LUONG = "Lượng tiêu thụ phải từ 0 đến 9999999999,99 và tối đa 2 chữ số thập phân";
 
 	/** {@code maDongHo} đã viết hoa; {@code chiSoHienTai} chỉ có khi đứt niêm phong. */
-	record BaoSuCo(String maDongHo, String kyGhiChiSo, String loaiSuCo, String ghiChu, BigDecimal chiSoHienTai) {
+	record BaoSuCo(String maDongHo, String kyGhiChiSo, String loaiSuCo, String ghiChu, BigDecimal chiSoHienTai,
+			String maTepAnh) {
 	}
 
 	/** {@code loaiNgoaiLe} là {@code null} khi từ chối. */
@@ -43,8 +44,9 @@ final class NhapLieuNgoaiLe {
 				"Loại sự cố không hợp lệ");
 		String ghiChu = doc.chuoiBatBuoc(request.ghiChu(), "ghiChu", DAI_TOI_DA, "Vui lòng mô tả sự cố");
 		BigDecimal chiSo = chiSoSuCo(doc, request.chiSoHienTai(), loai);
+		String maTepAnh = doc.maTepAnh(request.maTepAnh());
 		doc.kiemTra();
-		return new BaoSuCo(maDongHo.toUpperCase(Locale.ROOT), ky, loai, ghiChu, chiSo);
+		return new BaoSuCo(maDongHo.toUpperCase(Locale.ROOT), ky, loai, ghiChu, chiSo, maTepAnh);
 	}
 
 	static XacMinh xacMinh(XacMinhNgoaiLeRequest request) {

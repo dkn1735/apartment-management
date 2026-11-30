@@ -73,7 +73,7 @@ class DayChuyenKyTruocTest {
 		return new BanGhiChiSoDong("BG00000001", "DH00000001", "KT00000001", ky, new BigDecimal("100"),
 				(chiSo != null) ? new BigDecimal(chiSo) : null, (luong != null) ? new BigDecimal(luong) : null,
 				trangThai, false, null, null, Instant.EPOCH, null, null, null, ketQua, null, null, null, null, null,
-				null, null);
+				null, null, null);
 	}
 
 }

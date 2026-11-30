@@ -113,6 +113,7 @@ Component sinh từ shadcn ở `src/components/ui/` (đã đổi sang token, ch�
 | `SelectControl`, `CheckboxControl`, `SwitchControl` | Ghép Radix vào `FormField`            |                                                                  | Chuyển `onValueChange`, `onCheckedChange` thành `onChange`; gắn `ref`, `onBlur` vào phần tử nhận focus.                                                                                                                                                  |
 | `FormAlert`                                         | Lỗi chung của form hoặc hộp thoại     | Lỗi của một ô (đã hiện dưới ô)                                   | `error`, `focusKey`. Không tự biến mất; nhận focus khi `focusKey` đổi; lỗi hệ thống có mã tra cứu.                                                                                                                                                       |
 | `SubmitButton`                                      | Nút gửi form                          |                                                                  | `form`; tự `loading` khi đang gửi.                                                                                                                                                                                                                       |
+| `ChonAnhMinhChung`                                  | Đính một ảnh chụp vào form            | Tệp không phải ảnh                                               | Đặt trong `FormField`; `taiLen` (hàm tải của phân hệ), `anhDaCo`, `onDangTai`. Thu nhỏ ở trình duyệt rồi tải ngay; trạng thái: chưa có, đang tải, đã tải, lỗi có "Thử lại". Form khóa nút lưu khi đang tải.                                              |
 | `useApiForm`                                        | Mọi form gọi API                      |                                                                  | Xem _Form có lỗi API_ dưới đây.                                                                                                                                                                                                                          |
 
 ### Phản hồi (`feedback`, `dialogs`)
@@ -138,6 +139,7 @@ Component sinh từ shadcn ở `src/components/ui/` (đã đổi sang token, ch�
 | `StatusBadge`                                    | Trạng thái nghiệp vụ                                     | `tone`: `neutral`, `info`, `success`, `warning`, `danger`. Mỗi tính năng tự ánh xạ trạng thái sang `tone`.             |
 | `KeyValueList`                                   | Chi tiết một đối tượng                                   | `items`, `variant`: `striped` hoặc `divided`. Dưới 640px nhãn và giá trị xếp chồng.                                    |
 | `StatTile`                                       | Một con số quan trọng                                    | `label`, `value`, `icon`, `hint`, `variant`: `default`, `highlight`, `on-dark`.                                        |
+| `AnhTuBlob`                                      | Hiện ảnh đã tải về dạng `Blob`                           | `blob`, `alt`; tự tạo và thu hồi object URL.                                                                           |
 | `Card`, `Skeleton`, `Separator`, `Badge`, `Tabs` | Khối nội dung, giữ chỗ khi tải, đường kẻ, chip, chia tab | Thẻ không bóng; `Skeleton` ẩn với trình đọc màn hình, nơi dùng tự báo "Đang tải"; `Tabs` điều hướng bằng phím mũi tên. |
 
 ### Bố cục (`layout`)
@@ -150,7 +152,7 @@ Component sinh từ shadcn ở `src/components/ui/` (đã đổi sang token, ch�
 | `HeroBand`      | Đầu trang tổng quan                                   | `greeting`, `title`, `titleAs`, `subtitle`, con là các `StatTile` `on-dark`.                                                                                                                                                                    |
 | `Brand`         | Thương hiệu                                           | Icon `Building2` và `APP_NAME` từ `src/lib/brand.ts`.                                                                                                                                                                                           |
 
-Chưa có, tính năng đầu tiên cần tới tự thêm theo mục cuối: chọn ngày riêng, tải tệp, biểu đồ.
+Chưa có, tính năng đầu tiên cần tới tự thêm theo mục cuối: chọn ngày riêng, tải tệp không phải ảnh, biểu đồ.
 
 ## Mẫu ghép
 

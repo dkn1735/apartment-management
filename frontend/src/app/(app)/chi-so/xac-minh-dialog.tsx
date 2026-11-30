@@ -27,6 +27,7 @@ import {
 import { FieldGroup } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { moTaAnhDongHo } from "@/lib/anh-chi-so";
 import { ApiError } from "@/lib/api/api";
 import { messageFor } from "@/lib/api/error-messages";
 import {
@@ -46,6 +47,7 @@ import {
   type LoaiNgoaiLe,
 } from "@/lib/chi-so";
 import { EMPTY_VALUE, formatNgayGio } from "@/lib/format";
+import { AnhMinhChungBanGhi } from "./anh-minh-chung-ban-ghi";
 import { NhomKetQuaXacMinh, NhomLoaiNgoaiLe } from "./xac-minh-lua-chon";
 
 const MA_LOI_DAU_HOP_THOAI = new Set(["CHISO_CON_BAN_GHI_CU_HON", "CHISO_VUOT_CHI_SO_CUOI", "CHISO_TINH_LAI_AM"]);
@@ -59,7 +61,7 @@ type XacMinhDialogProps = {
 };
 
 /**
- * Hộp thoại BQL xác minh bản ghi ngoại lệ, dùng chung trên `/chi-so/xac-minh` và `/chi-so/[maDongHo]` (spec 0019, AC-15, AC-18).
+ * Hộp thoại BQL xác minh bản ghi ngoại lệ, dùng chung trên `/chi-so/xac-minh` và `/chi-so/[maDongHo]` (spec 0019, AC-15, AC-18; spec 0021, AC-14).
  */
 export function XacMinhDialog({ banGhi, dongHo, triggerSize = "sm", onThanhCong, onTaiLai }: XacMinhDialogProps) {
   const [open, setOpen] = useState(false);
@@ -254,6 +256,14 @@ export function XacMinhDialog({ banGhi, dongHo, triggerSize = "sm", onThanhCong,
             ]}
           />
         </div>
+
+        {banGhi.maTepAnh && (
+          <AnhMinhChungBanGhi
+            maBanGhi={banGhi.maBanGhi}
+            maTepAnh={banGhi.maTepAnh}
+            moTa={moTaAnhDongHo(banGhi.maDongHo, banGhi.kyGhiChiSo)}
+          />
+        )}
 
         <form
           onSubmit={onSubmit}

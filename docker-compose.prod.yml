@@ -36,6 +36,10 @@ services:
       MAIL_FROM: ${MAIL_FROM:?Thiếu MAIL_FROM trong .env}
       # Địa chỉ mà máy người dùng mở được, dùng để dựng link trong email
       APP_PUBLIC_URL: ${APP_PUBLIC_URL:?Thiếu APP_PUBLIC_URL trong .env}
+      # Nội dung tệp tải lên (spec 0021); không nằm trong backup database
+      APP_TEP_THU_MUC: /var/lib/chungcu/tep
+    volumes:
+      - tep-data-prod:/var/lib/chungcu/tep
     depends_on:
       db:
         condition: service_healthy
@@ -52,3 +56,4 @@ services:
 
 volumes:
   db-data-prod:
+  tep-data-prod:

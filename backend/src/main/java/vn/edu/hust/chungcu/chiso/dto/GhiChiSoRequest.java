@@ -9,5 +9,8 @@ public record GhiChiSoRequest(@Schema(requiredMode = Schema.RequiredMode.REQUIRE
 		@Schema(requiredMode = Schema.RequiredMode.REQUIRED, type = "number") JsonNode chiSoHienTai,
 		@Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED, type = "string", nullable = true, maxLength = 500,
 				description = "Bắt buộc khi xacNhanBatThuong là true") JsonNode ghiChu,
-		@Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED, type = "boolean") JsonNode xacNhanBatThuong) {
+		@Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED, type = "boolean") JsonNode xacNhanBatThuong,
+		@Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED, type = "string", nullable = true,
+				example = "TLT00000001",
+				description = "Mã ảnh đã tải lên; bắt buộc khi bản ghi chờ xác minh") JsonNode maTepAnh) {
 }

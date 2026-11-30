@@ -500,6 +500,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/meter-readings/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Tải ảnh đồng hồ lên
+         * @description JPEG, PNG hoặc WebP tới 10MB. Trả maTep để gửi trong maTepAnh; tệp không gắn vào bản ghi nào bị xóa sau 24 giờ.
+         *
+         *     Vai trò được phép: BAN_QUAN_LY, KY_THUAT
+         */
+        post: operations["taiLen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/meter-readings/exception-report": {
         parameters: {
             query?: never;
@@ -896,6 +918,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/meter-readings/{readingId}/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Xem ảnh đồng hồ của bản ghi
+         * @description Chỉ ảnh đang gắn, chỉ tòa trong phạm vi. Không bọc ApiResponse.
+         *
+         *     Vai trò được phép: BAN_QUAN_LY, KY_THUAT
+         */
+        get: operations["xem"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/meter-readings/batch": {
         parameters: {
             query?: never;
@@ -1017,7 +1061,7 @@ export interface paths {
          *
          *     Vai trò được phép: BAN_QUAN_LY, BAN_QUAN_TRI, KE_TOAN, CU_DAN
          */
-        get: operations["xem"];
+        get: operations["xem_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1039,7 +1083,7 @@ export interface paths {
          *
          *     Vai trò được phép: BAN_QUAN_LY, CU_DAN
          */
-        get: operations["xem_1"];
+        get: operations["xem_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1061,7 +1105,7 @@ export interface paths {
          *
          *     Vai trò được phép: BAN_QUAN_LY, BAN_QUAN_TRI, KE_TOAN, CU_DAN
          */
-        get: operations["xem_2"];
+        get: operations["xem_3"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1270,6 +1314,11 @@ export interface components {
             ghiChu?: string | null;
             lyDo: string;
             xacNhanBatThuong?: string;
+            /**
+             * @description Vắng là bỏ ảnh; bắt buộc khi bản ghi chờ xác minh
+             * @example TLT00000001
+             */
+            maTepAnh?: string | null;
         };
         ApiResponseBanGhiChiSoResponse: {
             success?: boolean;
@@ -1314,6 +1363,8 @@ export interface components {
             hoTenNguoiXacMinh: string | null;
             /** Format: date-time */
             xacMinhLuc: string | null;
+            /** @example TLT00000001 */
+            maTepAnh: string | null;
         };
         XacMinhNgoaiLeRequest: {
             /** @enum {string} */
@@ -1604,6 +1655,30 @@ export interface components {
             /** @description Bắt buộc khi xacNhanBatThuong là true */
             ghiChu?: string | null;
             xacNhanBatThuong?: string;
+            /**
+             * @description Mã ảnh đã tải lên; bắt buộc khi bản ghi chờ xác minh
+             * @example TLT00000001
+             */
+            maTepAnh?: string | null;
+        };
+        ApiResponseTepDaTaiLen: {
+            success?: boolean;
+            /** Format: int32 */
+            code?: number;
+            message?: string;
+            data?: components["schemas"]["TepDaTaiLen"];
+            /** Format: date-time */
+            timestamp?: string;
+        };
+        TepDaTaiLen: {
+            /** @example TLT00000001 */
+            maTep: string;
+            /** @enum {string} */
+            loaiNoiDung: "image/jpeg" | "image/png" | "image/webp";
+            /** Format: int64 */
+            dungLuongByte: number;
+            /** Format: date-time */
+            taiLuc: string;
         };
         BaoSuCoRequest: {
             maDongHo: string;
@@ -1614,6 +1689,11 @@ export interface components {
             ghiChu: string;
             /** @description Bắt buộc khi đứt niêm phong, cấm gửi với loại khác */
             chiSoHienTai?: string | null;
+            /**
+             * @description Mã ảnh đã tải lên; bắt buộc khi đứt niêm phong
+             * @example TLT00000001
+             */
+            maTepAnh?: string | null;
         };
         ThemToaNhaRequest: {
             /** @example B */
@@ -3504,6 +3584,51 @@ export interface operations {
             };
         };
     };
+    taiLen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    tep: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseTepDaTaiLen"];
+                };
+            };
+            /** @description Không đủ quyền (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Lỗi theo vỏ bọc chung */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     baoSuCo: {
         parameters: {
             query?: never;
@@ -4379,6 +4504,48 @@ export interface operations {
             };
         };
     };
+    xem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                readingId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                    "image/png": string;
+                    "image/webp": string;
+                };
+            };
+            /** @description Không đủ quyền (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Lỗi theo vỏ bọc chung */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     danhSach_4: {
         parameters: {
             query?: {
@@ -4586,7 +4753,7 @@ export interface operations {
             };
         };
     };
-    xem: {
+    xem_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -4626,7 +4793,7 @@ export interface operations {
             };
         };
     };
-    xem_1: {
+    xem_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -4666,7 +4833,7 @@ export interface operations {
             };
         };
     };
-    xem_2: {
+    xem_3: {
         parameters: {
             query?: never;
             header?: never;

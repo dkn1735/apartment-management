@@ -53,7 +53,8 @@ class RefreshTokenGeneratorTest {
 				new AppProperties.Security(jwtSecret, Duration.ofMinutes(15), Duration.ofDays(7), 12, true,
 						Duration.ofDays(30), Duration.ofSeconds(30), Duration.ofDays(30), "0 0 3 * * *",
 						Duration.ofMinutes(30)),
-				"http://localhost:3000", new AppProperties.Mail("chungcu@localhost"));
+				"http://localhost:3000", new AppProperties.Mail("chungcu@localhost"),
+				new AppProperties.Tep("tep", "-"));
 	}
 
 }

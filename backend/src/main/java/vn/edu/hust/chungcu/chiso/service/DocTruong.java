@@ -23,6 +23,8 @@ final class DocTruong {
 
 	private static final Pattern SO_SERI = Pattern.compile("^[A-Z0-9./-]{1,50}$");
 
+	private static final Pattern MA_TEP = Pattern.compile("^TLT[0-9]{8}$");
+
 	private static final Pattern KHOANG_TRANG = Pattern.compile("[\\s\\p{Z}]+");
 
 	private final List<FieldError> loi = new ArrayList<>();
@@ -70,6 +72,18 @@ final class DocTruong {
 			loi(truong, cauThieu);
 		}
 		return value;
+	}
+
+	/** Mã tệp ảnh tùy chọn của trường {@code maTepAnh} (spec 0021, AC-4). */
+	String maTepAnh(JsonNode raw) {
+		if (vang(raw)) {
+			return null;
+		}
+		if (raw.isString() && MA_TEP.matcher(raw.stringValue()).matches()) {
+			return raw.stringValue();
+		}
+		loi("maTepAnh", "Mã ảnh không hợp lệ");
+		return null;
 	}
 
 	/** Bỏ mọi khoảng trắng, viết hoa; rỗng thành {@code null}. */

@@ -33,5 +33,6 @@ public record BanGhiChiSoResponse(
 		@Schema(requiredMode = Schema.RequiredMode.REQUIRED, nullable = true) BigDecimal chiSoDauMoi,
 		@Schema(requiredMode = Schema.RequiredMode.REQUIRED, nullable = true) String ghiChuXacMinh,
 		@Schema(requiredMode = Schema.RequiredMode.REQUIRED, nullable = true) String hoTenNguoiXacMinh,
-		@Schema(requiredMode = Schema.RequiredMode.REQUIRED, nullable = true) Instant xacMinhLuc){
+		@Schema(requiredMode = Schema.RequiredMode.REQUIRED, nullable = true) Instant xacMinhLuc,
+		@Schema(requiredMode = Schema.RequiredMode.REQUIRED, nullable = true, example = "TLT00000001") String maTepAnh){
 }

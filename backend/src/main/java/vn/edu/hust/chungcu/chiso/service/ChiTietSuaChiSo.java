@@ -15,14 +15,14 @@ import vn.edu.hust.chungcu.nhatky.dto.ChiTietNhatKy;
 @JsonInclude(JsonInclude.Include.NON_NULL)
 record ChiTietSuaChiSo(String maDongHo, String kyGhiChiSo, String lyDo, Doi<BigDecimal> chiSoHienTai,
 		Doi<BigDecimal> luongTieuThu, Doi<String> trangThaiGhi, Doi<Boolean> tangBatThuong, Doi<String> ghiChu,
-		Doi<String> loaiSuCo, Doi<String> ketQuaXacMinh) implements ChiTietNhatKy {
+		Doi<String> loaiSuCo, Doi<String> ketQuaXacMinh, Doi<String> anhMinhChung) implements ChiTietNhatKy {
 
 	static ChiTietSuaChiSo giua(BanGhiChiSoDong cu, BanGhiChiSoGhi.GiaTri moi, String lyDo) {
 		return new ChiTietSuaChiSo(cu.maDongHo(), cu.kyGhiChiSo(), lyDo, doiSo(cu.chiSoHienTai(), moi.chiSoHienTai()),
 				doiSo(cu.luongTieuThu(), moi.luongTieuThu()), doi(cu.trangThaiGhi(), moi.trangThaiGhi()),
 				doi(cu.tangBatThuong(), moi.tangBatThuong()), doi(cu.ghiChu(), moi.ghiChu()),
 				doi(cu.loaiSuCo(), GiaTriNgoaiLe.DUT_NIEM_PHONG.equals(cu.loaiSuCo()) ? cu.loaiSuCo() : null),
-				doi(cu.ketQuaXacMinh(), null));
+				doi(cu.ketQuaXacMinh(), null), doi(cu.maTepAnh(), moi.maTepAnh()));
 	}
 
 	/** So theo giá trị, không theo số chữ số thập phân. */

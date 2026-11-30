@@ -10,5 +10,8 @@ public record BaoSuCoRequest(@Schema(requiredMode = Schema.RequiredMode.REQUIRED
 				"Đồng hồ hỏng", "Đứt niêm phong", "Không tiếp cận được" }) JsonNode loaiSuCo,
 		@Schema(requiredMode = Schema.RequiredMode.REQUIRED, type = "string", maxLength = 500) JsonNode ghiChu,
 		@Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED, type = "number", nullable = true,
-				description = "Bắt buộc khi đứt niêm phong, cấm gửi với loại khác") JsonNode chiSoHienTai){
+				description = "Bắt buộc khi đứt niêm phong, cấm gửi với loại khác") JsonNode chiSoHienTai,
+		@Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED, type = "string", nullable = true,
+				example = "TLT00000001",
+				description = "Mã ảnh đã tải lên; bắt buộc khi đứt niêm phong") JsonNode maTepAnh){
 }

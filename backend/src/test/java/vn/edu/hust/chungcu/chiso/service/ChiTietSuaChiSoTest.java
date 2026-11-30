@@ -28,9 +28,9 @@ class ChiTietSuaChiSoTest {
 	void giuaChiGhiCacTruongThayDoiVaBoQuaTruongGiongNhau() {
 		BanGhiChiSoDong cu = new BanGhiChiSoDong("BG00000001", "DH00000001", "KT00000001", "2026-11",
 				new BigDecimal("100"), new BigDecimal("120"), new BigDecimal("20"), "Đã ghi nhận", false, null, null,
-				LUC, null, null, null, null, null, null, null, null, null, null, null);
+				LUC, null, null, null, null, null, null, null, null, null, null, null, null);
 		BanGhiChiSoGhi.GiaTri moi = new BanGhiChiSoGhi.GiaTri(new BigDecimal("120.00"), new BigDecimal("20.00"),
-				"Đã ghi nhận", false, "Đọc lại");
+				"Đã ghi nhận", false, "Đọc lại", null);
 
 		ChiTietSuaChiSo ketQua = ChiTietSuaChiSo.giua(cu, moi, "Bổ sung ghi chú");
 
@@ -50,9 +50,9 @@ class ChiTietSuaChiSoTest {
 	void giuaGhiDayDuCuMoiKhiChuyenTuBinhThuongSangChoXacMinh() {
 		BanGhiChiSoDong cu = new BanGhiChiSoDong("BG00000001", "DH00000001", "KT00000001", "2026-11",
 				new BigDecimal("100"), new BigDecimal("150"), new BigDecimal("50"), "Đã ghi nhận", true, "Tăng", null,
-				LUC, null, null, null, null, null, null, null, null, null, null, null);
+				LUC, null, null, null, null, null, null, null, null, null, null, null, null);
 		BanGhiChiSoGhi.GiaTri moi = new BanGhiChiSoGhi.GiaTri(new BigDecimal("90"), null, "Chờ xác minh ngoại lệ",
-				false, "Quay vòng");
+				false, "Quay vòng", null);
 
 		ChiTietSuaChiSo ketQua = ChiTietSuaChiSo.giua(cu, moi, "Nhập nhầm");
 

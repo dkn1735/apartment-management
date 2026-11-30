@@ -1,3 +1,4 @@
+import { Image as BieuTuongAnh } from "lucide-react";
 import Link from "next/link";
 import { dataTableColumns } from "@/components/data/data-table-columns";
 import { StatusBadge } from "@/components/data/status-badge";
@@ -10,7 +11,7 @@ export type TabXacMinh = "cho-xac-minh" | "dong-ho-loi";
 
 const col = dataTableColumns<BanGhiHangDoi>();
 
-/** Cột bảng hàng đợi `/chi-so/xac-minh` (spec 0019, AC-14). */
+/** Cột bảng hàng đợi `/chi-so/xac-minh` (spec 0019, AC-14; spec 0021, AC-14). */
 export function taoCotHangDoi(tab: TabXacMinh) {
   return col.columns([
     col.display({
@@ -93,6 +94,19 @@ export function taoCotHangDoi(tab: TabXacMinh) {
           </div>
         );
       },
+    }),
+    col.display({
+      id: "anh",
+      header: "Ảnh",
+      cell: (info) =>
+        info.row.original.banGhi.maTepAnh ? (
+          <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+            <BieuTuongAnh aria-hidden="true" className="size-4" />
+            Có ảnh
+          </span>
+        ) : (
+          "Không"
+        ),
     }),
     col.display({
       id: "nguoiGhi",

@@ -60,6 +60,9 @@ public final class ChiSoErrorCodes {
 	/** Đổi mốc sẽ làm kỳ sau âm lượng tiêu thụ (spec 0019, AC-7). */
 	public static final String CHISO_TINH_LAI_AM = "CHISO_TINH_LAI_AM";
 
+	/** Kết quả chờ xác minh mà không có ảnh (spec 0021, AC-5). */
+	public static final String CHISO_CAN_ANH_MINH_CHUNG = "CHISO_CAN_ANH_MINH_CHUNG";
+
 	private ChiSoErrorCodes() {
 	}
 

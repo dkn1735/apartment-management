@@ -14,7 +14,7 @@ export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
   NOT_FOUND: "Không tìm thấy dữ liệu yêu cầu, có thể nó đã bị xóa.",
   CONFLICT: "Dữ liệu bị trùng hoặc đang ở trạng thái không cho phép thao tác này.",
   CONCURRENT_MODIFICATION: "Dữ liệu vừa được người khác thay đổi, vui lòng tải lại và thử lại.",
-  PAYLOAD_TOO_LARGE: "Tệp quá lớn, giới hạn là 20MB.",
+  PAYLOAD_TOO_LARGE: "Tệp quá lớn so với giới hạn cho phép.",
   BUSINESS_RULE_VIOLATION: "Thao tác vi phạm quy định của hệ thống.",
   INTERNAL_ERROR: "Hệ thống đang gặp sự cố, vui lòng thử lại sau.",
   BACKEND_UNAVAILABLE: "Không kết nối được tới máy chủ, vui lòng thử lại sau ít phút.",
@@ -91,6 +91,10 @@ export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
   CHISO_DAU_VAO_XAC_MINH: "Thông tin xác minh chưa thỏa điều kiện của loại ngoại lệ đã chọn.",
   CHISO_VUOT_CHI_SO_CUOI: "Chỉ số đang duyệt lớn hơn chỉ số cuối lúc ngừng đồng hồ.",
   CHISO_TINH_LAI_AM: "Chỉ số đang duyệt lớn hơn chỉ số của kỳ sau đã ghi nhận. Vui lòng xem lại trước khi duyệt.",
+  // Spec 0021: ảnh minh chứng và kho tệp dùng chung; backend dùng cùng các câu này làm message
+  CHISO_CAN_ANH_MINH_CHUNG: "Bản ghi cần xác minh phải có ảnh chụp đồng hồ.",
+  TEP_LOAI_KHONG_HO_TRO: "Chỉ nhận ảnh JPEG, PNG hoặc WebP.",
+  TEP_KHONG_GAN_DUOC: "Ảnh đã hết hạn hoặc không dùng được, vui lòng tải lại ảnh.",
 };
 
 /** Câu khi bị khóa tạm, có số phút làm tròn lên từ `Retry-After` (spec 0009, AC-13); thiếu thì câu mặc định. */

@@ -10,9 +10,9 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class BanGhiChiSoGhi {
 
-	/** Số đọc và phần tính theo phân loại. */
+	/** Số đọc, phần tính theo phân loại và mã tệp ảnh ({@code null} là không có). */
 	public record GiaTri(BigDecimal chiSoHienTai, BigDecimal luongTieuThu, String trangThaiGhi, boolean tangBatThuong,
-			String ghiChu) {
+			String ghiChu, String maTepAnh) {
 	}
 
 	/**
@@ -20,7 +20,7 @@ public class BanGhiChiSoGhi {
 	 * phong.
 	 */
 	public record SuCo(String maDongHo, String ky, String maNvKyThuat, BigDecimal chiSoKyTruoc, String loaiSuCo,
-			BigDecimal chiSoHienTai, String trangThaiGhi, String ghiChu) {
+			BigDecimal chiSoHienTai, String trangThaiGhi, String ghiChu, String maTepAnh) {
 	}
 
 	/** Quyết định duyệt: lượng và các đầu vào của loại ngoại lệ (spec 0019, AC-8). */
@@ -44,9 +44,9 @@ public class BanGhiChiSoGhi {
 		return this.jdbc.sql("""
 				INSERT INTO bang_ghi_chi_so (ma_dong_ho, ma_nv_ky_thuat, ky_ghi_chi_so, chi_so_ky_truoc,
 				    chi_so_hien_tai, luong_tieu_thu, trang_thai_ghi, tang_bat_thuong, ghi_chu_bat_thuong,
-				    thoi_gian_ghi)
+				    thoi_gian_ghi, anh_minh_chung)
 				VALUES (:dongHo, :maNv, :ky, :kyTruoc, :chiSo, CAST(:luong AS numeric), :trangThai, :tang,
-				    CAST(:ghiChu AS text), :luc)
+				    CAST(:ghiChu AS text), :luc, CAST(:anh AS varchar))
 				RETURNING ma_ban_ghi""")
 			.param("dongHo", maDongHo)
 			.param("maNv", maNvKyThuat)
@@ -58,6 +58,7 @@ public class BanGhiChiSoGhi {
 			.param("tang", giaTri.tangBatThuong())
 			.param("ghiChu", giaTri.ghiChu())
 			.param("luc", luc.atOffset(ZoneOffset.UTC))
+			.param("anh", giaTri.maTepAnh())
 			.query(String.class)
 			.single();
 	}
@@ -66,8 +67,9 @@ public class BanGhiChiSoGhi {
 	public String baoSuCo(SuCo suCo, Instant luc) {
 		return this.jdbc.sql("""
 				INSERT INTO bang_ghi_chi_so (ma_dong_ho, ma_nv_ky_thuat, ky_ghi_chi_so, chi_so_ky_truoc,
-				    chi_so_hien_tai, trang_thai_ghi, ghi_chu_bat_thuong, loai_su_co, thoi_gian_ghi)
-				VALUES (:dongHo, :maNv, :ky, :kyTruoc, CAST(:chiSo AS numeric), :trangThai, :ghiChu, :loai, :luc)
+				    chi_so_hien_tai, trang_thai_ghi, ghi_chu_bat_thuong, loai_su_co, thoi_gian_ghi, anh_minh_chung)
+				VALUES (:dongHo, :maNv, :ky, :kyTruoc, CAST(:chiSo AS numeric), :trangThai, :ghiChu, :loai, :luc,
+				    CAST(:anh AS varchar))
 				RETURNING ma_ban_ghi""")
 			.param("dongHo", suCo.maDongHo())
 			.param("maNv", suCo.maNvKyThuat())
@@ -78,6 +80,7 @@ public class BanGhiChiSoGhi {
 			.param("ghiChu", suCo.ghiChu())
 			.param("loai", suCo.loaiSuCo())
 			.param("luc", luc.atOffset(ZoneOffset.UTC))
+			.param("anh", suCo.maTepAnh())
 			.query(String.class)
 			.single();
 	}
@@ -140,7 +143,7 @@ public class BanGhiChiSoGhi {
 				UPDATE bang_ghi_chi_so SET chi_so_hien_tai = :chiSo, luong_tieu_thu = CAST(:luong AS numeric),
 				       trang_thai_ghi = :trangThai, tang_bat_thuong = :tang,
 				       ghi_chu_bat_thuong = CAST(:ghiChu AS text), ly_do_chinh_sua = :lyDo,
-				       ma_nguoi_sua = :nguoiSua, sua_luc = :luc,
+				       anh_minh_chung = CAST(:anh AS varchar), ma_nguoi_sua = :nguoiSua, sua_luc = :luc,
 				       loai_su_co = CASE WHEN loai_su_co = 'Đứt niêm phong' THEN loai_su_co END,
 				       ket_qua_xac_minh = NULL, ma_nvbql_xac_minh = NULL, xac_minh_luc = NULL,
 				       ghi_chu_xac_minh = NULL
@@ -151,6 +154,7 @@ public class BanGhiChiSoGhi {
 			.param("tang", giaTri.tangBatThuong())
 			.param("ghiChu", giaTri.ghiChu())
 			.param("lyDo", lyDo)
+			.param("anh", giaTri.maTepAnh())
 			.param("nguoiSua", maNguoiSua)
 			.param("luc", luc.atOffset(ZoneOffset.UTC))
 			.param("ma", maBanGhi)

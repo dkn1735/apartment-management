@@ -136,6 +136,7 @@ export function guiBaoSuCo(body: {
   loaiSuCo: LoaiSuCo;
   ghiChu: string;
   chiSoHienTai?: number;
+  maTepAnh?: string;
 }): Promise<BanGhiChiSo> {
   const payload =
     body.loaiSuCo === "Đứt niêm phong"
@@ -154,7 +155,10 @@ export function guiBaoSuCo(body: {
         };
   return api<BanGhiChiSo>(
     client.POST("/api/v1/meter-readings/exception-report", {
-      body: payload as unknown as components["schemas"]["BaoSuCoRequest"],
+      body: {
+        ...payload,
+        ...(body.maTepAnh ? { maTepAnh: body.maTepAnh } : {}),
+      } as unknown as components["schemas"]["BaoSuCoRequest"],
     }),
   );
 }

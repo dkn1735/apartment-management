@@ -33,7 +33,7 @@ class NhapLieuNgoaiLeTest {
 		String nfd = Normalizer.normalize("Đứt niêm phong", Normalizer.Form.NFD);
 
 		NhapLieuNgoaiLe.BaoSuCo kq = NhapLieuNgoaiLe.baoSuCo(new BaoSuCoRequest(chu(" dh00000001 "), chu("2026-11"),
-				chu("  " + nfd + " "), chu("  Niêm phong bị cắt  "), so("12.5")));
+				chu("  " + nfd + " "), chu("  Niêm phong bị cắt  "), so("12.5"), null));
 
 		assertThat(kq.maDongHo()).isEqualTo("DH00000001");
 		assertThat(kq.loaiSuCo()).isEqualTo("Đứt niêm phong");
@@ -55,7 +55,7 @@ class NhapLieuNgoaiLeTest {
 	@Test
 	void loaiSuCoSaiKieuJsonBaoGiaTriKhongHopLe() {
 		assertThat(loi(() -> NhapLieuNgoaiLe
-			.baoSuCo(new BaoSuCoRequest(chu("DH00000001"), chu("2026-11"), IntNode.valueOf(5), chu("x"), null))))
+			.baoSuCo(new BaoSuCoRequest(chu("DH00000001"), chu("2026-11"), IntNode.valueOf(5), chu("x"), null, null))))
 			.containsExactly(new FieldError("loaiSuCo", "Giá trị không hợp lệ"));
 	}
 
@@ -148,7 +148,7 @@ class NhapLieuNgoaiLeTest {
 	}
 
 	private static BaoSuCoRequest suCo(String loai, String ghiChu, JsonNode chiSo) {
-		return new BaoSuCoRequest(chu("DH00000001"), chu("2026-11"), chu(loai), chu(ghiChu), chiSo);
+		return new BaoSuCoRequest(chu("DH00000001"), chu("2026-11"), chu(loai), chu(ghiChu), chiSo, null);
 	}
 
 	private static XacMinhNgoaiLeRequest than(String ketQua, JsonNode loai, JsonNode quayVong, JsonNode luong,

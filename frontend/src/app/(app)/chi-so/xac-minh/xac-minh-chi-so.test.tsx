@@ -6,6 +6,7 @@ import { ApiError } from "@/lib/api/api";
 import { createQueryClient } from "@/lib/api/query-client";
 import type { BanGhiHangDoi, DongHo } from "@/lib/chi-so";
 import { expectNoA11yViolations } from "@/test/axe";
+import { gaLapObjectUrl, JPEG_DA_THU_NHO } from "@/test/anh-gia";
 import { XacMinhChiSoView } from "./xac-minh-chi-so-view";
 
 const get = vi.hoisted(() => vi.fn());
@@ -83,6 +84,7 @@ const DONG_CHO: BanGhiHangDoi = {
     ghiChuXacMinh: null,
     hoTenNguoiXacMinh: null,
     xacMinhLuc: null,
+    maTepAnh: null,
   },
 };
 
@@ -268,5 +270,60 @@ describe("XacMinhChiSoView & XacMinhDialog (spec 0019, AC-14, AC-15, AC-18)", ()
     await user.click(within(dialogCho).getByRole("button", { name: "Xác nhận duyệt" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(notify.info).toHaveBeenCalledWith("Bản ghi này không còn chờ xác minh.");
+  });
+});
+
+describe("cột Ảnh của hàng đợi (spec 0021, AC-14)", () => {
+  it("ghi Có ảnh hoặc Không theo maTepAnh, không tải ảnh", async () => {
+    get.mockImplementation((path: string) =>
+      Promise.resolve(
+        path === "/api/v1/meter-readings"
+          ? {
+              items: [{ ...DONG_CHO, banGhi: { ...DONG_CHO.banGhi, maTepAnh: "TLT00000001" } }, DONG_THIEU_SO],
+              page: 1,
+              size: 20,
+              totalItems: 2,
+              totalPages: 1,
+            }
+          : { items: [], page: 1, size: 100, totalItems: 0, totalPages: 0 },
+      ),
+    );
+    hienThi();
+
+    expect(await screen.findByRole("columnheader", { name: "Ảnh" })).toBeInTheDocument();
+    expect(await screen.findByText("Có ảnh")).toBeInTheDocument();
+    expect(screen.getByText("Không")).toBeInTheDocument();
+    expect(get.mock.calls.some(([path]) => String(path).endsWith("/photo"))).toBe(false);
+  });
+});
+
+describe("ảnh trong hộp thoại xác minh (spec 0021, AC-14, AC-16)", () => {
+  it("hiện ảnh; Esc chỉ đóng hộp ảnh lớn và trả focus về nút mở", async () => {
+    gaLapObjectUrl();
+    const user = userEvent.setup();
+    const macDinh = get.getMockImplementation()!;
+    get.mockImplementation((path: string, opts?: { params?: { query?: Record<string, unknown> } }) => {
+      if (path.endsWith("/photo")) return Promise.resolve({ data: JPEG_DA_THU_NHO, response: { ok: true } });
+      if (path === "/api/v1/meter-readings") {
+        const items = [{ ...DONG_CHO, banGhi: { ...DONG_CHO.banGhi, maTepAnh: "TLT00000001" } }];
+        return Promise.resolve({ items, page: 1, size: 20, totalItems: 1, totalPages: 1 });
+      }
+      return macDinh(path, opts);
+    });
+    hienThi();
+    await screen.findByText(/DH00000007/);
+    await user.click(screen.getByRole("button", { name: "Xác minh" }));
+    const hopXacMinh = screen.getByRole("dialog", { name: /Xác minh bản ghi BG00000007/i });
+    const moTa = "Ảnh đồng hồ DH00000007 kỳ 10/2026";
+    expect(await within(hopXacMinh).findByRole("img", { name: moTa })).toBeInTheDocument();
+
+    const nutXemLon = within(hopXacMinh).getByRole("button", { name: "Xem ảnh lớn" });
+    await user.click(nutXemLon);
+    expect(await screen.findByRole("dialog", { name: moTa })).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: moTa })).not.toBeInTheDocument());
+    expect(hopXacMinh).toBeInTheDocument();
+    await waitFor(() => expect(nutXemLon).toHaveFocus());
   });
 });

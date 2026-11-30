@@ -6,8 +6,10 @@ import { StatusBadge } from "@/components/data/status-badge";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
+import { moTaAnhDongHo } from "@/lib/anh-chi-so";
 import { formatChiSo, formatKyHienTai, toneTrangThaiGhi, type BanGhiChiSo, type DongHo } from "@/lib/chi-so";
 import { EMPTY_VALUE, formatNgayGio } from "@/lib/format";
+import { AnhMinhChungBanGhi } from "../anh-minh-chung-ban-ghi";
 import { XacMinhDialog } from "../xac-minh-dialog";
 
 type KetQuaBanGhiCardProps = {
@@ -16,6 +18,8 @@ type KetQuaBanGhiCardProps = {
   loaiVuaLuu?: "ghi" | "sua" | "bao-su-co" | null;
   choPhepSua: boolean;
   choPhepXacMinh?: boolean;
+  /** Chỉ Kỹ thuật và BQL xem được ảnh (spec 0021, AC-8). */
+  choPhepXemAnh?: boolean;
   coNutTiepTheo: boolean;
   dangDiTiep: boolean;
   dangMoSua: boolean;
@@ -26,7 +30,7 @@ type KetQuaBanGhiCardProps = {
 };
 
 /**
- * Hiển thị bản ghi chỉ số kỳ hiện tại, kết quả vừa lưu hoặc báo sự cố (spec 0018, AC-15, AC-17; spec 0019, AC-16).
+ * Hiển thị bản ghi chỉ số kỳ hiện tại, kết quả vừa lưu hoặc báo sự cố (spec 0018, AC-15, AC-17; spec 0019, AC-16; spec 0021, AC-14).
  */
 export function KetQuaBanGhiCard({
   dongHo,
@@ -34,6 +38,7 @@ export function KetQuaBanGhiCard({
   loaiVuaLuu = null,
   choPhepSua,
   choPhepXacMinh = false,
+  choPhepXemAnh = false,
   coNutTiepTheo,
   dangDiTiep,
   dangMoSua,
@@ -181,6 +186,17 @@ export function KetQuaBanGhiCard({
         )}
 
         <KeyValueList variant="striped" items={items} />
+
+        {choPhepXemAnh && banGhi.maTepAnh && (
+          <div className="flex flex-col gap-2">
+            <h3 className="type-ui font-medium">Ảnh đồng hồ</h3>
+            <AnhMinhChungBanGhi
+              maBanGhi={banGhi.maBanGhi}
+              maTepAnh={banGhi.maTepAnh}
+              moTa={moTaAnhDongHo(banGhi.maDongHo, banGhi.kyGhiChiSo)}
+            />
+          </div>
+        )}
       </CardContent>
       {(coNutTiepTheo || choPhepSua || hienNutXacMinh) && (
         <CardFooter className="flex flex-wrap gap-3">

@@ -178,7 +178,9 @@ class GhiChiSoIntegrationTest {
 		ghi(this.kyThuat, thieuGhiChu).andExpect(status().isBadRequest())
 			.andExpect(jsonPath("$.errors[*].field").value(contains("ghiChu")))
 			.andExpect(jsonPath("$.errors[0].message").value("Vui lòng ghi chú lý do bất thường"));
-		ghi(this.kyThuat, xacNhan(ma, 1200, " Quay vòng số ")).andExpect(status().isCreated())
+		Map<String, Object> coAnh = xacNhan(ma, 1200, " Quay vòng số ");
+		coAnh.put("maTepAnh", new AnhApi(this.mockMvc).maTep(this.kyThuat));
+		ghi(this.kyThuat, coAnh).andExpect(status().isCreated())
 			.andExpect(jsonPath("$.data.trangThaiGhi").value("Chờ xác minh ngoại lệ"))
 			.andExpect(jsonPath("$.data.chiSoHienTai").value(1200.0))
 			.andExpect(jsonPath("$.data.luongTieuThu").value(nullValue()))
@@ -320,6 +322,8 @@ class GhiChiSoIntegrationTest {
 		Map<String, Object> giam = thanSua(90, "Gõ nhầm");
 		giam.put("ghiChu", "Quay vòng");
 		giam.put("xacNhanBatThuong", true);
+		String anh = new AnhApi(this.mockMvc).maTep(this.bql);
+		giam.put("maTepAnh", anh);
 		sua(this.bql, banGhi, giam).andExpect(status().isOk())
 			.andExpect(jsonPath("$.message").value("Cập nhật chỉ số thành công"))
 			.andExpect(jsonPath("$.data.trangThaiGhi").value("Chờ xác minh ngoại lệ"))
@@ -332,6 +336,7 @@ class GhiChiSoIntegrationTest {
 		// Gửi lại đúng bản ghi bất thường: không cần xác nhận, không ghi gì, bỏ lý do
 		Map<String, Object> giuNguyen = thanSua(90.0, "Lý do bị bỏ");
 		giuNguyen.put("ghiChu", " Quay vòng ");
+		giuNguyen.put("maTepAnh", anh);
 		sua(this.kyThuat, banGhi, giuNguyen).andExpect(status().isOk())
 			.andExpect(jsonPath("$.data.lyDoChinhSua").value("Gõ nhầm"));
 		// Chờ xác minh thành đã ghi nhận; ghiChu vắng là xóa ghi chú
@@ -344,7 +349,7 @@ class GhiChiSoIntegrationTest {
 			.containsExactly("CHISO_GHI_CHI_SO", "CHISO_SUA_CHI_SO", "CHISO_SUA_CHI_SO");
 		JsonNode chiTiet = NhatKyDb.chiTiet(dong.get(1));
 		assertThat(chiTiet.propertyNames()).containsExactlyInAnyOrder("maDongHo", "kyGhiChiSo", "lyDo", "chiSoHienTai",
-				"luongTieuThu", "trangThaiGhi", "ghiChu");
+				"luongTieuThu", "trangThaiGhi", "ghiChu", "anhMinhChung");
 		assertThat(chiTiet.get("chiSoHienTai").get("cu").asDouble()).isEqualTo(120);
 		assertThat(chiTiet.get("chiSoHienTai").get("moi").asDouble()).isEqualTo(90);
 		assertThat(chiTiet.get("luongTieuThu").propertyNames()).containsExactly("cu");

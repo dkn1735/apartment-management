@@ -20,10 +20,11 @@ final class NhapLieuChiSo {
 	private static final int DAI_TOI_DA = 500;
 
 	/** {@code maDongHo} đã viết hoa nhưng chưa kiểm mẫu: sai mẫu ra 404 ở bước tìm. */
-	record Ghi(String maDongHo, String kyGhiChiSo, BigDecimal chiSoHienTai, String ghiChu, boolean xacNhanBatThuong) {
+	record Ghi(String maDongHo, String kyGhiChiSo, BigDecimal chiSoHienTai, String ghiChu, boolean xacNhanBatThuong,
+			String maTepAnh) {
 	}
 
-	record Sua(BigDecimal chiSoHienTai, String ghiChu, String lyDo, boolean xacNhanBatThuong) {
+	record Sua(BigDecimal chiSoHienTai, String ghiChu, String lyDo, boolean xacNhanBatThuong, String maTepAnh) {
 	}
 
 	private NhapLieuChiSo() {
@@ -41,8 +42,9 @@ final class NhapLieuChiSo {
 		String ghiChu = ghiChu(doc, request.ghiChu(), request.xacNhanBatThuong());
 		String lyDo = doc.chuoiBatBuoc(request.lyDo(), "lyDo", DAI_TOI_DA, "Vui lòng nhập lý do sửa");
 		boolean xacNhan = co(doc, request.xacNhanBatThuong());
+		String maTepAnh = doc.maTepAnh(request.maTepAnh());
 		doc.kiemTra();
-		return new Sua(chiSo, ghiChu, lyDo, xacNhan);
+		return new Sua(chiSo, ghiChu, lyDo, xacNhan, maTepAnh);
 	}
 
 	static Ghi ghi(GhiChiSoRequest request) {
@@ -52,8 +54,9 @@ final class NhapLieuChiSo {
 		BigDecimal chiSo = doc.chiSo(request.chiSoHienTai(), "chiSoHienTai");
 		String ghiChu = ghiChu(doc, request.ghiChu(), request.xacNhanBatThuong());
 		boolean xacNhan = co(doc, request.xacNhanBatThuong());
+		String maTepAnh = doc.maTepAnh(request.maTepAnh());
 		doc.kiemTra();
-		return new Ghi(maDongHo.toUpperCase(Locale.ROOT), ky, chiSo, ghiChu, xacNhan);
+		return new Ghi(maDongHo.toUpperCase(Locale.ROOT), ky, chiSo, ghiChu, xacNhan, maTepAnh);
 	}
 
 	static String ky(DocTruong doc, JsonNode raw) {

@@ -1,5 +1,6 @@
 package vn.edu.hust.chungcu;
 
+import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -574,11 +575,96 @@ class SchemaMigrationTest {
 		flyway.migrate();
 	}
 
+	// Spec 0021, AC-1
+	@Test
+	void v24CoRangBuocVaIndexCuaKhoTep() {
+		assertThat(this.jdbc.queryForList("SELECT conname FROM pg_constraint WHERE conrelid = 'tep_luu_tru'::regclass",
+				String.class))
+			.contains("chk_tep_luu_tru_ma", "chk_tlt_muc_dich", "chk_tlt_loai_noi_dung", "chk_tlt_dung_luong",
+					"chk_tlt_sha256", "uq_tlt_khoa_luu_tru", "fk_tlt_nguoi_tai");
+		assertThat(this.jdbc.queryForList("SELECT indexname FROM pg_indexes WHERE tablename = 'tep_luu_tru'",
+				String.class))
+			.contains("idx_tep_luu_tru_ma_nguoi_tai", "idx_tlt_chua_gan");
+		assertThat(this.jdbc.queryForList(
+				"SELECT conname FROM pg_constraint WHERE conrelid = 'bang_ghi_chi_so'::regclass", String.class))
+			.contains("fk_bgcs_anh_minh_chung", "uq_bgcs_anh_minh_chung");
+	}
+
+	// Spec 0021, AC-1: mỗi CHECK mới một ca
+	@ParameterizedTest(name = "{0}")
+	@MethodSource("tepSai")
+	@Transactional
+	void dbTuChoiTepSai(String rangBuoc, Map<String, String> doi) {
+		assertViPham(CHECK_VIOLATION, rangBuoc, () -> this.jdbc.update(chenTep(doi)));
+	}
+
+	static Stream<Arguments> tepSai() {
+		return Stream.of(Arguments.of("chk_tep_luu_tru_ma", Map.of("ma_tep", "'TEP1'")),
+				Arguments.of("chk_tlt_muc_dich", Map.of("muc_dich", "'Khác'")),
+				Arguments.of("chk_tlt_loai_noi_dung", Map.of("loai_noi_dung", "'text/html'")),
+				Arguments.of("chk_tlt_dung_luong", Map.of("dung_luong_byte", "0")),
+				Arguments.of("chk_tlt_sha256", Map.of("sha256", "repeat('G', 64)")));
+	}
+
+	// Spec 0021, AC-1: UNIQUE và khóa ngoại mới
+	@Test
+	@Transactional
+	void dbTuChoiTrungKhoaTep() {
+		this.jdbc.update(chenTep(Map.of("ma_tep", "'TLT90000001'")));
+		assertViPham("23505", "uq_tlt_khoa_luu_tru",
+				() -> this.jdbc.update(chenTep(Map.of("ma_tep", "'TLT90000002'"))));
+	}
+
+	@Test
+	@Transactional
+	void dbTuChoiNguoiTaiLa() {
+		assertViPham("23503", "fk_tlt_nguoi_tai",
+				() -> this.jdbc.update(chenTep(Map.of("ma_nguoi_tai", "'ND99999999'"))));
+	}
+
+	@Test
+	@Transactional
+	void dbTuChoiAnhKhongCoTep() {
+		assertViPham("23503", "fk_bgcs_anh_minh_chung",
+				() -> this.jdbc.update("UPDATE bang_ghi_chi_so SET anh_minh_chung = 'TLT99999999'"
+						+ " WHERE ma_ban_ghi = (SELECT min(ma_ban_ghi) FROM bang_ghi_chi_so)"));
+	}
+
+	@Test
+	@Transactional
+	void dbTuChoiHaiBanGhiChungMotAnh() {
+		this.jdbc.update(chenTep(Map.of("ma_tep", "'TLT90000001'")));
+		assertViPham("23505", "uq_bgcs_anh_minh_chung",
+				() -> this.jdbc.update("UPDATE bang_ghi_chi_so SET anh_minh_chung = 'TLT90000001' WHERE ma_ban_ghi IN"
+						+ " (SELECT ma_ban_ghi FROM bang_ghi_chi_so ORDER BY ma_ban_ghi LIMIT 2)"));
+	}
+
+	private static String chenTep(Map<String, String> doi) {
+		Map<String, String> cot = new LinkedHashMap<>();
+		cot.put("muc_dich", "'Ảnh chỉ số'");
+		cot.put("loai_noi_dung", "'image/jpeg'");
+		cot.put("dung_luong_byte", "1");
+		cot.put("sha256", "repeat('a', 64)");
+		cot.put("khoa_luu_tru", "'2026/11/thu'");
+		cot.put("ma_nguoi_tai", "(SELECT min(ma_nguoi_dung) FROM nguoi_dung_he_thong)");
+		cot.put("tai_luc", "now()");
+		cot.putAll(doi);
+		return "INSERT INTO tep_luu_tru (" + String.join(", ", cot.keySet()) + ") VALUES ("
+				+ String.join(", ", cot.values()) + ")";
+	}
+
+	private void assertViPham(String sqlState, String rangBuoc, ThrowingCallable viec) {
+		assertThatThrownBy(viec).satisfies(ex -> {
+			assertThat(LoiCoSoDuLieu.sqlState(ex)).contains(sqlState);
+			assertThat(LoiCoSoDuLieu.tenRangBuoc(ex)).contains(rangBuoc);
+		});
+	}
+
 	// AC-1, AC-3; spec 0009 thêm dang_nhap_sai_dinh_danh
 	@Test
 	void flywayTaoDuBonMuoiBaBang() {
 		List<String> bang = tenCacBang();
-		assertThat(bang).hasSize(43)
+		assertThat(bang).hasSize(44)
 			.contains("quan_tri_vien", "nhan_vien_bao_ve", "phien_dang_nhap", "yeu_cau_dat_lai_mat_khau",
 					"dang_nhap_sai_dinh_danh");
 	}
@@ -603,12 +689,12 @@ class SchemaMigrationTest {
 		assertThat(cot).isEmpty();
 	}
 
-	// AC-2, AC-4: 36 bảng có tiền tố, mỗi bảng một sequence
+	// AC-2, AC-4: 37 bảng có tiền tố, mỗi bảng một sequence
 	@Test
 	void moiBangCoTienToCoMotSequence() {
 		assertThat(
 				count("SELECT count(*) FROM pg_sequences WHERE schemaname = 'public' AND sequencename LIKE 'seq\\_%'"))
-			.isEqualTo(36);
+			.isEqualTo(37);
 	}
 
 	// AC-2: mục sửa 7, mọi cột khóa ngoại có index bắt đầu bằng nó
@@ -636,7 +722,7 @@ class SchemaMigrationTest {
 				"tien_ich_noi_khu.ten_tien_ich", "thiet_bi_ky_thuat.ten_thiet_bi", "mau_checklist.ten_checklist",
 				"hang_muc_checklist.ten_hang_muc_kiem_tra", "ke_hoach_bao_tri.ten_ke_hoach", "tep_dinh_kem.ten_tep",
 				"phieu_yeu_cau_ho_tro.tieu_de", "thong_bao_van_hanh.tieu_de", "dot_khao_sat.tieu_de",
-				"can_ho.tien_ich_ly_do");
+				"can_ho.tien_ich_ly_do", "tep_luu_tru.ten_goc");
 	}
 
 	// AC-9

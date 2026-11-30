@@ -240,6 +240,7 @@ export function ChiTietGhiChiSoView() {
             banGhi={banGhiHienThi}
             choPhepSua={false}
             choPhepXacMinh={laBql}
+            choPhepXemAnh={coQuyenSua}
             coNutTiepTheo={false}
             dangDiTiep={false}
             dangMoSua={false}
@@ -274,6 +275,7 @@ export function ChiTietGhiChiSoView() {
         loaiVuaLuu={loaiVuaLuu}
         choPhepSua={suaDuoc}
         choPhepXacMinh={laBql}
+        choPhepXemAnh={coQuyenSua}
         coNutTiepTheo={Boolean(banGhiVuaLuu) || laKyThuat}
         dangDiTiep={dangDiTiep}
         dangMoSua={dangMoSua}

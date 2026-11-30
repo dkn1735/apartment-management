@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/lib/api/api";
 import { createQueryClient } from "@/lib/api/query-client";
 import type { BanGhiChiSo, DongHo, ThongTinGhiChiSo } from "@/lib/chi-so";
+import { gaLapObjectUrl, JPEG_DA_THU_NHO, tepAnh } from "@/test/anh-gia";
 import { expectNoA11yViolations } from "@/test/axe";
 import { ChiTietGhiChiSoView } from "./chi-tiet-ghi-chi-so-view";
 
@@ -15,6 +16,12 @@ const push = vi.hoisted(() => vi.fn());
 const notify = vi.hoisted(() => ({ success: vi.fn(), info: vi.fn() }));
 const routeState = vi.hoisted(() => ({ maDongHo: "DH00000001", search: "" }));
 const hoSo = vi.hoisted(() => ({ vaiTro: ["KY_THUAT"] as string[] }));
+
+// jsdom không giải mã được ảnh nên bỏ qua bước thu nhỏ
+vi.mock("@/lib/anh", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/anh")>()),
+  thuNhoAnh: () => Promise.resolve(JPEG_DA_THU_NHO),
+}));
 
 vi.mock("next/navigation", () => ({
   useParams: () => ({ maDongHo: routeState.maDongHo }),
@@ -95,7 +102,25 @@ const BAN_GHI_MAU: BanGhiChiSo = {
   ghiChuXacMinh: null,
   hoTenNguoiXacMinh: null,
   xacMinhLuc: null,
+  maTepAnh: null,
 };
+
+const TAI_ANH = "/api/v1/meter-readings/photos";
+
+/** POST tải ảnh trả mã tệp; POST ghi bản ghi trả `banGhi`. */
+function traLoiPost(banGhi: unknown) {
+  post.mockImplementation((path: string) => Promise.resolve(path === TAI_ANH ? { maTep: "TLT00000001" } : banGhi));
+}
+
+/** Kết quả lưu phải nằm trong vùng `role="status"`; trang còn vùng status của ô ảnh. */
+async function expectVungTrangThai(cau: string) {
+  await waitFor(() => expect(screen.getAllByRole("status").some((vung) => vung.textContent?.includes(cau))).toBe(true));
+}
+
+async function dinhAnh(user: ReturnType<typeof userEvent.setup>) {
+  await user.upload(screen.getByLabelText(/^Ảnh đồng hồ/), tepAnh());
+  await screen.findByRole("button", { name: /^Đổi ảnh/ });
+}
 
 function hienThi(vaiTro: string[] = ["KY_THUAT"], search = "") {
   hoSo.vaiTro = vaiTro;
@@ -108,6 +133,7 @@ function hienThi(vaiTro: string[] = ["KY_THUAT"], search = "") {
 }
 
 beforeEach(() => {
+  gaLapObjectUrl();
   get.mockReset();
   post.mockReset();
   put.mockReset();
@@ -178,7 +204,7 @@ describe("ChiTietGhiChiSoView (spec 0018, AC-15 đến AC-19)", () => {
 
   it("chỉ số nhỏ hơn kỳ trước hiện cảnh báo gắn aria-describedby, bắt buộc ghi chú và xác nhận", async () => {
     const user = userEvent.setup();
-    post.mockResolvedValue({
+    traLoiPost({
       ...BAN_GHI_MAU,
       chiSoHienTai: 1100,
       luongTieuThu: null,
@@ -196,13 +222,24 @@ describe("ChiTietGhiChiSoView (spec 0018, AC-15 đến AC-19)", () => {
     await user.click(screen.getByRole("button", { name: "Lưu chỉ số" }));
     expect(await screen.findByText("Vui lòng ghi chú lý do bất thường")).toBeInTheDocument();
     expect(screen.getByText("Vui lòng đánh dấu xác nhận đã kiểm tra lại số này")).toBeInTheDocument();
+    expect(screen.getByText("Cần ảnh chụp đồng hồ cho bản ghi cần xác minh.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Chọn ảnh\s*: Ảnh đồng hồ \(bắt buộc\)$/ })).toHaveAccessibleDescription(
+      /Cần ảnh chụp đồng hồ/,
+    );
+    expect(post).not.toHaveBeenCalled();
     await expectNoA11yViolations(container);
 
+    await dinhAnh(user);
     await user.type(screen.getByRole("textbox", { name: /Ghi chú/i }), "Đồng hồ quay vòng");
     await user.click(screen.getByRole("checkbox", { name: /Tôi đã kiểm tra lại số này/i }));
     await user.click(screen.getByRole("button", { name: "Lưu chỉ số" }));
 
-    expect(await screen.findByRole("status")).toHaveTextContent("Chờ xác minh, chưa tính tiêu thụ");
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith("/api/v1/meter-readings", {
+        body: expect.objectContaining({ chiSoHienTai: 1100, maTepAnh: "TLT00000001" }),
+      }),
+    );
+    await expectVungTrangThai("Chờ xác minh, chưa tính tiêu thụ");
   });
 
   it("Bỏ qua mở đồng hồ đứng ngay sau và không lặp lại chính nó", async () => {
@@ -351,7 +388,7 @@ describe("ChiTietGhiChiSoView (spec 0018, AC-15 đến AC-19)", () => {
   // covers: AC-16, AC-18 (spec 0019)
   it("Kỹ thuật báo sự cố: chỉ hiện ô chỉ số khi chọn Đứt niêm phong và hiện nút Đồng hồ tiếp theo", async () => {
     const user = userEvent.setup();
-    post.mockResolvedValue({
+    traLoiPost({
       ...BAN_GHI_MAU,
       chiSoHienTai: 1210,
       luongTieuThu: null,
@@ -370,6 +407,7 @@ describe("ChiTietGhiChiSoView (spec 0018, AC-15 đến AC-19)", () => {
     const oChiSo = await screen.findByRole("textbox", { name: /Chỉ số hiện tại/i });
     await user.type(oChiSo, "1210");
     await user.type(screen.getByRole("textbox", { name: /Mô tả sự cố/i }), "Đứt dây chì");
+    await dinhAnh(user);
     await user.click(screen.getByRole("button", { name: "Gửi báo sự cố" }));
 
     await waitFor(() =>
@@ -380,10 +418,11 @@ describe("ChiTietGhiChiSoView (spec 0018, AC-15 đến AC-19)", () => {
           loaiSuCo: "Đứt niêm phong",
           ghiChu: "Đứt dây chì",
           chiSoHienTai: 1210,
+          maTepAnh: "TLT00000001",
         },
       }),
     );
-    expect(await screen.findByRole("status")).toHaveTextContent("Chờ BQL xác minh");
+    await expectVungTrangThai("Chờ BQL xác minh");
     expect(screen.getByRole("button", { name: /Đồng hồ tiếp theo/i })).toBeInTheDocument();
     await expectNoA11yViolations(container);
   });
@@ -420,5 +459,244 @@ describe("ChiTietGhiChiSoView (spec 0018, AC-15 đến AC-19)", () => {
     hienThi(["BAN_QUAN_LY"]);
     expect(await screen.findByText("Đã duyệt: Chấp nhận số đọc")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Sửa/i })).not.toBeInTheDocument();
+  });
+});
+
+describe("ảnh minh chứng trên form (spec 0021, AC-13)", () => {
+  const loiApi = (status: number, errorCode: string) => new ApiError({ status, errorCode, message: "x" });
+
+  async function nhapChiSo(user: ReturnType<typeof userEvent.setup>, so: string) {
+    await user.type(await screen.findByRole("textbox", { name: /Chỉ số hiện tại/i }), so);
+  }
+
+  it("đang tải ảnh thì nút lưu bị khóa kèm giải thích, Enter cũng không gửi", async () => {
+    const user = userEvent.setup();
+    post.mockImplementation(() => new Promise(() => {}));
+    hienThi();
+    await nhapChiSo(user, "1234");
+    await user.upload(screen.getByLabelText(/^Ảnh đồng hồ/), tepAnh());
+
+    const nutLuu = screen.getByRole("button", { name: "Lưu chỉ số" });
+    expect(nutLuu).toHaveAttribute("aria-disabled", "true");
+    expect(nutLuu).toHaveAccessibleDescription("Chờ ảnh tải xong rồi mới lưu được.");
+    await user.type(screen.getByRole("textbox", { name: /Chỉ số hiện tại/i }), "{Enter}");
+    await user.click(nutLuu);
+    expect(post).toHaveBeenCalledTimes(1);
+    expect(post).toHaveBeenCalledWith(TAI_ANH, expect.anything());
+  });
+
+  it("TEP_KHONG_GAN_DUOC xóa ảnh khỏi ô, hiện câu hết hạn và giữ số đã nhập", async () => {
+    const user = userEvent.setup();
+    post.mockImplementation((path: string) =>
+      path === TAI_ANH ? Promise.resolve({ maTep: "TLT00000001" }) : Promise.reject(loiApi(422, "TEP_KHONG_GAN_DUOC")),
+    );
+    hienThi();
+    await nhapChiSo(user, "1234");
+    await dinhAnh(user);
+    await user.click(screen.getByRole("button", { name: "Lưu chỉ số" }));
+
+    expect(await screen.findByText("Ảnh đã hết hạn hoặc không dùng được, vui lòng tải lại ảnh.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Chọn ảnh/ })).toHaveFocus();
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: /Chỉ số hiện tại/i })).toHaveValue("1234");
+  });
+
+  it("lưu lỗi mạng thì giữ maTep, gửi lại không tải lại ảnh; đã ghi từ lần trước thì coi là thành công", async () => {
+    const user = userEvent.setup();
+    let lan = 0;
+    post.mockImplementation((path: string) => {
+      if (path === TAI_ANH) return Promise.resolve({ maTep: "TLT00000001" });
+      lan += 1;
+      return Promise.reject(lan === 1 ? loiApi(0, "BACKEND_UNAVAILABLE") : loiApi(409, "CHISO_DA_GHI_KY_NAY"));
+    });
+    hienThi();
+    await nhapChiSo(user, "1234,5");
+    await dinhAnh(user);
+    await user.click(screen.getByRole("button", { name: "Lưu chỉ số" }));
+    await screen.findByRole("button", { name: "Thử lại" });
+
+    get.mockResolvedValue({
+      ...THONG_TIN_CHUA_GHI,
+      banGhiKyHienTai: { ...BAN_GHI_MAU, maTepAnh: "TLT00000001" },
+    });
+    await user.click(screen.getByRole("button", { name: "Thử lại" }));
+
+    await waitFor(() => expect(notify.success).toHaveBeenCalledWith("Đã ghi nhận chỉ số"));
+    expect(notify.info).not.toHaveBeenCalled();
+    expect(post.mock.calls.filter(([path]) => path === TAI_ANH)).toHaveLength(1);
+  });
+
+  it("form sửa gửi lại maTepAnh đang có; bỏ ảnh của bản ghi chờ thì bị chặn", async () => {
+    const user = userEvent.setup();
+    const banGhi = {
+      ...BAN_GHI_MAU,
+      chiSoHienTai: 1100,
+      luongTieuThu: null,
+      trangThaiGhi: "Chờ xác minh ngoại lệ",
+      ghiChu: "Quay vòng",
+      maTepAnh: "TLT00000009",
+    };
+    get.mockImplementation((path: string) =>
+      Promise.resolve(path.endsWith("/photo") ? JPEG_DA_THU_NHO : { ...THONG_TIN_CHUA_GHI, banGhiKyHienTai: banGhi }),
+    );
+    put.mockResolvedValue(banGhi);
+    hienThi(["KY_THUAT"]);
+    await user.click(await screen.findByRole("button", { name: /Sửa/i }));
+    await screen.findByRole("textbox", { name: /Lý do chỉnh sửa/i });
+    await user.type(screen.getByRole("textbox", { name: /Lý do chỉnh sửa/i }), "Bổ sung");
+    await user.click(screen.getByRole("button", { name: "Lưu chỉnh sửa" }));
+    await waitFor(() =>
+      expect(put).toHaveBeenCalledWith(
+        "/api/v1/meter-readings/{readingId}",
+        expect.objectContaining({ body: expect.objectContaining({ maTepAnh: "TLT00000009" }) }),
+      ),
+    );
+
+    put.mockClear();
+    await user.click(await screen.findByRole("button", { name: /Sửa/i }));
+    await user.type(await screen.findByRole("textbox", { name: /Lý do chỉnh sửa/i }), "Bỏ ảnh");
+    await user.click(screen.getByRole("button", { name: "Bỏ ảnh" }));
+    await user.click(screen.getByRole("button", { name: "Lưu chỉnh sửa" }));
+    expect(await screen.findByText("Cần ảnh chụp đồng hồ cho bản ghi cần xác minh.")).toBeInTheDocument();
+    expect(put).not.toHaveBeenCalled();
+  });
+
+  it("CHISO_CAN_ANH_MINH_CHUNG của server hiện dưới ô ảnh", async () => {
+    const user = userEvent.setup();
+    const cau = "Bản ghi cần xác minh phải có ảnh chụp đồng hồ.";
+    post.mockRejectedValue(
+      new ApiError({
+        status: 422,
+        errorCode: "CHISO_CAN_ANH_MINH_CHUNG",
+        message: cau,
+        errors: [{ field: "maTepAnh", message: cau }],
+      }),
+    );
+    hienThi();
+    await nhapChiSo(user, "1234");
+    await user.click(screen.getByRole("button", { name: "Lưu chỉ số" }));
+
+    expect(await screen.findByText(cau)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Chọn ảnh/ })).toHaveAccessibleDescription(new RegExp(cau));
+  });
+
+  const CAU_CAN_ANH_O_FORM = "Cần ảnh chụp đồng hồ cho bản ghi cần xác minh.";
+
+  async function moBaoSuCoDutNiemPhong(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(await screen.findByRole("button", { name: "Báo sự cố" }));
+    expect(screen.getByRole("button", { name: "Chọn ảnh: Ảnh đồng hồ" })).toBeInTheDocument();
+    await user.click(screen.getByRole("combobox", { name: /Loại sự cố/i }));
+    await user.click(await screen.findByRole("option", { name: "Đứt niêm phong" }));
+    await user.type(await screen.findByRole("textbox", { name: /Chỉ số hiện tại/i }), "1210");
+    await user.type(screen.getByRole("textbox", { name: /Mô tả sự cố/i }), "Đứt dây chì");
+  }
+
+  it("số giảm làm ô ảnh thành bắt buộc; gửi thiếu ảnh bị chặn ngay ở form", async () => {
+    const user = userEvent.setup();
+    hienThi();
+    await nhapChiSo(user, "1100");
+
+    const nutAnh = screen.getByRole("button", { name: "Chọn ảnh: Ảnh đồng hồ (bắt buộc)" });
+    await user.click(screen.getByRole("button", { name: "Lưu chỉ số" }));
+
+    expect(await screen.findByText(CAU_CAN_ANH_O_FORM)).toBeInTheDocument();
+    expect(nutAnh).toHaveAccessibleDescription(new RegExp(CAU_CAN_ANH_O_FORM));
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it("báo đứt niêm phong thiếu ảnh bị chặn ngay ở form", async () => {
+    const user = userEvent.setup();
+    hienThi();
+    await moBaoSuCoDutNiemPhong(user);
+
+    const nutAnh = screen.getByRole("button", { name: "Chọn ảnh: Ảnh đồng hồ (bắt buộc)" });
+    await user.click(screen.getByRole("button", { name: "Gửi báo sự cố" }));
+
+    expect(await screen.findByText(CAU_CAN_ANH_O_FORM)).toBeInTheDocument();
+    expect(nutAnh).toHaveAccessibleDescription(new RegExp(CAU_CAN_ANH_O_FORM));
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it("form báo sự cố gặp TEP_KHONG_GAN_DUOC thì xóa ảnh, hiện câu hết hạn và giữ mô tả", async () => {
+    const user = userEvent.setup();
+    post.mockImplementation((path: string) =>
+      path === TAI_ANH ? Promise.resolve({ maTep: "TLT00000001" }) : Promise.reject(loiApi(422, "TEP_KHONG_GAN_DUOC")),
+    );
+    hienThi();
+    await moBaoSuCoDutNiemPhong(user);
+    await dinhAnh(user);
+    await user.click(screen.getByRole("button", { name: "Gửi báo sự cố" }));
+
+    expect(await screen.findByText("Ảnh đã hết hạn hoặc không dùng được, vui lòng tải lại ảnh.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Chọn ảnh/ })).toHaveFocus();
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: /Mô tả sự cố/i })).toHaveValue("Đứt dây chì");
+  });
+
+  it("CHISO_DA_GHI_KY_NAY mà bản ghi đang lưu khác ảnh thì không báo thành công", async () => {
+    const user = userEvent.setup();
+    post.mockImplementation((path: string) =>
+      path === TAI_ANH ? Promise.resolve({ maTep: "TLT00000001" }) : Promise.reject(loiApi(409, "CHISO_DA_GHI_KY_NAY")),
+    );
+    hienThi();
+    await nhapChiSo(user, "1234,5");
+    await dinhAnh(user);
+    get.mockResolvedValue({
+      ...THONG_TIN_CHUA_GHI,
+      banGhiKyHienTai: { ...BAN_GHI_MAU, maTepAnh: "TLT00000002" },
+    });
+    await user.click(screen.getByRole("button", { name: "Lưu chỉ số" }));
+
+    await waitFor(() => expect(notify.info).toHaveBeenCalled());
+    expect(notify.success).not.toHaveBeenCalled();
+  });
+
+  it("bỏ ảnh của bản ghi đã ghi nhận thì PUT không có maTepAnh", async () => {
+    const user = userEvent.setup();
+    const banGhi = { ...BAN_GHI_MAU, maTepAnh: "TLT00000009" };
+    get.mockImplementation((path: string) =>
+      Promise.resolve(
+        path.endsWith("/photo")
+          ? { data: JPEG_DA_THU_NHO, response: { ok: true } }
+          : { ...THONG_TIN_CHUA_GHI, banGhiKyHienTai: banGhi },
+      ),
+    );
+    put.mockResolvedValue({ ...banGhi, maTepAnh: null });
+    hienThi();
+    await user.click(await screen.findByRole("button", { name: /Sửa/i }));
+    await user.type(await screen.findByRole("textbox", { name: /Lý do chỉnh sửa/i }), "Ảnh nhầm");
+    await user.click(screen.getByRole("button", { name: "Bỏ ảnh" }));
+    await user.click(screen.getByRole("button", { name: "Lưu chỉnh sửa" }));
+
+    await waitFor(() => expect(put).toHaveBeenCalled());
+    expect(put.mock.calls[0][1].body).not.toHaveProperty("maTepAnh");
+  });
+
+  // spec 0021, AC-8, AC-14
+  it.each([
+    ["KY_THUAT", true],
+    ["BAN_QUAN_LY", true],
+    ["KE_TOAN", false],
+    ["BAN_QUAN_TRI", false],
+  ])("vai trò %s xem được ảnh của bản ghi: %s", async (vaiTro, xemDuoc) => {
+    get.mockImplementation((path: string) =>
+      Promise.resolve(
+        path.endsWith("/photo")
+          ? { data: JPEG_DA_THU_NHO, response: { ok: true } }
+          : { ...THONG_TIN_CHUA_GHI, banGhiKyHienTai: { ...BAN_GHI_MAU, maTepAnh: "TLT00000001" } },
+      ),
+    );
+    hienThi([vaiTro]);
+    await screen.findByRole("heading", { level: 1 });
+    const goiAnh = () => get.mock.calls.some(([path]) => String(path).endsWith("/photo"));
+
+    if (xemDuoc) {
+      expect(await screen.findByRole("img", { name: "Ảnh đồng hồ DH00000001 kỳ 11/2026" })).toBeInTheDocument();
+      expect(goiAnh()).toBe(true);
+    } else {
+      expect(screen.queryByRole("heading", { name: "Ảnh đồng hồ" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("img")).not.toBeInTheDocument();
+      expect(goiAnh()).toBe(false);
+    }
   });
 });

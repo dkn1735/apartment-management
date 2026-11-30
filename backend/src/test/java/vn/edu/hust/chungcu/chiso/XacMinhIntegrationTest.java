@@ -182,13 +182,15 @@ class XacMinhIntegrationTest {
 		String ma = dongHo(100);
 		Map<String, Object> bao = suCo(ma, "Đứt niêm phong", "Niêm phong bị cắt");
 		bao.put("chiSoHienTai", 130);
+		String anh = new AnhApi(this.mockMvc).maTep(this.kyThuat);
+		bao.put("maTepAnh", anh);
 		String banGhi = ma(baoSuCo(this.kyThuat, bao).andExpect(status().isCreated())
 			.andExpect(jsonPath("$.data.trangThaiGhi").value(CHO))
 			.andExpect(jsonPath("$.data.chiSoHienTai").value(130.0)));
 		sua(this.kyThuat, banGhi, thanSua(131, "x", null)).andExpect(status().isUnprocessableContent())
 			.andExpect(jsonPath("$.errorCode").value("CHISO_CAN_GHI_CHU"))
 			.andExpect(jsonPath("$.errors[0].field").value("ghiChu"));
-		sua(this.kyThuat, banGhi, thanSua(131, "x", "Đọc lại")).andExpect(status().isOk())
+		sua(this.kyThuat, banGhi, coAnh(thanSua(131, "x", "Đọc lại"), anh)).andExpect(status().isOk())
 			.andExpect(jsonPath("$.data.trangThaiGhi").value(CHO))
 			.andExpect(jsonPath("$.data.loaiSuCo").value("Đứt niêm phong"));
 
@@ -202,7 +204,7 @@ class XacMinhIntegrationTest {
 		xacMinh(this.bql, banGhi, tuChoi("Lần hai")).andExpect(status().isConflict())
 			.andExpect(jsonPath("$.errorCode").value("CHISO_KHONG_CHO_XAC_MINH"));
 		// Ghi lại: luôn tính là có đổi dù số và ghi chú giữ nguyên, vẫn phải qua BQL
-		sua(this.kyThuat, banGhi, thanSua(131, "Gửi lại", "Đọc lại")).andExpect(status().isOk())
+		sua(this.kyThuat, banGhi, coAnh(thanSua(131, "Gửi lại", "Đọc lại"), anh)).andExpect(status().isOk())
 			.andExpect(jsonPath("$.data.trangThaiGhi").value(CHO))
 			.andExpect(jsonPath("$.data.loaiSuCo").value("Đứt niêm phong"))
 			.andExpect(jsonPath("$.data.ketQuaXacMinh").value(nullValue()))
@@ -495,6 +497,11 @@ class XacMinhIntegrationTest {
 		body.put("kyGhiChiSo", "2026-11");
 		body.put("loaiSuCo", loai);
 		body.put("ghiChu", ghiChu);
+		return body;
+	}
+
+	private static Map<String, Object> coAnh(Map<String, Object> body, String maTep) {
+		body.put("maTepAnh", maTep);
 		return body;
 	}
 

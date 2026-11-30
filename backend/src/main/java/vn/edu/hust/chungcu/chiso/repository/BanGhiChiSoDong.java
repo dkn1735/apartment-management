@@ -11,8 +11,8 @@ public record BanGhiChiSoDong(String maBanGhi, String maDongHo, String maNvKyThu
 		BigDecimal chiSoKyTruoc, BigDecimal chiSoHienTai, BigDecimal luongTieuThu, String trangThaiGhi,
 		boolean tangBatThuong, String ghiChu, String lyDoChinhSua, Instant thoiGianGhi, String maNguoiSua,
 		Instant suaLuc, String loaiSuCo, String ketQuaXacMinh, String loaiNgoaiLe, BigDecimal giaTriQuayVong,
-		BigDecimal chiSoCuoiCu, BigDecimal chiSoDauMoi, String ghiChuXacMinh, String maNvbqlXacMinh,
-		Instant xacMinhLuc) {
+		BigDecimal chiSoCuoiCu, BigDecimal chiSoDauMoi, String ghiChuXacMinh, String maNvbqlXacMinh, Instant xacMinhLuc,
+		String maTepAnh) {
 
 	static BanGhiChiSoDong doc(ResultSet rs, int rowNum) throws SQLException {
 		return new BanGhiChiSoDong(rs.getString("ma_ban_ghi"), rs.getString("ma_dong_ho"),
@@ -23,7 +23,8 @@ public record BanGhiChiSoDong(String maBanGhi, String maDongHo, String maNvKyThu
 				luc(rs, "sua_luc"), rs.getString("loai_su_co"), rs.getString("ket_qua_xac_minh"),
 				rs.getString("loai_ngoai_le"), rs.getBigDecimal("gia_tri_quay_vong"),
 				rs.getBigDecimal("chi_so_cuoi_cu"), rs.getBigDecimal("chi_so_dau_moi"),
-				rs.getString("ghi_chu_xac_minh"), rs.getString("ma_nvbql_xac_minh"), luc(rs, "xac_minh_luc"));
+				rs.getString("ghi_chu_xac_minh"), rs.getString("ma_nvbql_xac_minh"), luc(rs, "xac_minh_luc"),
+				rs.getString("anh_minh_chung"));
 	}
 
 	private static Instant luc(ResultSet rs, String cot) throws SQLException {

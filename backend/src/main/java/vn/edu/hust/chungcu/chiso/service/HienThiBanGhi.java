@@ -37,7 +37,8 @@ class HienThiBanGhi {
 					d.chiSoHienTai(), d.luongTieuThu(), d.trangThaiGhi(), d.tangBatThuong(), d.ghiChu(),
 					d.lyDoChinhSua(), nguoiGhi.get(d.maNvKyThuat()), d.thoiGianGhi(), ten(nguoiSua, d.maNguoiSua()),
 					d.suaLuc(), d.loaiSuCo(), d.ketQuaXacMinh(), d.loaiNgoaiLe(), d.giaTriQuayVong(), d.chiSoCuoiCu(),
-					d.chiSoDauMoi(), d.ghiChuXacMinh(), ten(nguoiXacMinh, d.maNvbqlXacMinh()), d.xacMinhLuc()))
+					d.chiSoDauMoi(), d.ghiChuXacMinh(), ten(nguoiXacMinh, d.maNvbqlXacMinh()), d.xacMinhLuc(),
+					d.maTepAnh()))
 			.toList();
 	}
 

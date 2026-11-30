@@ -1643,6 +1643,62 @@
         }
       }
     },
+    "/api/v1/meter-readings/photos" : {
+      "post" : {
+        "tags" : [ "Chỉ số điện nước" ],
+        "summary" : "Tải ảnh đồng hồ lên",
+        "description" : "JPEG, PNG hoặc WebP tới 10MB. Trả maTep để gửi trong maTepAnh; tệp không gắn vào bản ghi nào bị xóa sau 24 giờ.\n\nVai trò được phép: BAN_QUAN_LY, KY_THUAT",
+        "operationId" : "taiLen",
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "type" : "object",
+                "properties" : {
+                  "tep" : {
+                    "type" : "string",
+                    "format" : "binary"
+                  }
+                },
+                "required" : [ "tep" ]
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseTepDaTaiLen"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Không đủ quyền (FORBIDDEN)",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default" : {
+            "description" : "Lỗi theo vỏ bọc chung",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/meter-readings/exception-report" : {
       "post" : {
         "tags" : [ "Chỉ số điện nước" ],
@@ -2882,6 +2938,67 @@
         }
       }
     },
+    "/api/v1/meter-readings/{readingId}/photo" : {
+      "get" : {
+        "tags" : [ "Chỉ số điện nước" ],
+        "summary" : "Xem ảnh đồng hồ của bản ghi",
+        "description" : "Chỉ ảnh đang gắn, chỉ tòa trong phạm vi. Không bọc ApiResponse.\n\nVai trò được phép: BAN_QUAN_LY, KY_THUAT",
+        "operationId" : "xem",
+        "parameters" : [ {
+          "name" : "readingId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "image/jpeg" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "binary"
+                }
+              },
+              "image/png" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "binary"
+                }
+              },
+              "image/webp" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "binary"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Không đủ quyền (FORBIDDEN)",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default" : {
+            "description" : "Lỗi theo vỏ bọc chung",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/meter-readings/batch" : {
       "get" : {
         "tags" : [ "Chỉ số điện nước" ],
@@ -3215,7 +3332,7 @@
         "tags" : [ "Phương tiện" ],
         "summary" : "Danh sách phương tiện của căn hộ (API-UC02-05)",
         "description" : "BQL, BQT và kế toán của tòa thấy đủ. Cư dân đang ở căn thấy mọi xe đang gửi nhưng đơn và lịch sử chỉ của xe liên quan tới mình, không kèm người cập nhật. Ngoài phạm vi trả 404.\n\nVai trò được phép: BAN_QUAN_LY, BAN_QUAN_TRI, KE_TOAN, CU_DAN",
-        "operationId" : "xem",
+        "operationId" : "xem_1",
         "parameters" : [ {
           "name" : "apartmentId",
           "in" : "path",
@@ -3263,7 +3380,7 @@
         "tags" : [ "Cư trú" ],
         "summary" : "Tra cứu hồ sơ cư trú của căn hộ (API-UC02-01)",
         "description" : "BQL của tòa thấy đủ. Cư dân đang ở căn thấy người đang cư trú, hồ sơ sắp bắt đầu và lịch sử của riêng mình, không kèm số CCCD, điện thoại, email hay người xác minh. Ngoài phạm vi trả 404.\n\nVai trò được phép: BAN_QUAN_LY, CU_DAN",
-        "operationId" : "xem_1",
+        "operationId" : "xem_2",
         "parameters" : [ {
           "name" : "apartmentId",
           "in" : "path",
@@ -3311,7 +3428,7 @@
         "tags" : [ "Đồng hồ điện nước" ],
         "summary" : "Đồng hồ điện nước của căn hộ",
         "description" : "BQL, BQT và kế toán của tòa thấy đủ trường và đồng hồ đã ngừng. Cư dân đang ở căn chỉ thấy đồng hồ đang dùng với thông tin rút gọn. Ngoài phạm vi trả 404.\n\nVai trò được phép: BAN_QUAN_LY, BAN_QUAN_TRI, KE_TOAN, CU_DAN",
-        "operationId" : "xem_2",
+        "operationId" : "xem_3",
         "parameters" : [ {
           "name" : "apartmentId",
           "in" : "path",
@@ -3794,6 +3911,11 @@
           },
           "xacNhanBatThuong" : {
             "type" : "string"
+          },
+          "maTepAnh" : {
+            "type" : [ "string", "null" ],
+            "description" : "Vắng là bỏ ảnh; bắt buộc khi bản ghi chờ xác minh",
+            "example" : "TLT00000001"
           }
         },
         "required" : [ "chiSoHienTai", "lyDo" ]
@@ -3901,9 +4023,13 @@
           "xacMinhLuc" : {
             "type" : [ "string", "null" ],
             "format" : "date-time"
+          },
+          "maTepAnh" : {
+            "type" : [ "string", "null" ],
+            "example" : "TLT00000001"
           }
         },
-        "required" : [ "chiSoCuoiCu", "chiSoDauMoi", "chiSoHienTai", "chiSoKyTruoc", "ghiChu", "ghiChuXacMinh", "giaTriQuayVong", "hoTenNguoiGhi", "hoTenNguoiSua", "hoTenNguoiXacMinh", "ketQuaXacMinh", "kyGhiChiSo", "loaiNgoaiLe", "loaiSuCo", "luongTieuThu", "lyDoChinhSua", "maBanGhi", "maDongHo", "suaLuc", "tangBatThuong", "thoiGianGhi", "trangThaiGhi", "xacMinhLuc" ]
+        "required" : [ "chiSoCuoiCu", "chiSoDauMoi", "chiSoHienTai", "chiSoKyTruoc", "ghiChu", "ghiChuXacMinh", "giaTriQuayVong", "hoTenNguoiGhi", "hoTenNguoiSua", "hoTenNguoiXacMinh", "ketQuaXacMinh", "kyGhiChiSo", "loaiNgoaiLe", "loaiSuCo", "luongTieuThu", "lyDoChinhSua", "maBanGhi", "maDongHo", "maTepAnh", "suaLuc", "tangBatThuong", "thoiGianGhi", "trangThaiGhi", "xacMinhLuc" ]
       },
       "XacMinhNgoaiLeRequest" : {
         "type" : "object",
@@ -4528,9 +4654,58 @@
           },
           "xacNhanBatThuong" : {
             "type" : "string"
+          },
+          "maTepAnh" : {
+            "type" : [ "string", "null" ],
+            "description" : "Mã ảnh đã tải lên; bắt buộc khi bản ghi chờ xác minh",
+            "example" : "TLT00000001"
           }
         },
         "required" : [ "chiSoHienTai", "kyGhiChiSo", "maDongHo" ]
+      },
+      "ApiResponseTepDaTaiLen" : {
+        "type" : "object",
+        "properties" : {
+          "success" : {
+            "type" : "boolean"
+          },
+          "code" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/TepDaTaiLen"
+          },
+          "timestamp" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "TepDaTaiLen" : {
+        "type" : "object",
+        "properties" : {
+          "maTep" : {
+            "type" : "string",
+            "example" : "TLT00000001"
+          },
+          "loaiNoiDung" : {
+            "type" : "string",
+            "enum" : [ "image/jpeg", "image/png", "image/webp" ]
+          },
+          "dungLuongByte" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "taiLuc" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "dungLuongByte", "loaiNoiDung", "maTep", "taiLuc" ]
       },
       "BaoSuCoRequest" : {
         "type" : "object",
@@ -4553,6 +4728,11 @@
           "chiSoHienTai" : {
             "type" : [ "string", "null" ],
             "description" : "Bắt buộc khi đứt niêm phong, cấm gửi với loại khác"
+          },
+          "maTepAnh" : {
+            "type" : [ "string", "null" ],
+            "description" : "Mã ảnh đã tải lên; bắt buộc khi đứt niêm phong",
+            "example" : "TLT00000001"
           }
         },
         "required" : [ "ghiChu", "kyGhiChiSo", "loaiSuCo", "maDongHo" ]

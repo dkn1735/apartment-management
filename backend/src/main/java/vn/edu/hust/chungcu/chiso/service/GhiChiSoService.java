@@ -11,6 +11,8 @@ import vn.edu.hust.chungcu.chiso.dto.GhiChiSoRequest;
 import vn.edu.hust.chungcu.chiso.repository.BanGhiChiSoGhi;
 import vn.edu.hust.chungcu.chiso.repository.BanGhiChiSoQuery;
 import vn.edu.hust.chungcu.chiso.repository.DongHoDong;
+import vn.edu.hust.chungcu.common.tep.MucDichTep;
+import vn.edu.hust.chungcu.common.tep.TepService;
 import vn.edu.hust.chungcu.nhatky.dto.DoiTuongTacDong;
 import vn.edu.hust.chungcu.nhatky.dto.LoaiThaoTac;
 import vn.edu.hust.chungcu.nhatky.dto.SuKienNhatKy;
@@ -32,16 +34,20 @@ public class GhiChiSoService {
 
 	private final NhatKyService nhatKy;
 
+	private final TepService tep;
+
 	private final TransactionTemplate giaoDich;
 
 	GhiChiSoService(NguoiGhiChiSo nguoiGhi, KhoaDongHo khoaDongHo, BanGhiChiSoQuery query, BanGhiChiSoGhi ghi,
-			HienThiBanGhi hienThi, NhatKyService nhatKy, PlatformTransactionManager transactionManager) {
+			HienThiBanGhi hienThi, NhatKyService nhatKy, TepService tep,
+			PlatformTransactionManager transactionManager) {
 		this.nguoiGhi = nguoiGhi;
 		this.khoaDongHo = khoaDongHo;
 		this.query = query;
 		this.ghi = ghi;
 		this.hienThi = hienThi;
 		this.nhatKy = nhatKy;
+		this.tep = tep;
 		this.giaoDich = new TransactionTemplate(transactionManager);
 	}
 
@@ -74,13 +80,19 @@ public class GhiChiSoService {
 		BigDecimal mucSoSanh = this.query.mucSoSanh(ma, phien.ky()).orElse(null);
 		PhanLoaiChiSo.KetQua ketQua = PhanLoaiChiSo.cua(moi.chiSoHienTai(), kyTruoc, mucSoSanh);
 		BanGhiLoi.yeuCauXacNhan(ketQua, moi.xacNhanBatThuong(), kyTruoc, mucSoSanh);
-		String maBanGhi = this.ghi.them(
-				ma, phien.ky(), phien.maNvKyThuat(), kyTruoc, new BanGhiChiSoGhi.GiaTri(moi.chiSoHienTai(),
-						ketQua.luongTieuThu(), ketQua.trangThaiGhi(), ketQua.tangBatThuong(), moi.ghiChu()),
+		BanGhiLoi.yeuCauAnh(ketQua.trangThaiGhi(), moi.maTepAnh());
+		// Gắn trước câu INSERT để dòng tệp bị khóa trước khi khóa ngoại được kiểm
+		if (moi.maTepAnh() != null) {
+			this.tep.gan(moi.maTepAnh(), MucDichTep.ANH_CHI_SO, phien.maNguoiDung());
+		}
+		String maBanGhi = this.ghi.them(ma, phien.ky(), phien.maNvKyThuat(), kyTruoc,
+				new BanGhiChiSoGhi.GiaTri(moi.chiSoHienTai(), ketQua.luongTieuThu(), ketQua.trangThaiGhi(),
+						ketQua.tangBatThuong(), moi.ghiChu(), moi.maTepAnh()),
 				phien.bayGio());
 		this.nhatKy.ghi(new SuKienNhatKy(LoaiThaoTac.CHISO_GHI_CHI_SO, phien.maNguoiDung(),
-				DoiTuongTacDong.banGhiChiSo(maBanGhi), new ChiTietGhiChiSo(ma, phien.ky(), kyTruoc, moi.chiSoHienTai(),
-						ketQua.luongTieuThu(), ketQua.trangThaiGhi(), ketQua.tangBatThuong(), moi.ghiChu())));
+				DoiTuongTacDong.banGhiChiSo(maBanGhi),
+				new ChiTietGhiChiSo(ma, phien.ky(), kyTruoc, moi.chiSoHienTai(), ketQua.luongTieuThu(),
+						ketQua.trangThaiGhi(), ketQua.tangBatThuong(), moi.ghiChu(), moi.maTepAnh())));
 		return this.hienThi.dung(this.query.theoMa(maBanGhi).orElseThrow());
 	}
 

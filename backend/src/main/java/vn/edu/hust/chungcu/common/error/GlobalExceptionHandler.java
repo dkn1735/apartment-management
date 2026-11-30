@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 /**
@@ -93,6 +94,12 @@ public class GlobalExceptionHandler {
 				List.of(new ErrorResponse.FieldError(ex.getParameterName(), "Thiếu tham số bắt buộc")));
 	}
 
+	@ExceptionHandler(MissingServletRequestPartException.class)
+	ResponseEntity<ErrorResponse> handleMissingPart(MissingServletRequestPartException ex, HttpServletRequest request) {
+		return validationFailed(request,
+				List.of(new ErrorResponse.FieldError(ex.getRequestPartName(), "Thiếu tệp tải lên")));
+	}
+
 	@ExceptionHandler({ HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class })
 	ResponseEntity<ErrorResponse> handleMalformed(Exception ex, HttpServletRequest request) {
 		return errors.entity(request, HttpStatus.BAD_REQUEST, ErrorCodes.MALFORMED_REQUEST,
@@ -146,7 +153,7 @@ public class GlobalExceptionHandler {
 	@ExceptionHandler(MaxUploadSizeExceededException.class)
 	ResponseEntity<ErrorResponse> handleUploadSize(MaxUploadSizeExceededException ex, HttpServletRequest request) {
 		return errors.entity(request, HttpStatus.CONTENT_TOO_LARGE, ErrorCodes.PAYLOAD_TOO_LARGE,
-				"Tệp vượt quá dung lượng cho phép", List.of());
+				"Tệp quá lớn so với giới hạn cho phép.", List.of());
 	}
 
 	@ExceptionHandler(Exception.class)

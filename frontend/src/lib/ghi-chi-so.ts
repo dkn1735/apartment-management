@@ -139,6 +139,7 @@ export function guiGhiChiSo(body: {
   chiSoHienTai: number;
   ghiChu?: string | null;
   xacNhanBatThuong?: boolean;
+  maTepAnh?: string;
 }): Promise<BanGhiChiSo> {
   return api<BanGhiChiSo>(
     client.POST("/api/v1/meter-readings", {
@@ -154,6 +155,8 @@ export function guiSuaChiSo(
     ghiChu?: string | null;
     lyDo: string;
     xacNhanBatThuong?: boolean;
+    /** `PUT` thay toàn bộ: vắng là bỏ ảnh (spec 0021, AC-6). */
+    maTepAnh?: string;
   },
 ): Promise<BanGhiChiSo> {
   return api<BanGhiChiSo>(
@@ -162,4 +165,24 @@ export function guiSuaChiSo(
       body: body as unknown as components["schemas"]["SuaChiSoRequest"],
     }),
   );
+}
+
+type NoiDungVuaGui = Pick<BanGhiChiSo, "chiSoHienTai" | "ghiChu" | "maTepAnh" | "loaiSuCo">;
+
+/**
+ * Sau `CHISO_DA_GHI_KY_NAY`: nếu bản ghi đang lưu trùng đúng nội dung vừa gửi thì lần gửi trước đã
+ * thành công mà mất response (spec 0021, AC-13). Không tải được hoặc khác nội dung thì `null`.
+ */
+export async function timBanGhiVuaGui(maDongHo: string, gui: NoiDungVuaGui): Promise<BanGhiChiSo | null> {
+  const banGhi = await layThongTinGhiChiSo(maDongHo).then(
+    (thongTin) => thongTin?.banGhiKyHienTai ?? null,
+    () => null,
+  );
+  const trung =
+    banGhi !== null &&
+    banGhi.chiSoHienTai === gui.chiSoHienTai &&
+    banGhi.ghiChu === gui.ghiChu &&
+    banGhi.maTepAnh === gui.maTepAnh &&
+    banGhi.loaiSuCo === gui.loaiSuCo;
+  return trung ? banGhi : null;
 }
