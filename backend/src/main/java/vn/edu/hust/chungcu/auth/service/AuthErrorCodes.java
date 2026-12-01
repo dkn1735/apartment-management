@@ -58,6 +58,9 @@ public final class AuthErrorCodes {
 
 	public static final String AUTH_RESET_TOKEN_INVALID_MESSAGE = "Link đặt lại mật khẩu không hợp lệ hoặc đã hết hạn. Vui lòng yêu cầu link mới.";
 
+	/** Gán tòa cho tài khoản không có vai trò theo tòa (spec 0022, AC-7). */
+	public static final String AUTH_ROLE_NOT_BUILDING_SCOPED = "AUTH_ROLE_NOT_BUILDING_SCOPED";
+
 	private AuthErrorCodes() {
 	}
 

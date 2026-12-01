@@ -33,7 +33,7 @@ Chạy với `docker compose up -d`, backend profile `dev,seed`, `pnpm dev`. Tà
 - [x] `tien_ich_ly_do` là lý do đã NFC và cắt hai đầu (gửi dạng NFD "Nợ" → lưu NFC) → AC-2
 - [x] `tien_ich_doi_luc` lấy từ bean `Clock`, cắt micro giây; giờ hiện trên UI là giờ Việt Nam (+7) → AC-2, AC-14
 - [x] `tien_ich_doi_boi` và người thực hiện nhật ký là mã của người gọi, không phải từ body → AC-2, AC-7
-- [ ] Phạm vi tòa: nhân viên ngoài tòa gọi PATCH → 404 → AC-4
+- [x] Phạm vi tòa: nhân viên ngoài tòa gọi PATCH → 404 → AC-4 (seed spec 0022: BQL tòa A gọi `B-0101`, BQL tòa B gọi `A-0101` → 404, không ghi nhật ký; body sai ngoài tòa → 400 trước 404)
 - [x] Message 200 theo chiều yêu cầu; 409 theo cờ hiện tại → AC-1, AC-5
 - [x] Loại nhật ký: true → `CANHO_TAM_DUNG_TIEN_ICH`, false → `CANHO_MO_KHOA_TIEN_ICH` → AC-7
 - [x] `hoTenNguoiDoi` là họ tên hiện tại: đổi họ tên người đã đổi cờ ở màn tài khoản → trang căn hiện họ tên mới → AC-8

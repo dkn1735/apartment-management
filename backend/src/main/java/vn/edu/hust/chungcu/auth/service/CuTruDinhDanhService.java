@@ -39,6 +39,15 @@ public class CuTruDinhDanhService {
 		return this.query.maNvbqlCua(maNguoiDung);
 	}
 
+	/**
+	 * Mã {@code KT...} của người dùng; rỗng khi không còn dòng
+	 * {@code nhan_vien_ky_thuat}.
+	 */
+	@Transactional(readOnly = true)
+	public Optional<String> maNvKyThuatCua(String maNguoiDung) {
+		return this.query.maNvKyThuatCua(maNguoiDung);
+	}
+
 	/** Mã {@code CD...} của người dùng; rỗng khi không còn dòng {@code cu_dan}. */
 	@Transactional(readOnly = true)
 	public Optional<String> maCuDanCua(String maNguoiDung) {
@@ -93,6 +102,12 @@ public class CuTruDinhDanhService {
 	@Transactional(readOnly = true)
 	public Map<String, String> hoTenNvbqlTheoMa(Collection<String> maNvbql) {
 		return maNvbql.isEmpty() ? Map.of() : this.query.hoTenNvbql(maNvbql);
+	}
+
+	/** Họ tên hiện tại theo mã nhân viên kỹ thuật; tập rỗng thì không truy vấn. */
+	@Transactional(readOnly = true)
+	public Map<String, String> hoTenNvKyThuatTheoMa(Collection<String> maNvKyThuat) {
+		return maNvKyThuat.isEmpty() ? Map.of() : this.query.hoTenNvKyThuat(maNvKyThuat);
 	}
 
 	/**

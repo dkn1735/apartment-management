@@ -29,6 +29,7 @@ import { api, client } from "@/lib/api/api";
 import {
   CAU_LECH_PHIEN_BAN,
   khoaChiTiet,
+  khoaToaPhuTrach,
   laLechPhienBan,
   loiTruong,
   TRUONG_CUA_VAI_TRO,
@@ -112,6 +113,7 @@ export function VaiTroDialog({ taiKhoan, trigger, dangSua, coTheThem = [] }: Vai
     try {
       const data = await mutation.mutateAsync(values);
       queryClient.setQueryData(khoaChiTiet(taiKhoan.maNguoiDung), data);
+      void queryClient.invalidateQueries({ queryKey: khoaToaPhuTrach(taiKhoan.maNguoiDung) });
       void queryClient.invalidateQueries({ queryKey: ["tai-khoan", "danh-sach"] });
       notifySuccess(dangSua ? "Đã lưu vai trò" : `Đã thêm vai trò ${NHAN_VAI_TRO[values.vaiTro as VaiTro]}`);
       setOpen(false);

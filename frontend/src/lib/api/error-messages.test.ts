@@ -91,3 +91,19 @@ describe("mã lỗi phương tiện", () => {
     expect(messageFor(error(status, ma))).not.toBe(messageFor(error(status, "XYZ")));
   });
 });
+
+// spec 0019, AC-17
+describe("mã lỗi đồng hồ lỗi và xác minh ngoại lệ", () => {
+  it.each([
+    [409, "CHISO_DA_XAC_MINH"],
+    [422, "CHISO_CAN_GHI_CHU"],
+    [409, "CHISO_KHONG_CHO_XAC_MINH"],
+    [422, "CHISO_CON_BAN_GHI_CU_HON"],
+    [422, "CHISO_THIEU_CHI_SO"],
+    [422, "CHISO_DAU_VAO_XAC_MINH"],
+    [422, "CHISO_VUOT_CHI_SO_CUOI"],
+    [422, "CHISO_TINH_LAI_AM"],
+  ])("%s %s có câu riêng, không rơi về câu chung", (status, ma) => {
+    expect(messageFor(error(status, ma))).not.toBe(messageFor(error(status, "XYZ")));
+  });
+});

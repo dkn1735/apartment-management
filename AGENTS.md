@@ -73,5 +73,6 @@ Declined: `claude-dev-suite@spring-mail`, `testland/qa@mailpit-testing` · MCP s
 ## Context files
 
 - [frontend/AGENTS.md](frontend/AGENTS.md) (do `next dev` tự ghi: đọc tài liệu Next.js 16 trong `node_modules/next/dist/docs/` trước khi viết code)
+- [backend/src/main/java/vn/edu/hust/chungcu/chiso/AGENTS.md](backend/src/main/java/vn/edu/hust/chungcu/chiso/AGENTS.md): phân hệ chỉ số (thứ tự khóa, công thức lượng ba bản, mốc kỳ trước, tổng hợp dùng chung cho UC04)
 
 _Drafted by /audit from the repo, worth a quick human pass. Edit freely: once a line stops matching this draft, later runs treat it as curated and will flag rather than overwrite it._

@@ -56,7 +56,7 @@ public class PhamViTruyCapService {
 			ChiTietVaiTro.VaiTroCuDan cuDan = this.vaiTroQuery.cua(maNguoiDung).chiTiet().cuDan();
 			maCuDan = (cuDan != null) ? cuDan.maCuDan() : null;
 		}
-		PhamVi phamVi = this.tinhToan.tinh(vaiTro, maCuDan);
+		PhamVi phamVi = this.tinhToan.tinh(maNguoiDung, vaiTro, maCuDan);
 		return new PhamViTruyCap(maNguoiDung, vaiTro, phamVi.maToaNha(), phamVi.maCanHo());
 	}
 

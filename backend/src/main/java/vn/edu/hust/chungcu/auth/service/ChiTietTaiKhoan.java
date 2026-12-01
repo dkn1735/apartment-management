@@ -42,4 +42,11 @@ final class ChiTietTaiKhoan {
 	record DatLai(int soPhienThuHoi) implements ChiTietNhatKy {
 	}
 
+	/**
+	 * {@code AUTH_PHAN_CONG_TOA_NHA}; {@code nguon} là {@code CAP_NHAT},
+	 * {@code TAO_TOA_NHA} hay {@code GO_VAI_TRO} (spec 0022, AC-8).
+	 */
+	record PhanCongToaNha(List<String> them, List<String> go, String nguon) implements ChiTietNhatKy {
+	}
+
 }

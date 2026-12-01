@@ -98,7 +98,7 @@ class HoSoIntegrationTest {
 		MvcResult result = this.mockMvc.perform(this.auth.profile(this.auth.accessToken("0900000006")))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.data.vaiTro").value(contains("BAN_QUAN_TRI", "CU_DAN")))
-			.andExpect(jsonPath("$.data.phamVi.maToaNha").value(contains("A")))
+			.andExpect(jsonPath("$.data.phamVi.maToaNha").value(contains("A", "B")))
 			.andExpect(jsonPath("$.data.phamVi.maCanHo").value(contains("A-0101")))
 			.andExpect(jsonPath("$.data.chiTietVaiTro.banQuanTri.nhiemKy").value("2026-2028"))
 			.andExpect(jsonPath("$.data.chiTietVaiTro.banQuanTri.vaiTro").value("Trưởng ban"))
@@ -129,18 +129,24 @@ class HoSoIntegrationTest {
 			.andExpect(jsonPath("$.data.phamVi.maCanHo").value(contains("A-0301")));
 	}
 
-	// AC-8: nhân viên thấy mọi tòa trong bảng toa_nha, cư dân thuần không thấy tòa nào.
-	// Tự rollback để tòa B không lọt sang test khác.
+	// AC-8, spec 0022 AC-1: vai trò toàn khu thấy mọi tòa trong bảng toa_nha, nhân viên
+	// theo tòa
+	// chỉ thấy tòa được gán, cư dân thuần không thấy tòa nào. Tự rollback để tòa C không
+	// lọt sang
+	// test khác.
 	@Test
 	@Transactional
 	void nhanVienThayMoiToaMoiThemCuDanThuanVanKhongCoToa() throws Exception {
 		this.jdbc.update("""
 				INSERT INTO toa_nha (ma_toa_nha, ten_toa_nha, so_tang, dia_chi_khu_vuc)
-				VALUES ('B', 'Tòa B thử', 2, 'Khu thử')""");
+				VALUES ('C', 'Tòa C thử', 2, 'Khu thử')""");
 
+		this.mockMvc.perform(this.auth.profile(this.auth.accessToken("0900000004")))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.phamVi.maToaNha").value(contains("A", "B", "C")));
 		this.mockMvc.perform(this.auth.profile(this.auth.accessToken("0900000002")))
 			.andExpect(status().isOk())
-			.andExpect(jsonPath("$.data.phamVi.maToaNha").value(contains("A", "B")));
+			.andExpect(jsonPath("$.data.phamVi.maToaNha").value(contains("A")));
 		this.mockMvc.perform(this.auth.profile(this.auth.accessToken("0900000007")))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.data.phamVi.maToaNha").isEmpty());

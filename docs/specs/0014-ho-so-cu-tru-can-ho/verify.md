@@ -22,7 +22,7 @@ Chạy với `docker compose up -d` và `cd backend && mvnw.cmd spring-boot:run`
 
 ## Value sourcing
 
-- [ ] `homNay` theo giờ Việt Nam: lúc 00:30 giờ Việt Nam (17:30 UTC hôm trước), hồ sơ có `ngayKetThuc` là ngày hôm trước phải nằm ở `lichSuCuTru`, không ở `dangCuTru`; hồ sơ bắt đầu hôm nay (giờ Việt Nam) phải ở `dangCuTru` → Value sourcing `homNay`
+- [x] `homNay` theo giờ Việt Nam: lúc 00:30 giờ Việt Nam (17:30 UTC hôm trước), hồ sơ có `ngayKetThuc` là ngày hôm trước phải nằm ở `lichSuCuTru`, không ở `dangCuTru`; hồ sơ bắt đầu hôm nay (giờ Việt Nam) phải ở `dangCuTru` → Value sourcing `homNay`
 - [x] `maHoSo` khớp `^HS[0-9]{8}$` và tăng dần theo sequence → Value sourcing `ma_ho_so`
 - [x] `maNvbqlXacMinh` của hồ sơ là mã `BQL...` của BQL vừa thêm hoặc sửa gần nhất; job hết hạn giữ nguyên giá trị này → Value sourcing `ma_nvbql_xac_minh`
 - [x] `taoLuc` và `capNhatLuc` có tối đa 6 chữ số thập phân giây; `PUT` không đổi gì thì `capNhatLuc` giữ nguyên → Value sourcing `tao_luc`, `cap_nhat_luc`

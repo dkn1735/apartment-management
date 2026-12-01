@@ -89,15 +89,34 @@ export async function api<T>(request: Promise<FetchResult<Envelope<T>>>): Promis
     throw backendUnavailable(0);
   }
 
-  const { response } = result;
-  if (response.ok) {
+  if (result.response.ok) {
     // 204 không có body
     return result.data?.data as T;
   }
+  throw loiTuResponse(result);
+}
 
+/**
+ * Như {@link api} cho endpoint trả nội dung tệp: gọi `client.GET(..., { parseAs: "blob" })`, thành công
+ * thì `data` chính là `Blob`, không có vỏ bọc (spec 0021, AC-14). Lỗi ném {@link ApiError} như `api`.
+ */
+export async function apiTep(request: Promise<FetchResult<Blob>>): Promise<Blob> {
+  let result: FetchResult<Blob>;
+  try {
+    result = await request;
+  } catch {
+    throw backendUnavailable(0);
+  }
+  if (result.response.ok && result.data) return result.data;
+  throw loiTuResponse(result);
+}
+
+/** Nhánh lỗi dùng chung: vỏ bọc lỗi thành {@link ApiError}, còn lại là `BACKEND_UNAVAILABLE`. */
+function loiTuResponse(result: FetchResult<unknown>): ApiError {
+  const { response } = result;
   if (isErrorEnvelope(result.error)) {
     const body = result.error;
-    throw new ApiError({
+    return new ApiError({
       status: response.status,
       errorCode: body.errorCode ?? "INTERNAL_ERROR",
       message: body.message ?? "Hệ thống gặp lỗi, vui lòng thử lại sau",
@@ -106,7 +125,7 @@ export async function api<T>(request: Promise<FetchResult<Envelope<T>>>): Promis
       retryAfter: docRetryAfter(response.headers.get("Retry-After")),
     });
   }
-  throw backendUnavailable(response.status, response.headers.get("X-Request-Id") ?? undefined);
+  return backendUnavailable(response.status, response.headers.get("X-Request-Id") ?? undefined);
 }
 
 function backendUnavailable(status: number, requestId?: string): ApiError {

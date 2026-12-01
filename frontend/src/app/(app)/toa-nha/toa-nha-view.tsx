@@ -12,7 +12,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { api, client, type ApiError } from "@/lib/api/api";
 import type { PageResponse } from "@/lib/api/page";
 import { useHoSo } from "@/lib/auth/use-ho-so";
-import { duocThemToaNha, duocXemTang, TOA_NHA_QUERY_KEY, type ToaNha } from "@/lib/toa-nha";
+import { duocMoChiTietToaNha, duocThemToaNha, TOA_NHA_QUERY_KEY, type ToaNha } from "@/lib/toa-nha";
 import { ThemToaNhaDialog } from "./them-toa-nha-dialog";
 
 export type { ToaNha } from "@/lib/toa-nha";
@@ -77,7 +77,7 @@ export function ToaNhaView() {
       <DataTable
         caption="Danh sách tòa nhà"
         hideCaption
-        columns={duocXemTang(vaiTro) ? COT_CO_LINK : COT_KHONG_LINK}
+        columns={duocMoChiTietToaNha(vaiTro) ? COT_CO_LINK : COT_KHONG_LINK}
         query={query}
         page={page}
         size={size}

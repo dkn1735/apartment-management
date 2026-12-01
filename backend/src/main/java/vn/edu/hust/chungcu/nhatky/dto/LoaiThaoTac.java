@@ -22,7 +22,7 @@ public enum LoaiThaoTac {
 	AUTH_KHOA_TAM_DANG_NHAP("Tạm khóa đăng nhập do nhập sai nhiều lần"),
 	AUTH_MO_KHOA_TAM_DANG_NHAP("Mở khóa đăng nhập"),
 	AUTH_YEU_CAU_DAT_LAI_MAT_KHAU("Yêu cầu đặt lại mật khẩu qua email"),
-	AUTH_DAT_LAI_MAT_KHAU_QUA_EMAIL("Đặt lại mật khẩu qua email"),
+	AUTH_DAT_LAI_MAT_KHAU_QUA_EMAIL("Đặt lại mật khẩu qua email"), AUTH_PHAN_CONG_TOA_NHA("Cập nhật tòa phụ trách"),
 
 	CANHO_THEM_TOA_NHA("Thêm tòa nhà"), CANHO_THEM_TANG("Thêm tầng"), CANHO_THEM_CAN_HO("Thêm căn hộ"),
 	CANHO_SUA_CAN_HO("Sửa căn hộ"), CANHO_TAM_DUNG_TIEN_ICH("Tạm dừng tiện ích căn hộ"),
@@ -34,7 +34,11 @@ public enum LoaiThaoTac {
 	CUTRU_HUY_DE_NGHI("Hủy đề nghị cư trú"),
 
 	PHUONGTIEN_DANG_KY("Đăng ký phương tiện"), PHUONGTIEN_DOI_TRANG_THAI("Đổi trạng thái phương tiện"),
-	PHUONGTIEN_RUT_DON("Rút đơn đăng ký phương tiện");
+	PHUONGTIEN_RUT_DON("Rút đơn đăng ký phương tiện"),
+
+	CHISO_LAP_DONG_HO("Lắp đồng hồ"), CHISO_SUA_DONG_HO("Sửa đồng hồ"), CHISO_NGUNG_DONG_HO("Ngừng đồng hồ"),
+	CHISO_THAY_DONG_HO("Thay đồng hồ"), CHISO_GHI_CHI_SO("Ghi chỉ số"), CHISO_SUA_CHI_SO("Sửa chỉ số"),
+	CHISO_BAO_SU_CO("Báo sự cố đồng hồ"), CHISO_XAC_MINH_NGOAI_LE("Xác minh ngoại lệ");
 
 	private final String nhan;
 

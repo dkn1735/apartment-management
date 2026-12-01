@@ -121,6 +121,13 @@
     outline-offset: 2px;
   }
 
+  /* Nút lịch của ô ngày, tháng nằm trong shadow DOM của trình duyệt: khi Tab tới nó, ô chỉ khớp
+     :focus-within chứ không khớp :focus-visible, nên phải vẽ vòng focus theo :focus-within */
+  input:is([type="date"], [type="month"], [type="week"], [type="time"], [type="datetime-local"]):focus-within {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
   /* Link trong nội dung luôn gạch chân (AC-18) */
   a {
     color: var(--primary);

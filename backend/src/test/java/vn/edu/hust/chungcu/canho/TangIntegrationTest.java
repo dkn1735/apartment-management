@@ -66,6 +66,9 @@ class TangIntegrationTest {
 	private String taoToa(int soTang) throws Exception {
 		String ma = ToaNhaApi.maMoi();
 		this.mockMvc.perform(ToaNhaApi.themToa(this.bql, ToaNhaApi.toaMoi(ma, soTang))).andExpect(status().isCreated());
+		this.jdbc.update(
+				"INSERT INTO phan_cong_toa_nha (ma_nguoi_dung, ma_toa_nha) SELECT ma_nguoi_dung, ? FROM nguoi_dung_he_thong WHERE so_dien_thoai IN ('0900000003', '0900000005') ON CONFLICT DO NOTHING",
+				ma);
 		return ma;
 	}
 

@@ -22,9 +22,11 @@ import {
   type CanHo,
 } from "@/lib/can-ho";
 import { formatNgayGio, formatSo } from "@/lib/format";
+import { hienKhoiDongHo } from "@/lib/chi-so";
 import { hienKhoiHoSoCuTru } from "@/lib/cu-tru";
 import { coTheDangKyPhuongTien, hienKhoiPhuongTien } from "@/lib/phuong-tien";
 import { DoiTienIchDialog } from "./doi-tien-ich-dialog";
+import { KhoiDongHo } from "./khoi-dong-ho";
 import { KhoiHoSoCuTru } from "./khoi-ho-so-cu-tru";
 import { KhoiPhuongTien } from "./khoi-phuong-tien";
 import { SuaCanHoDialog } from "./sua-can-ho-dialog";
@@ -98,6 +100,7 @@ export function ChiTietCanHo({ maCanHo, quayLai, choPhepSua = false }: ChiTietCa
   const hienCuTru = hienKhoiHoSoCuTru(vaiTro, choPhepSua);
   const hienPhuongTien = hienKhoiPhuongTien(vaiTro, choPhepSua);
   const choPhepDangKyXe = coTheDangKyPhuongTien(vaiTro, choPhepSua);
+  const hienDongHo = hienKhoiDongHo(vaiTro, choPhepSua);
   return (
     <>
       <PageHeader
@@ -125,6 +128,7 @@ export function ChiTietCanHo({ maCanHo, quayLai, choPhepSua = false }: ChiTietCa
           choPhepDangKy={choPhepDangKyXe}
         />
       )}
+      {hienDongHo && <KhoiDongHo maCanHo={canHo.maCanHo} laBql={laBql} laGocNhinNhanVien={choPhepSua} />}
     </>
   );
 }

@@ -32,6 +32,13 @@ spring:
     # Thay hẳn mặc định của Flyway, nên phải giữ *:future. repeatable:missing cho phép
     # bỏ profile seed trên database đã seed mà validate không báo thiếu migration.
     ignore-migration-patterns: "*:future,repeatable:missing"
+  servlet:
+    multipart:
+      # Giới hạn chung; mỗi mục đích tệp có giới hạn riêng nhỏ hơn (spec 0021)
+      max-file-size: 20MB
+      max-request-size: 21MB
+      # Chỉ đọc body sau khi interceptor phân quyền đã cho qua (spec 0021, AC-3)
+      resolve-lazily: true
   threads:
     virtual:
       enabled: true
@@ -56,6 +63,9 @@ spring:
 server:
   port: 8080
   forward-headers-strategy: framework
+  tomcat:
+    # Đọc bỏ phần body còn lại để client nhận được response 413 thay vì bị cắt kết nối
+    max-swallow-size: 32MB
 
 management:
   endpoints:
@@ -101,6 +111,11 @@ app:
     session-cleanup-cron: "0 0 3 * * *"
     # Link đặt lại mật khẩu qua email (spec 0010); trang quên mật khẩu ghi cùng số phút
     password-reset-ttl: PT30M
+  tep:
+    # Thư mục chứa nội dung tệp tải lên (spec 0021); prod bắt buộc khai APP_TEP_THU_MUC
+    thu-muc: ${APP_TEP_THU_MUC:./data/tep}
+    # Job xóa tệp chưa gắn quá 24 giờ, theo app.timezone
+    cron-don: "0 17 * * * *"
   cutru:
     # Job chuyển hồ sơ cư trú quá ngày kết thúc sang Hết hiệu lực (spec 0014), theo
     # app.timezone; còn chạy bù một lần khi khởi động

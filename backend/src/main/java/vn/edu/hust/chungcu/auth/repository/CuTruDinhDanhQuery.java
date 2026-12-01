@@ -50,6 +50,13 @@ public class CuTruDinhDanhQuery {
 			.optional();
 	}
 
+	public Optional<String> maNvKyThuatCua(String maNguoiDung) {
+		return this.jdbc.sql("SELECT ma_nv FROM nhan_vien_ky_thuat WHERE ma_nguoi_dung = :ma")
+			.param("ma", maNguoiDung)
+			.query(String.class)
+			.optional();
+	}
+
 	public Optional<String> maCuDanCua(String maNguoiDung) {
 		return this.jdbc.sql("SELECT ma_cu_dan FROM cu_dan WHERE ma_nguoi_dung = :ma")
 			.param("ma", maNguoiDung)
@@ -122,6 +129,19 @@ public class CuTruDinhDanhQuery {
 		Map<String, String> ketQua = new LinkedHashMap<>();
 		this.jdbc.sql("""
 				SELECT b.ma_nv, n.ho_ten FROM nhan_vien_bql b
+				JOIN nguoi_dung_he_thong n ON n.ma_nguoi_dung = b.ma_nguoi_dung
+				WHERE b.ma_nv IN (:ma)""")
+			.param("ma", maNv)
+			.query((rs, rowNum) -> Map.entry(rs.getString("ma_nv"), rs.getString("ho_ten")))
+			.list()
+			.forEach(muc -> ketQua.put(muc.getKey(), muc.getValue()));
+		return ketQua;
+	}
+
+	public Map<String, String> hoTenNvKyThuat(Collection<String> maNv) {
+		Map<String, String> ketQua = new LinkedHashMap<>();
+		this.jdbc.sql("""
+				SELECT b.ma_nv, n.ho_ten FROM nhan_vien_ky_thuat b
 				JOIN nguoi_dung_he_thong n ON n.ma_nguoi_dung = b.ma_nguoi_dung
 				WHERE b.ma_nv IN (:ma)""")
 			.param("ma", maNv)

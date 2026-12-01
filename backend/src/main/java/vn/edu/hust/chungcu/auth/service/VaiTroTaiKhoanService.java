@@ -53,10 +53,14 @@ public class VaiTroTaiKhoanService {
 
 	private final NhatKyService nhatKy;
 
+	private final PhanCongToaNhaService phanCong;
+
 	private final Clock clock;
 
 	public VaiTroTaiKhoanService(TaiKhoanDichService dich, TaiKhoanPhamViService phamVi, TaiKhoanQuery query,
-			TaiKhoanGhi ghi, TaiKhoanTraCuuService traCuu, NhatKyService nhatKy, Clock clock) {
+			TaiKhoanGhi ghi, TaiKhoanTraCuuService traCuu, NhatKyService nhatKy, PhanCongToaNhaService phanCong,
+			Clock clock) {
+		this.phanCong = phanCong;
 		this.dich = dich;
 		this.phamVi = phamVi;
 		this.query = query;
@@ -162,6 +166,8 @@ public class VaiTroTaiKhoanService {
 			}
 			throw ex;
 		}
+		this.phanCong.goHetKhiMatVaiTro(nguoi.maNguoiDung(), maNguoiDung,
+				tk.maVaiTro().stream().filter((v) -> v != vaiTro).toList());
 		this.ghi.tangPhienBan(maNguoiDung, phienBan, Instant.now(this.clock).truncatedTo(ChronoUnit.MICROS));
 		log.info("Gỡ vai trò: maNguoiThucHien={}, maNguoiDung={}, vaiTro={}", nguoi.maNguoiDung(), maNguoiDung, vaiTro);
 		this.nhatKy.ghi(new SuKienNhatKy(LoaiThaoTac.AUTH_GO_VAI_TRO, nguoi.maNguoiDung(),

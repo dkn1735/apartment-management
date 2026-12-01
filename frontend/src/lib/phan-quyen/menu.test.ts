@@ -6,17 +6,36 @@ import { MUC_CHUC_NANG, type MucChucNang } from "./muc-chuc-nang";
 const tenNhom = (vaiTro: string[]) => nhomMenu(vaiTro).map((g) => [g.label, g.items.map((i) => i.label)]);
 
 describe("nhomMenu (spec 0006, AC-10)", () => {
-  it("BQL thấy nhóm Ban quản lý có Tòa nhà, Căn hộ, Khu vực chung, Hồ sơ cư trú, Nhật ký hệ thống và Tài khoản", () => {
+  it("BQL thấy nhóm Ban quản lý có Tòa nhà, Căn hộ, Khu vực chung, Hồ sơ cư trú, Chỉ số điện nước, Xác minh chỉ số, Nhật ký hệ thống và Tài khoản", () => {
     expect(tenNhom(["BAN_QUAN_LY"])).toEqual([
       [undefined, ["Tổng quan", "Hồ sơ"]],
-      ["Ban quản lý", ["Tòa nhà", "Căn hộ", "Khu vực chung", "Hồ sơ cư trú", "Nhật ký hệ thống", "Tài khoản"]],
+      [
+        "Ban quản lý",
+        [
+          "Tòa nhà",
+          "Căn hộ",
+          "Khu vực chung",
+          "Hồ sơ cư trú",
+          "Chỉ số điện nước",
+          "Xác minh chỉ số",
+          "Nhật ký hệ thống",
+          "Tài khoản",
+        ],
+      ],
     ]);
   });
 
-  it("Kỹ thuật thấy Tòa nhà và Khu vực chung (spec 0011, AC-10, AC-18)", () => {
+  it("Kỹ thuật thấy Tòa nhà, Khu vực chung, Chỉ số điện nước và Ghi chỉ số (spec 0011, 0017, 0018)", () => {
     expect(tenNhom(["KY_THUAT"])).toEqual([
       [undefined, ["Tổng quan", "Hồ sơ"]],
-      ["Kỹ thuật", ["Tòa nhà", "Khu vực chung"]],
+      ["Kỹ thuật", ["Tòa nhà", "Khu vực chung", "Chỉ số điện nước", "Ghi chỉ số"]],
+    ]);
+  });
+
+  it("Kế toán thấy Tòa nhà, Căn hộ và Tổng hợp chỉ số, không thấy Chỉ số điện nước (spec 0020, AC-10)", () => {
+    expect(tenNhom(["KE_TOAN"])).toEqual([
+      [undefined, ["Tổng quan", "Hồ sơ"]],
+      ["Kế toán", ["Tòa nhà", "Căn hộ", "Tổng hợp chỉ số"]],
     ]);
   });
 
@@ -59,9 +78,9 @@ describe("nhomMenu (spec 0006, AC-10)", () => {
     expect(hrefs).not.toContain("/c");
   });
 
-  it("ma trận có 22 dòng, href không trùng", () => {
-    expect(MUC_CHUC_NANG).toHaveLength(22);
-    expect(new Set(MUC_CHUC_NANG.map((m) => m.href)).size).toBe(22);
+  it("ma trận có 25 dòng, href không trùng", () => {
+    expect(MUC_CHUC_NANG).toHaveLength(25);
+    expect(new Set(MUC_CHUC_NANG.map((m) => m.href)).size).toBe(25);
   });
 });
 
@@ -75,6 +94,10 @@ describe("mucCuaDuongDan, duocVao (AC-11)", () => {
     ["/toa-nha-khac", undefined],
     ["/can-ho/A-0101", "/can-ho"],
     ["/can-ho-cua-toi/A-0101", "/can-ho-cua-toi"],
+    ["/chi-so/ghi", "/chi-so/ghi"],
+    ["/chi-so/xac-minh", "/chi-so/xac-minh"],
+    ["/chi-so/tong-hop", "/chi-so/tong-hop"],
+    ["/chi-so/DH00000001", "/chi-so"],
   ])("%s khớp %s", (pathname, href) => {
     expect(mucCuaDuongDan(pathname)?.href).toBe(href);
   });
@@ -84,5 +107,25 @@ describe("mucCuaDuongDan, duocVao (AC-11)", () => {
     expect(duocVao(toaNha, ["CU_DAN", "KE_TOAN"])).toBe(true);
     expect(duocVao(toaNha, ["CU_DAN"])).toBe(false);
     expect(duocVao(toaNha, [])).toBe(false);
+
+    const chiSo = mucCuaDuongDan("/chi-so")!;
+    expect(duocVao(chiSo, ["BAN_QUAN_LY"])).toBe(true);
+    expect(duocVao(chiSo, ["KY_THUAT"])).toBe(true);
+    expect(duocVao(chiSo, ["KE_TOAN"])).toBe(false);
+    expect(duocVao(chiSo, ["BAN_QUAN_TRI"])).toBe(false);
+    expect(duocVao(chiSo, ["CU_DAN"])).toBe(false);
+
+    const ghiChiSo = mucCuaDuongDan("/chi-so/ghi")!;
+    expect(duocVao(ghiChiSo, ["KY_THUAT"])).toBe(true);
+    expect(duocVao(ghiChiSo, ["BAN_QUAN_LY"])).toBe(false);
+
+    const xacMinhChiSo = mucCuaDuongDan("/chi-so/xac-minh")!;
+    expect(duocVao(xacMinhChiSo, ["BAN_QUAN_LY"])).toBe(true);
+    expect(duocVao(xacMinhChiSo, ["KY_THUAT"])).toBe(false);
+
+    const tongHopChiSo = mucCuaDuongDan("/chi-so/tong-hop")!;
+    expect(duocVao(tongHopChiSo, ["KE_TOAN"])).toBe(true);
+    expect(duocVao(tongHopChiSo, ["BAN_QUAN_LY"])).toBe(false);
+    expect(duocVao(tongHopChiSo, ["KY_THUAT"])).toBe(false);
   });
 });

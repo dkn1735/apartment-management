@@ -47,10 +47,15 @@ public class TaiKhoanDichService {
 
 	}
 
+	/** Mã người dùng có đúng dạng {@code ND} cộng 8 chữ số. */
+	static boolean dungDang(String maNguoiDung) {
+		return maNguoiDung != null && MA_NGUOI_DUNG.matcher(maNguoiDung).matches();
+	}
+
 	/** Sai dạng, không tồn tại, hay ngoài phạm vi đều 404 cùng câu (AC-6). */
 	@Transactional(propagation = Propagation.MANDATORY)
 	public TaiKhoanDich khoa(NguoiQuanLy nguoi, String maNguoiDung) {
-		if (maNguoiDung == null || !MA_NGUOI_DUNG.matcher(maNguoiDung).matches()) {
+		if (!dungDang(maNguoiDung)) {
 			throw ApiException.notFound(TaiKhoanPhamViService.KHONG_TIM_THAY);
 		}
 		DongTaiKhoan dong = this.query.khoa(maNguoiDung)

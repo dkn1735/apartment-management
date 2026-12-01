@@ -3,7 +3,7 @@
 import { useTable, type RowData } from "@tanstack/react-table";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { CircleAlert } from "lucide-react";
-import { useEffect, type ReactNode } from "react";
+import { Fragment, useEffect, type ReactNode } from "react";
 import { cn } from "cn";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { QueryErrorState } from "@/components/feedback/query-error-state";
@@ -35,6 +35,8 @@ export type DataTableProps<T extends RowData> = {
   onSortChange(sort?: TableSort): void;
   emptyState?: ReactNode;
   getRowId?: (row: T) => string;
+  /** Nội dung mở rộng bên dưới dòng khi cần (ví dụ bảng chi tiết con). */
+  renderExpandedRow?: (row: T) => { id: string; content: ReactNode } | null;
 };
 
 const SKELETON_ROWS = 5;
@@ -90,8 +92,14 @@ export function DataTable<T extends RowData>(props: DataTableProps<T>) {
         </Alert>
       )}
       {/* Bảng rộng hơn màn hình cuộn ngang trong khung này; khung nhận focus để cuộn bằng phím mũi tên (AC-10) */}
-      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- vùng cuộn phải nhận focus bằng bàn phím */}
-      <div role="region" aria-label={caption} tabIndex={0} className="overflow-x-auto rounded-md border bg-card">
+      {/* `relative` để khung cuộn chứa cả phần tử `absolute` bên trong (như `sr-only`), không đẩy cả trang tràn ngang */}
+      <div
+        role="region"
+        aria-label={caption}
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- vùng cuộn phải nhận focus bằng bàn phím
+        tabIndex={0}
+        className="relative overflow-x-auto rounded-md border bg-card"
+      >
         <Table aria-busy={isInitialLoad || isRefetching || undefined}>
           <TableCaption className={cn(hideCaption && "sr-only")}>{caption}</TableCaption>
           <TableHeader>
@@ -130,20 +138,36 @@ export function DataTable<T extends RowData>(props: DataTableProps<T>) {
                 </TableCell>
               </TableRow>
             )}
-            {table.getRowModel().rows.map((row) => (
-              <TableRow key={row.id} className="hover:bg-accent">
-                {row.getAllCells().map((cell) => {
-                  const meta = cell.column.columnDef.meta;
-                  return (
-                    <TableCell key={cell.id} className={cn(meta?.align === "right" && "text-right whitespace-nowrap")}>
-                      <div className={cn(meta?.description && "line-clamp-2 min-w-48")}>
-                        <table.FlexRender cell={cell} />
-                      </div>
-                    </TableCell>
-                  );
-                })}
-              </TableRow>
-            ))}
+            {table.getRowModel().rows.map((row) => {
+              const expanded = props.renderExpandedRow?.(row.original) ?? null;
+              return (
+                <Fragment key={row.id}>
+                  {/* bg-muted chứ không bg-accent: link màu --primary trên --accent chỉ đạt 4,40:1 */}
+                  <TableRow className="hover:bg-muted">
+                    {row.getAllCells().map((cell) => {
+                      const meta = cell.column.columnDef.meta;
+                      return (
+                        <TableCell
+                          key={cell.id}
+                          className={cn(meta?.align === "right" && "text-right whitespace-nowrap")}
+                        >
+                          <div className={cn(meta?.description && "line-clamp-2 min-w-48")}>
+                            <table.FlexRender cell={cell} />
+                          </div>
+                        </TableCell>
+                      );
+                    })}
+                  </TableRow>
+                  {expanded && (
+                    <TableRow id={expanded.id} className="bg-muted">
+                      <TableCell colSpan={columnCount} className="px-3 py-3 sm:px-4">
+                        {expanded.content}
+                      </TableCell>
+                    </TableRow>
+                  )}
+                </Fragment>
+              );
+            })}
           </TableBody>
         </Table>
       </div>

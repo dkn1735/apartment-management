@@ -22,7 +22,15 @@ import { api, client, type ApiError } from "@/lib/api/api";
 import type { PageResponse } from "@/lib/api/page";
 import { useHoSo } from "@/lib/auth/use-ho-so";
 import { formatSo } from "@/lib/format";
-import { duocThemToaNha, khoaChiTietToaNha, TOA_NHA_QUERY_KEY, type Tang, type ToaNha } from "@/lib/toa-nha";
+import {
+  duocThemToaNha,
+  duocXemNhanVienToaNha,
+  khoaChiTietToaNha,
+  TOA_NHA_QUERY_KEY,
+  type Tang,
+  type ToaNha,
+} from "@/lib/toa-nha";
+import { TheNhanVienPhuTrach } from "./the-nhan-vien-phu-trach";
 import { ThemTangButton } from "./them-tang-button";
 
 const col = dataTableColumns<Tang>();
@@ -122,6 +130,7 @@ export function ChiTietToaNhaView() {
           <StatTile label="Số căn hộ" value={formatSo(toa.soCanHo)} icon={Building2} />
         </div>
         <BangTang ma={toa.maToaNha} />
+        {duocXemNhanVienToaNha(vaiTro) && <TheNhanVienPhuTrach ma={toa.maToaNha} />}
       </div>
     </>
   );

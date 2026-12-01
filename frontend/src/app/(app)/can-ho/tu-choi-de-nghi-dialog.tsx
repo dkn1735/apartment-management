@@ -1,8 +1,10 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { X } from "lucide-react";
 import { useState } from "react";
 import * as z from "zod";
+import { TableActionButton } from "@/components/data/table-action-button";
 import { notifySuccess } from "@/components/feedback/notify";
 import { FormAlert } from "@/components/form/form-alert";
 import { FormField } from "@/components/form/form-field";
@@ -67,9 +69,12 @@ export function TuChoiDeNghiDialog({ hoSo }: { hoSo: HoSoCuTru }) {
       }}
     >
       <DialogTrigger asChild>
-        <Button type="button" variant="outline" size="sm" aria-label={`Từ chối đề nghị cư trú của ${tenCuDan}`}>
-          Từ chối
-        </Button>
+        <TableActionButton
+          icon={X}
+          tone="danger"
+          tooltip="Từ chối đề nghị"
+          ariaLabel={`Từ chối đề nghị cư trú của ${tenCuDan}`}
+        />
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>

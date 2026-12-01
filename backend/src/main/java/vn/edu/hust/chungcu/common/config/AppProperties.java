@@ -24,7 +24,8 @@ public record AppProperties(@NotNull(message = "Thiếu APP_TIMEZONE (múi giờ
 		@NotBlank(message = "Thiếu APP_PUBLIC_URL (URL gốc của frontend, dùng để dựng link trong email)") @Pattern(
 				regexp = "^https?://.+",
 				message = "APP_PUBLIC_URL phải bắt đầu bằng http:// hoặc https://") String publicUrl,
-		@Valid @NotNull(message = "Thiếu MAIL_FROM (địa chỉ người gửi email)") Mail mail) {
+		@Valid @NotNull(message = "Thiếu MAIL_FROM (địa chỉ người gửi email)") Mail mail,
+		@Valid @NotNull(message = "Thiếu APP_TEP_THU_MUC (thư mục lưu tệp)") Tep tep) {
 
 	/**
 	 * Bỏ dấu {@code /} ở cuối {@code publicUrl}, để link dựng bằng cách nối chuỗi không
@@ -46,6 +47,17 @@ public record AppProperties(@NotNull(message = "Thiếu APP_TIMEZONE (múi giờ
 	 * {@code MAIL_USERNAME}
 	 */
 	public record Mail(@NotBlank(message = "Thiếu MAIL_FROM (địa chỉ người gửi email)") String from) {
+
+	}
+
+	/**
+	 * Cấu hình kho tệp (spec 0021, AC-10).
+	 *
+	 * @param thuMuc thư mục gốc chứa nội dung tệp, phải ghi được
+	 * @param cronDon lịch job dọn tệp chưa gắn, theo {@code app.timezone}
+	 */
+	public record Tep(@NotBlank(message = "Thiếu APP_TEP_THU_MUC (thư mục lưu tệp)") String thuMuc,
+			@NotBlank(message = "Thiếu app.tep.cron-don") String cronDon) {
 
 	}
 

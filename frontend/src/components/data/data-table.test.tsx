@@ -99,11 +99,22 @@ describe("DataTable (AC-9, AC-10)", () => {
     expect(screen.getByText("Đang tải")).toBeInTheDocument();
     expect(await screen.findByText("M1")).toBeInTheDocument();
     expect(screen.getByRole("table", { name: "Danh sách thử" })).not.toHaveAttribute("aria-busy");
-    expect(screen.getByRole("region", { name: "Danh sách thử" })).toHaveAttribute("tabindex", "0");
+    const vungCuon = screen.getByRole("region", { name: "Danh sách thử" });
+    expect(vungCuon).toHaveAttribute("tabindex", "0");
+    // Khung cuộn phải là khối chứa của phần tử `absolute` (như `sr-only`), nếu không cả trang tràn ngang ở 360 px
+    expect(vungCuon).toHaveClass("relative", "overflow-x-auto");
     expect(screen.getByText("35 kết quả")).toBeInTheDocument();
     expect(screen.getByText("Trang 1 / 4")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Trang trước/ })).toHaveAttribute("aria-disabled", "true");
     await expectNoA11yViolations(container);
+  });
+
+  it("dòng rê chuột dùng nền --muted để link màu --primary trong ô vẫn đạt 4,5:1", async () => {
+    // --primary trên --accent chỉ 4,40:1; cặp --primary trên --muted được kiểm trong contrast.test.ts
+    setup(controllableFetcher().fetcher);
+    const dong = (await screen.findByText("M1")).closest("tr");
+    expect(dong).toHaveClass("hover:bg-muted");
+    expect(dong).not.toHaveClass("hover:bg-accent");
   });
 
   it("chuyển trang giữ dòng cũ với aria-busy rồi hiện trang mới", async () => {
@@ -203,5 +214,72 @@ describe("DataTable (AC-9, AC-10)", () => {
     await user.click(screen.getByRole("button", { name: /Trang trước/ }));
     await user.click(screen.getByRole("button", { name: /Trang sau/ }));
     expect(await screen.findByText("Trang 3 / 3")).toBeInTheDocument();
+  });
+
+  it("hỗ trợ mở rộng và thu gọn dòng với aria-expanded, aria-controls và đạt axe", async () => {
+    function ExpandHarness() {
+      const [mo, setMo] = useState<string | null>(null);
+      const expandCols = col.columns([
+        col.accessor("ma", { header: "Mã" }),
+        col.display({
+          id: "chiTiet",
+          header: "Chi tiết",
+          cell: (info) => {
+            const ma = info.row.original.ma;
+            const dangMo = mo === ma;
+            return (
+              <button
+                type="button"
+                aria-expanded={dangMo}
+                aria-controls={`chi-tiet-${ma}`}
+                onClick={() => setMo(dangMo ? null : ma)}
+              >
+                {dangMo ? "Thu gọn" : "Xem"}
+              </button>
+            );
+          },
+        }),
+      ]);
+      const query = useQuery<PageResponse<Row>, ApiError>({
+        queryKey: ["t-expand"],
+        queryFn: () => Promise.resolve(pageOf({ page: 1, size: 10 }, 2)),
+      });
+      return (
+        <DataTable
+          caption="Bảng có dòng mở rộng"
+          columns={expandCols}
+          query={query}
+          page={1}
+          size={10}
+          onPageChange={() => {}}
+          onSizeChange={() => {}}
+          onSortChange={() => {}}
+          renderExpandedRow={(row) =>
+            mo === row.ma ? { id: `chi-tiet-${row.ma}`, content: <p>Chi tiết của {row.ma}</p> } : null
+          }
+        />
+      );
+    }
+
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const user = userEvent.setup();
+    const { container } = render(
+      <QueryClientProvider client={client}>
+        <ExpandHarness />
+      </QueryClientProvider>,
+    );
+
+    const buttons = await screen.findAllByRole("button", { name: "Xem" });
+    expect(buttons[0]).toHaveAttribute("aria-expanded", "false");
+    expect(buttons[0]).toHaveAttribute("aria-controls", "chi-tiet-M1");
+
+    await user.click(buttons[0]);
+    const nutDangMo = screen.getByRole("button", { name: "Thu gọn" });
+    expect(nutDangMo).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByText("Chi tiết của M1")).toBeInTheDocument();
+    await expectNoA11yViolations(container);
+
+    await user.click(nutDangMo);
+    expect(screen.queryByText("Chi tiết của M1")).not.toBeInTheDocument();
   });
 });

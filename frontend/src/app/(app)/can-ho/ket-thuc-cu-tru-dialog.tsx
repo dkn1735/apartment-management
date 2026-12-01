@@ -1,8 +1,10 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { UserMinus, UserX } from "lucide-react";
 import { useState } from "react";
 import * as z from "zod";
+import { TableActionButton } from "@/components/data/table-action-button";
 import { notifySuccess } from "@/components/feedback/notify";
 import { FormAlert } from "@/components/form/form-alert";
 import { FormField } from "@/components/form/form-field";
@@ -91,14 +93,12 @@ export function KetThucCuTruDialog({ hoSo, laHuySom = false }: { hoSo: HoSoCuTru
       }}
     >
       <DialogTrigger asChild>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          aria-label={laHuySom ? `Hủy hồ sơ cư trú của ${tenCuDan}` : `Kết thúc cư trú của ${tenCuDan}`}
-        >
-          {nhanNut}
-        </Button>
+        <TableActionButton
+          icon={laHuySom ? UserX : UserMinus}
+          tone="danger"
+          tooltip={nhanNut}
+          ariaLabel={laHuySom ? `Hủy hồ sơ cư trú của ${tenCuDan}` : `Kết thúc cư trú của ${tenCuDan}`}
+        />
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>

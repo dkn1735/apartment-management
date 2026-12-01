@@ -71,7 +71,7 @@ export function BangHoSoCuTru({ danhSach, nhom, laBql, caption }: BangHoSoCuTruP
                 {laBql && <TableCell>{nguoiXacMinh}</TableCell>}
                 {hienThaoTac && (
                   <TableCell>
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-1">
                       {choSua && <SuaHoSoCuTruDialog hoSo={hoSo} />}
                       {choKetThuc && <KetThucCuTruDialog hoSo={hoSo} laHuySom={nhom === "sap-bat-dau"} />}
                     </div>

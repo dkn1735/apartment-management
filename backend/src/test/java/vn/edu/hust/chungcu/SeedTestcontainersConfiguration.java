@@ -3,6 +3,7 @@ package vn.edu.hust.chungcu;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.context.annotation.Bean;
+import org.springframework.test.context.DynamicPropertyRegistrar;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
@@ -20,6 +21,11 @@ public class SeedTestcontainersConfiguration {
 	@ServiceConnection
 	PostgreSQLContainer postgresContainer() {
 		return POSTGRES;
+	}
+
+	@Bean
+	DynamicPropertyRegistrar thuMucTep() {
+		return registry -> registry.add("app.tep.thu-muc", ThuMucTepTam::duongDan);
 	}
 
 }

@@ -23,6 +23,7 @@ import vn.edu.hust.chungcu.auth.dto.ChiTietVaiTro;
 import vn.edu.hust.chungcu.auth.dto.HoSoResponse;
 import vn.edu.hust.chungcu.auth.dto.VaiTro;
 import vn.edu.hust.chungcu.auth.dto.VaiTroNguoiDung;
+import vn.edu.hust.chungcu.auth.repository.PhanCongToaNhaRepository;
 import vn.edu.hust.chungcu.auth.entity.NguoiDungHeThong;
 import vn.edu.hust.chungcu.auth.repository.NguoiDungHeThongRepository;
 import vn.edu.hust.chungcu.auth.repository.VaiTroQuery;
@@ -52,6 +53,8 @@ class HoSoServiceTest {
 
 	CuTruService cuTru = mock(CuTruService.class);
 
+	PhanCongToaNhaRepository phanCong = mock(PhanCongToaNhaRepository.class);
+
 	HoSoService service;
 
 	@BeforeEach
@@ -60,17 +63,19 @@ class HoSoServiceTest {
 				new AppProperties.Security("k".repeat(32), Duration.ofMinutes(15), Duration.ofDays(7), 4, true,
 						Duration.ofDays(30), Duration.ofSeconds(10), Duration.ofDays(30), "0 0 3 * * *",
 						Duration.ofMinutes(30)),
-				"http://localhost:3000", new AppProperties.Mail("chungcu@localhost"));
+				"http://localhost:3000", new AppProperties.Mail("chungcu@localhost"),
+				new AppProperties.Tep("tep", "-"));
 		this.service = new HoSoService(this.nguoiDung, this.vaiTroQuery,
-				new PhamViTinhToan(this.toaNha, this.cuTru, CLOCK), new AuthCookies(properties));
+				new PhamViTinhToan(this.toaNha, this.phanCong, this.cuTru, CLOCK), new AuthCookies(properties));
 		when(this.toaNha.danhSachMaToaNha()).thenReturn(List.of("A", "B"));
 		when(this.cuTru.maCanHoDangCuTru(any(), any())).thenReturn(List.of("A-0101"));
+		when(this.phanCong.maToaNhaCua("ND1")).thenReturn(List.of("A"));
 	}
 
 	@Test
 	void nhanVienCoMoiToaKhongCoCanHo() {
 		HoSoResponse hoSo = hoSo("Hoạt động", vaiTro(List.of(VaiTro.BAN_QUAN_LY), BQL, null));
-		assertThat(hoSo.phamVi().maToaNha()).containsExactly("A", "B");
+		assertThat(hoSo.phamVi().maToaNha()).containsExactly("A");
 		assertThat(hoSo.phamVi().maCanHo()).isEmpty();
 		verify(this.cuTru, never()).maCanHoDangCuTru(any(), any());
 	}
@@ -87,7 +92,7 @@ class HoSoServiceTest {
 	@Test
 	void haiVaiTroCoCaHaiPhamVi() {
 		HoSoResponse hoSo = hoSo("Hoạt động", vaiTro(List.of(VaiTro.BAN_QUAN_LY, VaiTro.CU_DAN), BQL, CU_DAN));
-		assertThat(hoSo.phamVi().maToaNha()).containsExactly("A", "B");
+		assertThat(hoSo.phamVi().maToaNha()).containsExactly("A");
 		assertThat(hoSo.phamVi().maCanHo()).containsExactly("A-0101");
 	}
 

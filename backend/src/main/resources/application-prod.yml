@@ -22,3 +22,8 @@ logging:
   structured:
     format:
       console: ecs
+
+app:
+  tep:
+    # Không có mặc định: thiếu APP_TEP_THU_MUC thì backend dừng lúc khởi động (spec 0021, AC-10)
+    thu-muc: ${APP_TEP_THU_MUC:}

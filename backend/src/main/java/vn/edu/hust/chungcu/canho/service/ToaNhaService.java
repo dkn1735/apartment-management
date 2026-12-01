@@ -39,6 +39,12 @@ public class ToaNhaService {
 		return this.toaNha.findAllMaToaNha();
 	}
 
+	/** Mã và tên mọi tòa nhà, tăng dần theo mã (spec 0022, AC-4, AC-6). */
+	@Transactional(readOnly = true)
+	public List<ToaNhaQuery.ToaNhaTomTat> tatCa() {
+		return this.toaNhaQuery.tatCa();
+	}
+
 	/** Một tòa đã nằm trong phạm vi người gọi (spec 0011, AC-9). */
 	@Transactional(readOnly = true)
 	public ToaNhaResponse chiTiet(String maToaNha) {

@@ -1,8 +1,10 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { RefreshCw } from "lucide-react";
 import { useState } from "react";
 import * as z from "zod";
+import { TableActionButton } from "@/components/data/table-action-button";
 import { notifySuccess } from "@/components/feedback/notify";
 import { SelectControl } from "@/components/form/field-controls";
 import { FormAlert } from "@/components/form/form-alert";
@@ -98,9 +100,12 @@ export function DoiTrangThaiXeDialog({ phuongTien }: { phuongTien: PhuongTien })
       }}
     >
       <DialogTrigger asChild>
-        <Button type="button" variant="outline" size="sm" aria-label={`Đổi trạng thái thẻ xe ${nhanXe}`}>
-          Đổi trạng thái
-        </Button>
+        <TableActionButton
+          icon={RefreshCw}
+          tone="neutral"
+          tooltip="Đổi trạng thái"
+          ariaLabel={`Đổi trạng thái thẻ xe ${nhanXe}`}
+        />
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>

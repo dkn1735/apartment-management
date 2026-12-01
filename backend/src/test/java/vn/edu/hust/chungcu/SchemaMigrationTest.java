@@ -1,11 +1,13 @@
 package vn.edu.hust.chungcu;
 
+import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
 import java.sql.SQLException;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -28,6 +30,7 @@ import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
+import vn.edu.hust.chungcu.common.error.LoiCoSoDuLieu;
 
 /**
  * Kiểm tra schema do Flyway tạo và dữ liệu mẫu (spec 0002). Mỗi kịch bản ghi dữ liệu chạy
@@ -102,8 +105,8 @@ class SchemaMigrationTest {
 	void maToaNhaGiuNguyenNhuNguoiDungNhap() {
 		String ma = this.jdbc.queryForObject("""
 				INSERT INTO toa_nha (ma_toa_nha, ten_toa_nha, so_tang, dia_chi_khu_vuc)
-				VALUES ('B', 'Tòa B', 1, 'Khu thử') RETURNING ma_toa_nha""", String.class);
-		assertThat(ma).isEqualTo("B");
+				VALUES ('C', 'Tòa C thử', 1, 'Khu thử') RETURNING ma_toa_nha""", String.class);
+		assertThat(ma).isEqualTo("C");
 	}
 
 	// AC-4
@@ -164,7 +167,7 @@ class SchemaMigrationTest {
 	@Test
 	void seedCoTamTaiKhoanPhuDuVaiTro() {
 		assertThat(count("SELECT count(*) FROM nguoi_dung_he_thong WHERE so_dien_thoai LIKE '09000000%'"))
-			.isEqualTo(10);
+			.isEqualTo(14);
 		for (String bangVaiTro : List.of("quan_tri_vien", "nhan_vien_bql", "nhan_vien_ky_thuat", "ke_toan",
 				"nhan_vien_bao_ve", "thanh_vien_ban_quan_tri", "cu_dan")) {
 			assertThat(count("SELECT count(*) FROM " + bangVaiTro)).as(bangVaiTro).isPositive();
@@ -186,18 +189,18 @@ class SchemaMigrationTest {
 		PasswordEncoder encoder = PasswordEncoderFactories.createDelegatingPasswordEncoder();
 		List<String> hashes = this.jdbc.queryForList(
 				"SELECT mat_khau_hash FROM nguoi_dung_he_thong WHERE so_dien_thoai LIKE '09000000%'", String.class);
-		assertThat(hashes).hasSize(10).allMatch((hash) -> encoder.matches("ChungCu@2026", hash));
+		assertThat(hashes).hasSize(14).allMatch((hash) -> encoder.matches("ChungCu@2026", hash));
 	}
 
 	// AC-6
 	@Test
 	void seedCoToaNhaVaHoSoCuTruChoMoiCuDan() {
-		assertThat(count("SELECT count(*) FROM toa_nha")).isEqualTo(1);
+		assertThat(count("SELECT count(*) FROM toa_nha")).isEqualTo(2);
 		assertThat(count("SELECT count(*) FROM tang WHERE ma_toa_nha = 'A'")).isEqualTo(3);
-		assertThat(count("SELECT count(*) FROM can_ho")).isEqualTo(12);
+		assertThat(count("SELECT count(*) FROM can_ho")).isEqualTo(14);
 		// Spec 0011, AC-12
 		assertThat(count("SELECT count(*) FROM khu_vuc_dung_chung WHERE ma_toa_nha = 'A'")).isEqualTo(3);
-		assertThat(count("SELECT count(*) FROM ho_so_cu_tru WHERE trang_thai_ho_so = 'Hợp lệ'")).isEqualTo(5);
+		assertThat(count("SELECT count(*) FROM ho_so_cu_tru WHERE trang_thai_ho_so = 'Hợp lệ'")).isEqualTo(6);
 		// Spec 0015, AC-14: hai đề nghị mẫu tại A-0101 do cư dân 0900000006 đứng đơn
 		assertThat(count("""
 				SELECT count(*) FROM ho_so_cu_tru h
@@ -230,7 +233,7 @@ class SchemaMigrationTest {
 		Connection connection = DataSourceUtils.getConnection(this.dataSource);
 		try {
 			for (String seed : List.of("R__seed_01_xac_thuc.sql", "R__seed_02_khong_gian.sql", "R__seed_03_can_ho.sql",
-					"R__seed_04_cu_tru.sql", "R__seed_05_phuong_tien.sql")) {
+					"R__seed_04_cu_tru.sql", "R__seed_05_phuong_tien.sql", "R__seed_06_chi_so.sql")) {
 				ScriptUtils.executeSqlScript(connection,
 						new EncodedResource(new ClassPathResource("db/seed/" + seed), StandardCharsets.UTF_8));
 			}
@@ -283,10 +286,256 @@ class SchemaMigrationTest {
 				trangThai);
 	}
 
+	// Spec 0017, AC-1
+	@Test
+	void v21CoRangBuocVaIndexCuaDongHo() {
+		assertThat(this.jdbc.queryForList(
+				"SELECT conname FROM pg_constraint WHERE conrelid = 'dong_ho_tieu_thu'::regclass", String.class))
+			.contains("chk_dongho_trangthai", "chk_dongho_so_seri", "chk_dongho_chi_so_ban_dau",
+					"chk_dongho_chi_so_cuoi", "chk_dongho_ngay_ngung", "chk_dongho_ngung", "fk_dongho_thay_cho",
+					"uq_dong_ho_thay_cho", "fk_dongho_nvbql_cap_nhat");
+		assertThat(this.jdbc.queryForList("SELECT indexname FROM pg_indexes WHERE tablename = 'dong_ho_tieu_thu'",
+				String.class))
+			.contains("uq_dong_ho_can_ho_loai_hoat_dong", "uq_dong_ho_so_seri_hoat_dong", "idx_dongho_canho",
+					"idx_dongho_khuvuc", "idx_dongho_nvbql_cap_nhat");
+	}
+
+	// Spec 0017, AC-1
+	@ParameterizedTest(name = "{0}")
+	@MethodSource("dongHoSai")
+	@Transactional
+	void dbTuChoiDongHoSai(String truongHop, String sql) {
+		assertSqlState(CHECK_VIOLATION, () -> this.jdbc.update(sql));
+	}
+
+	static Stream<Arguments> dongHoSai() {
+		return Stream.of(Arguments.of("trạng thái cũ", chenDongHo("'Đã ghi nhận'", "NULL", "0", "NULL")),
+				Arguments.of("seri chưa chuẩn hóa", chenDongHo("'Đang hoạt động'", "'ab 1'", "0", "NULL")),
+				Arguments.of("chỉ số âm", chenDongHo("'Đang hoạt động'", "NULL", "-1", "NULL")),
+				Arguments.of("đã ngừng thiếu ngày ngừng", chenDongHo("'Ngừng sử dụng'", "NULL", "0", "NULL")),
+				Arguments.of("đang dùng mà có ngày ngừng",
+						chenDongHo("'Đang hoạt động'", "NULL", "0", "DATE '2026-02-01'")));
+	}
+
+	private static String chenDongHo(String trangThai, String soSeri, String chiSo, String ngayNgung) {
+		return """
+				INSERT INTO dong_ho_tieu_thu (ma_can_ho, loai_dong_ho, vi_tri_lap_dat, trang_thai_dong_ho, so_seri,
+				    chi_so_ban_dau, ngay_lap_dat, ngay_ngung)
+				VALUES ('A-0202', 'Điện', 'Tủ', %s, %s, %s, DATE '2026-01-01', %s)""".formatted(trangThai, soSeri,
+				chiSo, ngayNgung);
+	}
+
+	// Spec 0018, AC-1
+	@Test
+	void v22CoCotRangBuocVaIndexCuaBanGhiChiSo() {
+		assertThat(this.jdbc.queryForList(
+				"SELECT column_name FROM information_schema.columns WHERE table_name = 'bang_ghi_chi_so'",
+				String.class))
+			.contains("tang_bat_thuong", "ma_nguoi_sua", "sua_luc");
+		assertThat(this.jdbc.queryForList(
+				"SELECT conname FROM pg_constraint WHERE conrelid = 'bang_ghi_chi_so'::regclass", String.class))
+			.contains("fk_bgcs_nguoi_sua", "chk_bgcs_da_ghi_nhan", "chk_bgcs_cho_xac_minh", "chk_bgcs_dong_ho_loi",
+					"chk_bgcs_tang_bat_thuong", "chk_bgcs_ghi_chu", "chk_bgcs_sua");
+		assertThat(this.jdbc.queryForList("SELECT indexname FROM pg_indexes WHERE tablename = 'bang_ghi_chi_so'",
+				String.class))
+			.contains("idx_bang_ghi_chi_so_ma_nguoi_sua");
+	}
+
+	// Spec 0018, AC-1
+	@ParameterizedTest(name = "{0}")
+	@MethodSource("banGhiSai")
+	@Transactional
+	void dbTuChoiBanGhiChiSoSai(String truongHop, String sql) {
+		assertSqlState(CHECK_VIOLATION, () -> this.jdbc.update(sql));
+	}
+
+	static Stream<Arguments> banGhiSai() {
+		return Stream.of(
+				Arguments.of("đã ghi nhận mà tiêu thụ lệch",
+						chenBanGhi("10", "5", "'Đã ghi nhận'", "false", "NULL", "NULL")),
+				Arguments.of("đã ghi nhận thiếu chỉ số",
+						chenBanGhi("NULL", "NULL", "'Đã ghi nhận'", "false", "NULL", "NULL")),
+				Arguments.of("chờ xác minh mà có tiêu thụ",
+						chenBanGhi("10", "10", "'Chờ xác minh ngoại lệ'", "false", "'x'", "NULL")),
+				Arguments.of("đồng hồ lỗi mà có chỉ số",
+						chenBanGhi("10", "NULL", "'Chưa ghi nhận/Đồng hồ lỗi'", "false", "NULL", "NULL")),
+				Arguments.of("tăng bất thường khi chưa ghi nhận",
+						chenBanGhi("10", "NULL", "'Chờ xác minh ngoại lệ'", "true", "'x'", "NULL")),
+				Arguments.of("bất thường thiếu ghi chú",
+						chenBanGhi("10", "10", "'Đã ghi nhận'", "true", "NULL", "NULL")),
+				Arguments.of("có giờ sửa mà thiếu người sửa",
+						chenBanGhi("10", "10", "'Đã ghi nhận'", "false", "NULL", "now()")));
+	}
+
+	private static String chenBanGhi(String chiSo, String luong, String trangThai, String tang, String ghiChu,
+			String suaLuc) {
+		return """
+				INSERT INTO bang_ghi_chi_so (ma_dong_ho, ma_nv_ky_thuat, ky_ghi_chi_so, chi_so_ky_truoc,
+				    chi_so_hien_tai, luong_tieu_thu, trang_thai_ghi, tang_bat_thuong, ghi_chu_bat_thuong, sua_luc)
+				SELECT d.ma_dong_ho, k.ma_nv, '2020-01', 0, %s, %s, %s, %s, %s, %s
+				FROM dong_ho_tieu_thu d CROSS JOIN nhan_vien_ky_thuat k WHERE d.so_seri = 'SEED-DH-007' LIMIT 1"""
+			.formatted(chiSo, luong, trangThai, tang, ghiChu, suaLuc);
+	}
+
+	// Spec 0019, AC-1
+	@Test
+	void v23CoCotRangBuocVaIndexCuaXacMinh() {
+		assertThat(this.jdbc.queryForList(
+				"SELECT column_name FROM information_schema.columns WHERE table_name = 'bang_ghi_chi_so'",
+				String.class))
+			.contains("loai_su_co", "ket_qua_xac_minh", "loai_ngoai_le", "gia_tri_quay_vong", "chi_so_cuoi_cu",
+					"chi_so_dau_moi", "ghi_chu_xac_minh", "xac_minh_luc");
+		assertThat(this.jdbc.queryForList(
+				"SELECT conname FROM pg_constraint WHERE conrelid = 'bang_ghi_chi_so'::regclass", String.class))
+			.contains("chk_bgcs_da_ghi_nhan", "chk_bgcs_dong_ho_loi", "chk_bgcs_loai_su_co", "chk_bgcs_ket_qua_gia_tri",
+					"chk_bgcs_loai_ngoai_le_gia_tri", "chk_bgcs_chi_so_cuoi_cu", "chk_bgcs_chi_so_dau_moi",
+					"chk_bgcs_nguon_loi", "chk_bgcs_dut_niem_phong", "chk_bgcs_su_co_khong_so", "chk_bgcs_xac_minh_du",
+					"chk_bgcs_ket_qua", "chk_bgcs_ngoai_le_dau_vao", "chk_bgcs_ngoai_le_da_duyet", "chk_bgcs_quay_vong",
+					"chk_bgcs_thay_dong_ho", "chk_bgcs_xac_minh_khong_tang");
+		assertThat(this.jdbc.queryForObject("SELECT indexdef FROM pg_indexes WHERE indexname = 'idx_bgcs_cho_xac_minh'",
+				String.class))
+			.contains("ky_ghi_chi_so", "WHERE", "Chờ xác minh ngoại lệ");
+	}
+
+	/**
+	 * Mỗi trường hợp phải bị đúng ràng buộc đang kiểm chặn (spec 0019, AC-1). Dòng gốc là
+	 * một bản ghi chờ hợp lệ, mỗi trường hợp đổi vài cột.
+	 */
+	@ParameterizedTest(name = "{0}: {1}")
+	@MethodSource("xacMinhSai")
+	@Transactional
+	void dbTuChoiXacMinhSai(String rangBuoc, String truongHop, Map<String, String> doi) {
+		assertThatThrownBy(() -> this.jdbc.update(banGhiXacMinh(doi))).satisfies((ex) -> {
+			assertThat(sqlState(ex)).isEqualTo(CHECK_VIOLATION);
+			assertThat(LoiCoSoDuLieu.tenRangBuoc(ex)).contains(rangBuoc);
+		});
+	}
+
+	/** Dòng đúng của từng loại ngoại lệ, từ chối và sự cố đều qua mọi CHECK. */
+	@ParameterizedTest(name = "{0}")
+	@MethodSource("xacMinhDung")
+	@Transactional
+	void dbNhanXacMinhDung(String truongHop, Map<String, String> doi) {
+		assertThat(this.jdbc.update(banGhiXacMinh(doi))).isEqualTo(1);
+	}
+
+	/**
+	 * PostgreSQL kiểm CHECK theo thứ tự tên nên {@code chk_bgcs_ket_qua} chặn trước
+	 * {@code chk_bgcs_ket_qua_gia_tri}; ca này chỉ kiểm được là bị CHECK từ chối.
+	 */
+	@Test
+	@Transactional
+	void dbTuChoiKetQuaXacMinhLa() {
+		assertSqlState(CHECK_VIOLATION, () -> this.jdbc.update(banGhiXacMinh(xacMinh("'Khác'", Map.of()))));
+	}
+
+	static Stream<Arguments> xacMinhDung() {
+		return Stream.of(Arguments.of("chờ xác minh", Map.of()),
+				Arguments.of("chấp nhận số đọc", daDuyet("'Chấp nhận số đọc'", "50", Map.of())),
+				Arguments.of("quay vòng",
+						daDuyet("'Quay vòng số'", "950", Map.of("chi_so_hien_tai", "50", "gia_tri_quay_vong", "1000"))),
+				Arguments.of("thay đồng hồ",
+						daDuyet("'Thay đồng hồ'", "60", Map.of("chi_so_cuoi_cu", "120", "chi_so_dau_moi", "110"))),
+				Arguments.of("điều chỉnh", daDuyet("'Điều chỉnh'", "7", Map.of())),
+				Arguments.of("từ chối giữ số", tuChoi(Map.of())), Arguments.of("báo hỏng", loi(Map.of())));
+	}
+
+	static Stream<Arguments> xacMinhSai() {
+		return Stream.of(Arguments.of("chk_bgcs_chi_so_cuoi_cu", "chỉ số cuối cũ âm", Map.of("chi_so_cuoi_cu", "-1")),
+				Arguments.of("chk_bgcs_chi_so_dau_moi", "chỉ số đầu mới âm", Map.of("chi_so_dau_moi", "-1")),
+				Arguments.of("chk_bgcs_loai_ngoai_le_gia_tri", "loại ngoại lệ lạ", Map.of("loai_ngoai_le", "'Khác'")),
+				Arguments.of("chk_bgcs_da_ghi_nhan", "quay vòng lệch công thức",
+						daDuyet("'Quay vòng số'", "1", Map.of("chi_so_hien_tai", "50", "gia_tri_quay_vong", "1000"))),
+				Arguments.of("chk_bgcs_dong_ho_loi", "lỗi chưa xác minh mà giữ số",
+						loi(Map.of("chi_so_hien_tai", "150"))),
+				Arguments.of("chk_bgcs_loai_su_co", "loại sự cố lạ", loi(Map.of("loai_su_co", "'Mất'"))),
+				Arguments.of("chk_bgcs_nguon_loi", "lỗi không rõ nguồn", loi(Map.of("loai_su_co", "NULL"))),
+				Arguments.of("chk_bgcs_dut_niem_phong", "đứt niêm phong ghi nhận mà chưa duyệt",
+						Map.of("loai_su_co", "'Đứt niêm phong'", "trang_thai_ghi", "'Đã ghi nhận'", "luong_tieu_thu",
+								"50")),
+				Arguments.of("chk_bgcs_su_co_khong_so", "đồng hồ hỏng mà chờ xác minh",
+						Map.of("loai_su_co", "'Đồng hồ hỏng'")),
+				Arguments.of("chk_bgcs_xac_minh_du", "chỉ có giờ xác minh", Map.of("xac_minh_luc", "now()")),
+				Arguments.of("chk_bgcs_ket_qua", "đã duyệt mà vẫn chờ",
+						xacMinh("'Đã duyệt'", Map.of("loai_ngoai_le", "'Điều chỉnh'"))),
+				Arguments.of("chk_bgcs_ngoai_le_dau_vao", "điều chỉnh mà có giá trị quay vòng",
+						daDuyet("'Điều chỉnh'", "7", Map.of("gia_tri_quay_vong", "1000"))),
+				Arguments.of("chk_bgcs_ngoai_le_da_duyet", "có loại ngoại lệ mà chưa duyệt",
+						Map.of("loai_ngoai_le", "'Điều chỉnh'")),
+				Arguments.of("chk_bgcs_quay_vong", "quay vòng mà số không giảm",
+						daDuyet("'Quay vòng số'", "1050", Map.of("gia_tri_quay_vong", "1000"))),
+				Arguments.of("chk_bgcs_thay_dong_ho", "chỉ số cuối cũ nhỏ hơn kỳ trước",
+						daDuyet("'Thay đồng hồ'", "30", Map.of("chi_so_cuoi_cu", "90", "chi_so_dau_moi", "110"))),
+				Arguments.of("chk_bgcs_su_co_khong_so", "đồng hồ hỏng bị từ chối mà giữ số",
+						tuChoi(Map.of("loai_su_co", "'Đồng hồ hỏng'"))),
+				Arguments.of("chk_bgcs_xac_minh_khong_tang", "đã xác minh mà còn cờ tăng bất thường",
+						daDuyet("'Chấp nhận số đọc'", "50", Map.of("tang_bat_thuong", "true"))));
+	}
+
+	/**
+	 * {@code chk_bgcs_ngoai_le_dau_vao} đứng trước theo tên nên che mất ca này; gỡ nó
+	 * trong transaction của test để chắc {@code chk_bgcs_thay_dong_ho} tự đứng được.
+	 */
+	@Test
+	@Transactional
+	void dbThayDongHoThieuChiSoDauMoiTuBiChan() {
+		this.jdbc.execute("ALTER TABLE bang_ghi_chi_so DROP CONSTRAINT chk_bgcs_ngoai_le_dau_vao");
+		assertThatThrownBy(() -> this.jdbc.update(banGhiXacMinh(Map.of("chi_so_cuoi_cu", "120"))))
+			.satisfies((ex) -> assertThat(LoiCoSoDuLieu.tenRangBuoc(ex)).contains("chk_bgcs_thay_dong_ho"));
+	}
+
+	private static Map<String, String> xacMinh(String ketQua, Map<String, String> them) {
+		Map<String, String> doi = new LinkedHashMap<>();
+		doi.put("ket_qua_xac_minh", ketQua);
+		doi.put("ma_nvbql_xac_minh", "(SELECT ma_nv FROM nhan_vien_bql LIMIT 1)");
+		doi.put("xac_minh_luc", "now()");
+		doi.put("ghi_chu_xac_minh", "'x'");
+		doi.putAll(them);
+		return doi;
+	}
+
+	private static Map<String, String> daDuyet(String loai, String luong, Map<String, String> them) {
+		Map<String, String> doi = xacMinh("'Đã duyệt'", them);
+		doi.put("trang_thai_ghi", "'Đã ghi nhận'");
+		doi.put("loai_ngoai_le", loai);
+		doi.put("luong_tieu_thu", luong);
+		return doi;
+	}
+
+	private static Map<String, String> tuChoi(Map<String, String> them) {
+		Map<String, String> doi = xacMinh("'Từ chối'", them);
+		doi.put("trang_thai_ghi", "'Chưa ghi nhận/Đồng hồ lỗi'");
+		return doi;
+	}
+
+	private static Map<String, String> loi(Map<String, String> them) {
+		Map<String, String> doi = new LinkedHashMap<>();
+		doi.put("trang_thai_ghi", "'Chưa ghi nhận/Đồng hồ lỗi'");
+		doi.put("loai_su_co", "'Đồng hồ hỏng'");
+		doi.put("chi_so_hien_tai", "NULL");
+		doi.putAll(them);
+		return doi;
+	}
+
+	private static String banGhiXacMinh(Map<String, String> doi) {
+		Map<String, String> cot = new LinkedHashMap<>();
+		cot.put("ma_dong_ho", "d.ma_dong_ho");
+		cot.put("ma_nv_ky_thuat", "k.ma_nv");
+		cot.put("ky_ghi_chi_so", "'2020-01'");
+		cot.put("chi_so_ky_truoc", "100");
+		cot.put("chi_so_hien_tai", "150");
+		cot.put("trang_thai_ghi", "'Chờ xác minh ngoại lệ'");
+		cot.put("ghi_chu_bat_thuong", "'x'");
+		cot.putAll(doi);
+		return "INSERT INTO bang_ghi_chi_so (" + String.join(", ", cot.keySet()) + ") SELECT "
+				+ String.join(", ", cot.values()) + " FROM dong_ho_tieu_thu d CROSS JOIN nhan_vien_ky_thuat k"
+				+ " WHERE d.so_seri = 'SEED-DH-007' LIMIT 1";
+	}
+
 	// Spec 0016, AC-13
 	@Test
 	void seedPhuongTienPhuDuLoaiVaTrangThai() {
-		assertThat(count("SELECT count(*) FROM phuong_tien")).isEqualTo(7);
+		assertThat(count("SELECT count(*) FROM phuong_tien")).isEqualTo(8);
 		assertThat(count("SELECT count(DISTINCT loai_phuong_tien) FROM phuong_tien")).isEqualTo(4);
 		assertThat(count("SELECT count(DISTINCT trang_thai_dang_ky) FROM phuong_tien")).isEqualTo(5);
 		assertThat(count("SELECT count(*) FROM phuong_tien WHERE loai_phuong_tien = 'Xe đạp' AND bien_so IS NULL"))
@@ -326,13 +575,98 @@ class SchemaMigrationTest {
 		flyway.migrate();
 	}
 
+	// Spec 0021, AC-1
+	@Test
+	void v24CoRangBuocVaIndexCuaKhoTep() {
+		assertThat(this.jdbc.queryForList("SELECT conname FROM pg_constraint WHERE conrelid = 'tep_luu_tru'::regclass",
+				String.class))
+			.contains("chk_tep_luu_tru_ma", "chk_tlt_muc_dich", "chk_tlt_loai_noi_dung", "chk_tlt_dung_luong",
+					"chk_tlt_sha256", "uq_tlt_khoa_luu_tru", "fk_tlt_nguoi_tai");
+		assertThat(this.jdbc.queryForList("SELECT indexname FROM pg_indexes WHERE tablename = 'tep_luu_tru'",
+				String.class))
+			.contains("idx_tep_luu_tru_ma_nguoi_tai", "idx_tlt_chua_gan");
+		assertThat(this.jdbc.queryForList(
+				"SELECT conname FROM pg_constraint WHERE conrelid = 'bang_ghi_chi_so'::regclass", String.class))
+			.contains("fk_bgcs_anh_minh_chung", "uq_bgcs_anh_minh_chung");
+	}
+
+	// Spec 0021, AC-1: mỗi CHECK mới một ca
+	@ParameterizedTest(name = "{0}")
+	@MethodSource("tepSai")
+	@Transactional
+	void dbTuChoiTepSai(String rangBuoc, Map<String, String> doi) {
+		assertViPham(CHECK_VIOLATION, rangBuoc, () -> this.jdbc.update(chenTep(doi)));
+	}
+
+	static Stream<Arguments> tepSai() {
+		return Stream.of(Arguments.of("chk_tep_luu_tru_ma", Map.of("ma_tep", "'TEP1'")),
+				Arguments.of("chk_tlt_muc_dich", Map.of("muc_dich", "'Khác'")),
+				Arguments.of("chk_tlt_loai_noi_dung", Map.of("loai_noi_dung", "'text/html'")),
+				Arguments.of("chk_tlt_dung_luong", Map.of("dung_luong_byte", "0")),
+				Arguments.of("chk_tlt_sha256", Map.of("sha256", "repeat('G', 64)")));
+	}
+
+	// Spec 0021, AC-1: UNIQUE và khóa ngoại mới
+	@Test
+	@Transactional
+	void dbTuChoiTrungKhoaTep() {
+		this.jdbc.update(chenTep(Map.of("ma_tep", "'TLT90000001'")));
+		assertViPham("23505", "uq_tlt_khoa_luu_tru",
+				() -> this.jdbc.update(chenTep(Map.of("ma_tep", "'TLT90000002'"))));
+	}
+
+	@Test
+	@Transactional
+	void dbTuChoiNguoiTaiLa() {
+		assertViPham("23503", "fk_tlt_nguoi_tai",
+				() -> this.jdbc.update(chenTep(Map.of("ma_nguoi_tai", "'ND99999999'"))));
+	}
+
+	@Test
+	@Transactional
+	void dbTuChoiAnhKhongCoTep() {
+		assertViPham("23503", "fk_bgcs_anh_minh_chung",
+				() -> this.jdbc.update("UPDATE bang_ghi_chi_so SET anh_minh_chung = 'TLT99999999'"
+						+ " WHERE ma_ban_ghi = (SELECT min(ma_ban_ghi) FROM bang_ghi_chi_so)"));
+	}
+
+	@Test
+	@Transactional
+	void dbTuChoiHaiBanGhiChungMotAnh() {
+		this.jdbc.update(chenTep(Map.of("ma_tep", "'TLT90000001'")));
+		assertViPham("23505", "uq_bgcs_anh_minh_chung",
+				() -> this.jdbc.update("UPDATE bang_ghi_chi_so SET anh_minh_chung = 'TLT90000001' WHERE ma_ban_ghi IN"
+						+ " (SELECT ma_ban_ghi FROM bang_ghi_chi_so ORDER BY ma_ban_ghi LIMIT 2)"));
+	}
+
+	private static String chenTep(Map<String, String> doi) {
+		Map<String, String> cot = new LinkedHashMap<>();
+		cot.put("muc_dich", "'Ảnh chỉ số'");
+		cot.put("loai_noi_dung", "'image/jpeg'");
+		cot.put("dung_luong_byte", "1");
+		cot.put("sha256", "repeat('a', 64)");
+		cot.put("khoa_luu_tru", "'2026/11/thu'");
+		cot.put("ma_nguoi_tai", "(SELECT min(ma_nguoi_dung) FROM nguoi_dung_he_thong)");
+		cot.put("tai_luc", "now()");
+		cot.putAll(doi);
+		return "INSERT INTO tep_luu_tru (" + String.join(", ", cot.keySet()) + ") VALUES ("
+				+ String.join(", ", cot.values()) + ")";
+	}
+
+	private void assertViPham(String sqlState, String rangBuoc, ThrowingCallable viec) {
+		assertThatThrownBy(viec).satisfies(ex -> {
+			assertThat(LoiCoSoDuLieu.sqlState(ex)).contains(sqlState);
+			assertThat(LoiCoSoDuLieu.tenRangBuoc(ex)).contains(rangBuoc);
+		});
+	}
+
 	// AC-1, AC-3; spec 0009 thêm dang_nhap_sai_dinh_danh
 	@Test
 	void flywayTaoDuBonMuoiBaBang() {
 		List<String> bang = tenCacBang();
-		assertThat(bang).hasSize(43)
+		assertThat(bang).hasSize(45)
 			.contains("quan_tri_vien", "nhan_vien_bao_ve", "phien_dang_nhap", "yeu_cau_dat_lai_mat_khau",
-					"dang_nhap_sai_dinh_danh");
+					"dang_nhap_sai_dinh_danh", "phan_cong_toa_nha");
 	}
 
 	// AC-3
@@ -355,12 +689,12 @@ class SchemaMigrationTest {
 		assertThat(cot).isEmpty();
 	}
 
-	// AC-2, AC-4: 36 bảng có tiền tố, mỗi bảng một sequence
+	// AC-2, AC-4: 37 bảng có tiền tố, mỗi bảng một sequence
 	@Test
 	void moiBangCoTienToCoMotSequence() {
 		assertThat(
 				count("SELECT count(*) FROM pg_sequences WHERE schemaname = 'public' AND sequencename LIKE 'seq\\_%'"))
-			.isEqualTo(36);
+			.isEqualTo(37);
 	}
 
 	// AC-2: mục sửa 7, mọi cột khóa ngoại có index bắt đầu bằng nó
@@ -388,7 +722,7 @@ class SchemaMigrationTest {
 				"tien_ich_noi_khu.ten_tien_ich", "thiet_bi_ky_thuat.ten_thiet_bi", "mau_checklist.ten_checklist",
 				"hang_muc_checklist.ten_hang_muc_kiem_tra", "ke_hoach_bao_tri.ten_ke_hoach", "tep_dinh_kem.ten_tep",
 				"phieu_yeu_cau_ho_tro.tieu_de", "thong_bao_van_hanh.tieu_de", "dot_khao_sat.tieu_de",
-				"can_ho.tien_ich_ly_do");
+				"can_ho.tien_ich_ly_do", "tep_luu_tru.ten_goc");
 	}
 
 	// AC-9

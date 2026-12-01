@@ -228,6 +228,7 @@ describe("KhoiPhuongTien trên ChiTietCanHo", () => {
     get.mockImplementation((url: string) => {
       if (url === "/api/v1/apartments/{apartmentId}") return Promise.resolve(CAN_HO);
       if (url === "/api/v1/apartments/{apartmentId}/residents") return Promise.resolve(RESIDENTS);
+      if (url === "/api/v1/apartments/{apartmentId}/meters") return Promise.resolve({ dangDung: [], daNgung: [] });
       if (url === "/api/v1/apartments/{apartmentId}/vehicles") {
         failCount += 1;
         if (failCount <= 2) {

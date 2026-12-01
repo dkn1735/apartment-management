@@ -205,9 +205,12 @@ describe("Màn hình /ho-so-cu-tru (spec 0015, AC-16, AC-17, AC-18)", () => {
     const cotTaoLuc = screen.getByRole("columnheader", { name: /Tạo lúc/ });
     expect(cotTaoLuc).toHaveAttribute("aria-sort", "descending");
     expect(screen.getAllByRole("columnheader")).toHaveLength(9);
+    expect(screen.getByRole("columnheader", { name: "Thao tác" })).toBeInTheDocument();
 
     // Dòng Chờ xác minh có Duyệt + Từ chối
-    expect(screen.getByRole("button", { name: "Duyệt đề nghị cư trú của Đặng Tạm Trú" })).toBeInTheDocument();
+    const nutDuyet = screen.getByRole("button", { name: "Duyệt đề nghị cư trú của Đặng Tạm Trú" });
+    expect(nutDuyet).toBeInTheDocument();
+    expect(nutDuyet).toHaveAttribute("data-size", "icon-sm");
     expect(screen.getByRole("button", { name: "Từ chối đề nghị cư trú của Đặng Tạm Trú" })).toBeInTheDocument();
 
     // Dòng Hợp lệ đang ở có Sửa + Kết thúc cư trú

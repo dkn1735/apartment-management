@@ -12,3 +12,6 @@ Thumbs.db
 *.iml
 
 .playwright-mcp/
+
+# Tệp tải lên khi chạy dev (spec 0021)
+backend/data/

@@ -27,7 +27,7 @@ class AppPropertiesTest {
 				"app.security.session-max-lifetime=P30D", "app.security.refresh-reuse-grace=PT30S",
 				"app.security.session-retention=P30D", "app.security.session-cleanup-cron=0 0 3 * * *",
 				"app.security.password-reset-ttl=PT30M", "app.public-url=http://localhost:3000",
-				"app.mail.from=chungcu@localhost");
+				"app.mail.from=chungcu@localhost", "app.tep.thu-muc=tep", "app.tep.cron-don=0 17 * * * *");
 
 	@Test
 	void thieuJwtSecretThiKhongKhoiDong() {
@@ -134,6 +134,16 @@ class AppPropertiesTest {
 				.hasMessageContaining("APP_PUBLIC_URL phải bắt đầu bằng http:// hoặc https://"));
 		this.runner.withPropertyValues(KHOA_HOP_LE, "app.public-url=https://x.vn/")
 			.run(context -> assertThat(context.getBean(AppProperties.class).publicUrl()).isEqualTo("https://x.vn"));
+	}
+
+	// Spec 0021, AC-10: prod để trống thì không khởi động
+	@Test
+	void thieuThuMucTepThiKhongKhoiDong() {
+		this.runner.withPropertyValues(KHOA_HOP_LE, "app.tep.thu-muc=")
+			.run(context -> assertThat(context).hasFailed()
+				.getFailure()
+				.rootCause()
+				.hasMessageContaining("Thiếu APP_TEP_THU_MUC (thư mục lưu tệp)"));
 	}
 
 	@Configuration(proxyBeanMethods = false)

@@ -1,6 +1,6 @@
 # Scope: Hệ thống Quản lý Chung cư
 
-Hệ thống quản lý vận hành chung cư cho ban quản lý (BQL), kỹ thuật, kế toán, ban quản trị (BQT) và cư dân: căn hộ, cư trú, điện nước, phí, thanh toán, sự cố, bảo trì, tiện ích, thông báo, khảo sát và báo cáo. Đồ án IT3930 của nhóm 2 người, backend Java Spring Boot, frontend NextJS, cơ sở dữ liệu PostgreSQL. Đợt này làm nền tảng và phân hệ Xác thực & Bảo mật trước, rồi tới UC01 Căn hộ & Tòa nhà và UC02 Cư trú & Nhân khẩu; 10 phân hệ nghiệp vụ còn lại nằm ở mục Deferred.
+Hệ thống quản lý vận hành chung cư cho ban quản lý (BQL), kỹ thuật, kế toán, ban quản trị (BQT) và cư dân: căn hộ, cư trú, điện nước, phí, thanh toán, sự cố, bảo trì, tiện ích, thông báo, khảo sát và báo cáo. Đồ án IT3930 của nhóm 2 người, backend Java Spring Boot, frontend NextJS, cơ sở dữ liệu PostgreSQL. Đợt này làm nền tảng và phân hệ Xác thực & Bảo mật trước, rồi tới UC01 Căn hộ & Tòa nhà, UC02 Cư trú & Nhân khẩu và UC03 Chỉ số tiêu thụ; 9 phân hệ nghiệp vụ còn lại nằm ở mục Deferred.
 
 **Build approach:** Tracer Bullet (mỗi lát cắt chạy thật xuyên suốt DB, API và giao diện; lát sau làm dày thêm một đoạn của đường đã chạy).
 **Workflow:** Beta (sau `/develop` chạy `/check verify`, rồi `/test`). Đây là mức kỹ lưỡng mặc định của dự án. Từ tính năng 17 trở đi, mỗi tính năng đi theo năm bước: `/architect` một spec cho cả backend lẫn frontend, `/develop <feature> backend`, `/check verify <feature> backend` (chỉ API và database), `/develop <feature> frontend`, rồi `/check verify <feature>` cho cả hai phần; sau đó `/test` như cũ. Nhánh git theo phân hệ (`feat/<phân hệ>`, ví dụ `feat/cutru`), mỗi tính năng nhỏ trong phân hệ là một commit khi xong cả backend lẫn frontend. `/architect` là điểm dừng đầu tiên nên ghé khi một tính năng còn quyết định chưa chốt, nhưng bạn có thể bỏ qua nếu đã biết cách làm. Tính năng nào cũng có thể mang tag riêng (ví dụ `· GA`) để làm kỹ hơn hoặc nhẹ hơn.
@@ -32,6 +32,12 @@ Tài liệu nguồn: `sql/database_schema_quan_ly_chung_cu.sql` (38 bảng) và 
 | 17  | Hồ sơ cư trú căn hộ                  | Slice 13   | done        |
 | 18  | Đề nghị cư trú & tra cứu hồ sơ       | Slice 14   | done        |
 | 19  | Phương tiện gửi xe căn hộ            | Slice 15   | done        |
+| 20  | Danh mục & quản lý đồng hồ           | Slice 16   | done        |
+| 21  | Ghi & sửa chỉ số hằng tháng          | Slice 17   | done        |
+| 22  | Đồng hồ lỗi & xác minh ngoại lệ      | Slice 18   | done        |
+| 23  | Tổng hợp chỉ số cho kế toán          | Slice 19   | done        |
+| 24  | Ảnh minh chứng chỉ số                | Slice 20   | done        |
+| 25  | Gán nhân viên vào tòa nhà            | Slice 21   | done        |
 
 ## Foundations
 
@@ -350,12 +356,141 @@ spec [0016](../specs/0016-phuong-tien-gui-xe-can-ho/index.md) · code in `backen
 - [x] Verify it: `/check verify phương tiện gửi xe căn hộ`
 - [x] Test it: `/test phương tiện gửi xe căn hộ`
 
+## Slice 16: Danh mục & quản lý đồng hồ
+
+### 20. Danh mục & quản lý đồng hồ · done
+
+Phần đầu của UC03. BQL và kỹ thuật xem đồng hồ điện, nước của căn hộ và khu vực dùng chung theo tòa, kèm tình trạng ghi của kỳ hiện tại (`API-UC03-01`); BQL lắp mới, ngừng dùng và thay đồng hồ (ngoài 81 API). Cần chốt kỳ hiện tại là tháng đang chạy theo giờ hệ thống, cách tách tình trạng của đồng hồ khỏi tình trạng ghi theo kỳ (cột `trang_thai_dong_ho` đang gộp cả hai), mỗi căn được mấy đồng hồ cho mỗi loại, và chỉ số đầu của đồng hồ mới hoặc đồng hồ thay thế.
+**Done when:** BQL thêm, ngừng dùng và thay được đồng hồ kèm nhật ký kiểm toán; BQL và kỹ thuật lọc được danh sách có phân trang trên `/chi-so` và thấy đồng hồ nào chưa ghi trong kỳ; đồng hồ của căn hiện trên trang chi tiết căn hộ cho đúng vai trò; có dữ liệu mẫu.
+
+spec [0017](../specs/0017-quan-ly-dong-ho/index.md) · code in `backend/src/main/java/vn/edu/hust/chungcu/chiso`, `frontend/src/lib/chi-so.ts`, `frontend/src/app/(app)/chi-so/`, `frontend/src/app/(app)/can-ho/khoi-dong-ho.tsx`, `frontend/src/lib/phan-quyen/muc-chuc-nang.ts`
+
+- [x] Design it (spec): `/architect danh mục & quản lý đồng hồ`
+- [x] Build backend: `/develop danh mục & quản lý đồng hồ backend`
+  - [x] Đường mỏng: `V21`, package `chiso`, `GET /meters`, lắp đồng hồ kèm chống trùng và nhật ký (AC-1, AC-2, AC-4, AC-7, AC-8, AC-9, AC-14, AC-15)
+  - [x] Vòng đời: sửa, ngừng, thay trong một transaction, test chạy song song (AC-10 đến AC-15)
+  - [x] Đọc đủ và dữ liệu mẫu: bộ lọc, đồng hồ của căn theo góc nhìn, `R__seed_06`, OpenAPI (AC-3, AC-5, AC-6, AC-16)
+- [x] Verify backend: `/check verify danh mục & quản lý đồng hồ backend`
+- [x] Build frontend: `/develop danh mục & quản lý đồng hồ frontend`
+  - [x] Trang `/chi-so` với bộ lọc và đếm nhanh, khối đồng hồ ở trang căn (AC-17, AC-18, AC-20)
+  - [x] Hộp thoại lắp, sửa, thay, ngừng và kiểm WCAG AA (AC-19, AC-20)
+- [x] Verify it: `/check verify danh mục & quản lý đồng hồ`
+- [x] Test it: `/test danh mục & quản lý đồng hồ`
+
+## Slice 17: Ghi & sửa chỉ số hằng tháng
+
+### 21. Ghi & sửa chỉ số hằng tháng · done
+
+Kỹ thuật chọn đồng hồ, xem chỉ số kỳ trước, loại và vị trí lắp (`API-UC03-02`), rồi nhập chỉ số kỳ hiện tại để hệ thống tính lượng tiêu thụ (`API-UC03-03`, chưa kèm ảnh). Kỹ thuật hoặc BQL sửa được bản ghi của kỳ hiện tại kèm lý do (ngoài 81 API). Cần chốt xử lý chỉ số nhỏ hơn kỳ trước (file đặc tả vừa ghi lỗi 400, vừa có luồng BQL xác minh ngoại lệ ở `API-UC03-05`), ngưỡng nào là tăng bất thường, và chỉ số kỳ trước của lần ghi đầu tiên.
+**Done when:** kỹ thuật ghi được chỉ số trên màn hình dùng tốt ở điện thoại và thấy lượng tiêu thụ; ghi trùng đồng hồ trong cùng kỳ bị từ chối với mã lỗi rõ ràng; chỉ số nhỏ hơn kỳ trước không được tính như bản ghi bình thường; sửa chỉ số bắt buộc lý do và có nhật ký kiểm toán giá trị cũ, mới.
+
+spec [0018](../specs/0018-ghi-sua-chi-so/index.md) · code in `backend/src/main/java/vn/edu/hust/chungcu/chiso`, `frontend/src/lib/chi-so.ts`, `frontend/src/app/(app)/chi-so/`, `frontend/src/lib/phan-quyen/muc-chuc-nang.ts`, `frontend/src/lib/api/error-messages.ts`
+
+- [x] Design it (spec): `/architect ghi & sửa chỉ số hằng tháng`
+- [x] Build backend: `/develop ghi & sửa chỉ số hằng tháng backend`
+  - [x] Đường mỏng: `V22`, hai hàm mới ở `auth`, `PhanLoaiChiSo`, `GET .../readings/previous`, `POST /meter-readings` kèm khóa, luật bất thường và nhật ký, `tinhTrangKy` lặp được (AC-1 đến AC-6, AC-10, AC-11, AC-12)
+  - [x] Sửa và seed: `PUT /meter-readings/{readingId}`, test song song, `R__seed_06`, OpenAPI (AC-7, AC-8, AC-9, AC-11, AC-12, AC-13)
+- [x] Verify backend: `/check verify ghi & sửa chỉ số hằng tháng backend`
+- [x] Build frontend: `/develop ghi & sửa chỉ số hằng tháng frontend`
+  - [x] Đường ghi: `/chi-so/ghi`, `/chi-so/[maDongHo]` với cảnh báo, kết quả, đồng hồ tiếp theo (AC-14 đến AC-17, AC-19)
+  - [x] Sửa và hoàn tất: form sửa, cột thao tác trên `/chi-so`, câu lỗi, WCAG AA (AC-15, AC-18, AC-19)
+- [x] Verify it: `/check verify ghi & sửa chỉ số hằng tháng`
+- [x] Test it: `/test ghi & sửa chỉ số hằng tháng`
+
+## Slice 18: Đồng hồ lỗi & xác minh ngoại lệ
+
+### 22. Đồng hồ lỗi & xác minh ngoại lệ · done
+
+Kỹ thuật báo đồng hồ hỏng, đứt niêm phong hoặc không tiếp cận được (`API-UC03-04`); BQL xác minh các bản ghi bất thường như thay đồng hồ, quay vòng số hoặc số liệu cần giải trình (`API-UC03-05`). Cần chốt vòng đời trạng thái bản ghi, cách tính lượng tiêu thụ khi duyệt, BQL từ chối thì sao, và nối với việc thay đồng hồ ở tính năng 20.
+**Done when:** kỹ thuật gửi được báo cáo đồng hồ lỗi kèm lý do; BQL thấy hàng đợi chờ xác minh, duyệt hoặc từ chối được; lượng tiêu thụ sau khi duyệt không âm; mọi quyết định có nhật ký kiểm toán.
+
+spec [0019](../specs/0019-dong-ho-loi-xac-minh/index.md) · code in `backend/src/main/java/vn/edu/hust/chungcu/chiso`, `frontend/src/lib/xac-minh-chi-so.ts`, `frontend/src/app/(app)/chi-so/`, `frontend/src/lib/phan-quyen/muc-chuc-nang.ts`, `frontend/src/lib/api/error-messages.ts`
+
+- [x] Design it (spec): `/architect đồng hồ lỗi & xác minh ngoại lệ`
+- [x] Build backend: `/develop đồng hồ lỗi & xác minh ngoại lệ backend`
+  - [x] Đường mỏng: `V23`, `LuongNgoaiLe`, `POST .../exception-report`, `PUT .../verify-exception` kèm khóa và luật, trường mới của bản ghi, nhật ký (AC-1 đến AC-4, AC-6 đến AC-8, AC-11, AC-12, AC-19)
+  - [x] Dây chuyền, hàng đợi và sửa: `DayChuyenKyTruoc`, `GET /meter-readings`, đổi `PUT` sửa, `R__seed_06`, OpenAPI (AC-5, AC-9, AC-10, AC-12, AC-13, AC-19)
+- [x] Verify backend: `/check verify đồng hồ lỗi & xác minh ngoại lệ backend`
+- [x] Build frontend: `/develop đồng hồ lỗi & xác minh ngoại lệ frontend`
+  - [x] Trang đồng hồ: báo sự cố, ghi lại bản ghi lỗi, hiện bản ghi đã duyệt và bị từ chối, link trên `/chi-so` (AC-16, AC-17, AC-18)
+  - [x] Hàng đợi và hoàn tất: `/chi-so/xac-minh`, hộp thoại xác minh dùng chung, câu lỗi, WCAG AA (AC-14 đến AC-18)
+- [x] Verify it: `/check verify đồng hồ lỗi & xác minh ngoại lệ`
+- [x] Test it: `/test đồng hồ lỗi & xác minh ngoại lệ`
+
+## Slice 19: Tổng hợp chỉ số cho kế toán
+
+### 23. Tổng hợp chỉ số cho kế toán · done
+
+Kế toán lấy lượng tiêu thụ điện, nước của mọi căn hộ trong một kỳ để chuyển sang tính phí (`API-UC03-06`). Đây là đầu vào của UC04, nên cần chốt hình dạng dữ liệu, bản ghi nào được coi là hợp lệ để tính phí, cách báo căn còn thiếu hoặc chờ xác minh, và khóa sửa chỉ số đã dùng để tính phí ra sao.
+**Done when:** kế toán xem được tổng hợp theo kỳ và tòa trên `/chi-so/tong-hop`; chỉ bản ghi hợp lệ được tính vào số liệu; căn thiếu số hoặc đang chờ xác minh được chỉ rõ; vai trò không phải kế toán bị chặn.
+
+spec [0020](../specs/0020-tong-hop-chi-so-ke-toan/index.md) · code in `backend/src/main/java/vn/edu/hust/chungcu/chiso`, `frontend/src/lib/tong-hop-chi-so.ts`, `frontend/src/app/(app)/chi-so/tong-hop/`, `frontend/src/lib/phan-quyen/muc-chuc-nang.ts`
+
+- [x] Design it (spec): `/architect tổng hợp chỉ số cho kế toán`
+- [x] Build backend: `/develop tổng hợp chỉ số cho kế toán backend`
+  - [x] Đường mỏng: một câu SQL đồng hồ và bản ghi kỳ, đoạn bản ghi, tình trạng dòng, `TongHopKyService.theoKy`, `GET /meter-readings/batch` (AC-1, AC-2, AC-4, AC-5, AC-7 đến AC-9)
+  - [x] Đầy đủ: đoạn ngừng, số tổng hợp và nhãn tính lại, đủ bộ lọc và `sort`, `GET .../batch/summary`, test seed, OpenAPI (AC-2 đến AC-6, AC-8, AC-13, AC-14)
+- [x] Verify backend: `/check verify tổng hợp chỉ số cho kế toán backend`
+- [x] Build frontend: `/develop tổng hợp chỉ số cho kế toán frontend`
+  - [x] Đường mỏng: mục `"Tổng hợp chỉ số"`, trang `/chi-so/tong-hop` với kỳ, tòa, bảng có phân trang (AC-10, AC-11)
+  - [x] Hoàn tất: khối tóm tắt, đủ bộ lọc, mở rộng dòng với đoạn và nhãn, WCAG AA (AC-11, AC-12)
+- [x] Verify it: `/check verify tổng hợp chỉ số cho kế toán`
+- [x] Test it: `/test tổng hợp chỉ số cho kế toán`
+
+## Slice 20: Ảnh minh chứng chỉ số
+
+### 24. Ảnh minh chứng chỉ số · done
+
+Kỹ thuật đính ảnh chụp đồng hồ khi ghi chỉ số hoặc báo lỗi, BQL xem ảnh khi xác minh (phần ảnh của `API-UC03-03`). Cần chốt nơi lưu tệp, giới hạn loại và dung lượng, quyền xem ảnh và thời gian giữ; quyết định này nên dùng lại được cho tệp đính kèm của UC06.
+**Done when:** tải ảnh lên được từ điện thoại và gắn với bản ghi chỉ số; tệp sai loại hoặc quá lớn bị từ chối rõ ràng; chỉ người có quyền xem được ảnh.
+
+spec [0021](../specs/0021-anh-minh-chung-chi-so/index.md) · code in `backend/src/main/java/vn/edu/hust/chungcu/common/tep/`, `backend/src/main/java/vn/edu/hust/chungcu/chiso/`, `frontend/src/components/form/chon-anh-minh-chung.tsx`, `frontend/src/lib/anh-chi-so.ts`, `frontend/src/app/(app)/chi-so/`
+
+- [x] Design it (spec): `/architect ảnh minh chứng chỉ số`
+- [x] Build backend: `/develop ảnh minh chứng chỉ số backend`
+  - [x] Đường mảnh: `V24`, `common.tep` (`TepService`, `LuuTruTep` trên đĩa, cấu hình và kiểm thư mục), `POST /meter-readings/photos`, `maTepAnh` ở `POST /meter-readings` với gắn trong transaction, `GET .../{readingId}/photo` theo phạm vi (AC-1, AC-2, AC-4, AC-7, AC-8, AC-10)
+  - [x] Làm dày: đủ lỗi tải lên và test 25 MB qua cổng thật, luật ảnh bắt buộc, báo sự cố và `PUT`, nhật ký, job dọn, compose, `Dockerfile`, mã lỗi, OpenAPI (AC-3, AC-5, AC-6, AC-9, AC-10, AC-15)
+- [x] Verify backend: `/check verify ảnh minh chứng chỉ số backend`
+- [x] Build frontend: `/develop ảnh minh chứng chỉ số frontend`
+  - [x] Đường mảnh: `apiTep`, `ChonAnhMinhChung` (thu nhỏ, tải ngay, thử lại) trên form ghi, ảnh trên `ket-qua-ban-ghi-card` (AC-12, AC-13, AC-14)
+  - [x] Hoàn tất: form sửa và báo sự cố, ảnh bắt buộc, hộp thoại xác minh, cột hàng đợi, câu lỗi, `/dev/ui`, WCAG AA, kiểm qua proxy Next.js (AC-11, AC-13 đến AC-16)
+- [x] Verify it: `/check verify ảnh minh chứng chỉ số` (kèm điện thoại thật)
+- [x] Test it: `/test ảnh minh chứng chỉ số`
+
+## Slice 21: Gán nhân viên vào tòa nhà
+
+### 25. Gán nhân viên vào tòa nhà · done · GA
+
+Hiện mọi nhân viên phụ trách mọi tòa (giả định từ spec 0004, 0006). Tính năng này thêm bảng gán và màn hình quản lý việc gán, để BQL, kỹ thuật và bảo vệ chỉ làm việc trong tòa được gán, còn BQT và kế toán vẫn thấy toàn khu. Cần chốt ai được gán và gỡ, nhân viên chưa được gán thì thấy gì, dữ liệu sẵn có chuyển sang thế nào, người có nhiều vai trò tính phạm vi ra sao, tòa vừa thêm được gán cho người tạo (spec 0011), và phạm vi quản lý tài khoản của BQL có thu hẹp theo tòa không (spec 0008).
+**Done when:** người có quyền gán và gỡ được nhân viên khỏi tòa trên giao diện, có nhật ký kiểm toán; BQL, kỹ thuật và bảo vệ chỉ thấy và thao tác được dữ liệu của tòa được gán trên cả API lẫn giao diện (`phamVi.maToaNha` đúng ở trang hồ sơ); BQT và kế toán vẫn thấy mọi tòa; tòa BQL vừa tạo thì họ thấy ngay; có dữ liệu mẫu cho nhân viên phụ trách các tòa khác nhau.
+
+spec [0022](../specs/0022-gan-nhan-vien-toa-nha/index.md) · code in `backend/src/main/java/vn/edu/hust/chungcu/auth/`, `backend/src/main/java/vn/edu/hust/chungcu/canho/service/ThemToaNhaService.java`, `backend/src/main/resources/db/migration/V25__phan_cong_toa_nha.sql`, `backend/src/main/resources/db/seed/R__seed_07_phan_cong.sql`, `frontend/src/app/(app)/tai-khoan/[ma]/`, `frontend/src/app/(app)/toa-nha/[maToaNha]/`
+
+- [x] Design it (spec): `/architect gán nhân viên vào tòa nhà`
+- [x] Build backend: `/develop gán nhân viên vào tòa nhà backend`
+  - [x] Đường mỏng: `V25`, `PhamViTinhToan` đọc phân công, `GET` và `PUT /accounts/{ma}/buildings` có khóa, mã lỗi, nhật ký, seed gán tòa A cho nhân viên cũ (AC-1, AC-2, AC-4 đến AC-9, AC-13, AC-14)
+  - [x] Phân công tự động và danh sách nhân viên: gán người tạo tòa, xóa khi mất vai trò theo tòa, `GET /buildings/{id}/staff` (AC-10, AC-11, AC-12)
+  - [x] Seed tòa B và test ngoài phạm vi thật ở `canho`, `cutru`, `phuongtien`, `chiso`, sửa assert seed và test cũ, OpenAPI (AC-3, AC-14)
+- [x] Verify backend: `/check verify gán nhân viên vào tòa nhà backend`
+- [x] Build frontend: `/develop gán nhân viên vào tòa nhà frontend`
+  - [x] Thẻ "Tòa phụ trách" trên `/tai-khoan/[ma]` và thẻ "Nhân viên phụ trách" trên `/toa-nha/[maToaNha]`, WCAG AA (AC-15 đến AC-18)
+- [x] Verify it: `/check verify gán nhân viên vào tòa nhà`
+- [x] Test it: `/test gán nhân viên vào tòa nhà`
+- [x] Review it (fresh model): `/check review gán nhân viên vào tòa nhà`
+- [ ] Document it: `/document gán nhân viên vào tòa nhà`
+
 ## Deferred
 
 Ngoài phạm vi đợt này, ghi lại để kế hoạch trung thực. Mỗi phân hệ sẽ được chia thành các tính năng nhỏ khi bạn chạy lại `/scope` tới lượt nó.
 
 - **Giới hạn đăng nhập theo IP**: chống dò rải trên nhiều tài khoản và giảm việc cố tình khóa tài khoản người khác; cần chốt có tin `X-Forwarded-For` sau proxy hay không · needs a decision · from spec 0009
-- **UC03 Chỉ số tiêu thụ**: đồng hồ điện nước, ghi chỉ số, ngoại lệ (6 API) · needs a decision
+- **Mở, chốt và ghi bù kỳ chỉ số**: kỳ hiện tính theo tháng đang chạy, nên tháng bị lỡ không ghi bù được; làm khi cần khóa sổ kỳ hoặc ghi muộn (ngoài 81 API) · needs a decision · from UC03
+- **Cư dân xem lịch sử tiêu thụ**: cư dân xem chỉ số và lượng điện, nước của căn mình qua các kỳ (ngoài 81 API) · needs a decision · from UC03
+- **Hủy quyết định xác minh chỉ số**: BQL hoàn tác một lần duyệt hoặc từ chối nhầm; hiện không làm được, phải sửa trong database · needs a decision · from spec 0019
+- **Siết kho tệp dùng chung**: giới hạn số tệp chưa gắn mỗi người, job đối chiếu tệp lạc trên đĩa, quy định thời gian giữ ảnh và hướng dẫn sao lưu volume `tep-data-prod` · needs a decision · from spec 0021
+- **BQL xem ảnh cũ đã thay của bản ghi chỉ số**: hiện ảnh cũ chỉ còn trên đĩa và trong nhật ký (ngoài 81 API) · needs a decision · from spec 0021
+- **Xuất tổng hợp chỉ số ra tệp**: kế toán tải tổng hợp của kỳ và tòa ra CSV (ngoài 81 API) · needs a decision · from spec 0020
+- **Lượng đồng hồ khu vực chung**: kế toán xem lượng của đồng hồ khu vực dùng chung để đối chiếu tổng tòa hoặc phân bổ (ngoài 81 API) · needs a decision · from spec 0020
 - **UC04 Tài chính & Công nợ**: biểu phí, tính phí, phát hành, đối soát (9 API) · needs a decision · GA
 - **UC05 Thanh toán trực tuyến**: cổng thanh toán, webhook, biên nhận (5 API) · needs a decision · GA
 - **UC06 Service Desk**: ticket cư dân, tệp đính kèm (4 API) · needs a decision
@@ -365,7 +500,8 @@ Ngoài phạm vi đợt này, ghi lại để kế hoạch trung thực. Mỗi p
 - **UC10 Thông báo & truyền thông**: soạn, phát hành, lượt đọc (5 API) · needs a decision
 - **UC11 Khảo sát & biểu quyết**: đợt khảo sát, nộp phiếu, kết quả (6 API) · needs a decision
 - **UC12 Báo cáo & thống kê**: KPI, báo cáo, xuất file nền (5 API) · needs a decision
-- **Gán nhân viên vào tòa nhà**: bảng gán để `phamVi.maToaNha` của nhân viên đúng khi khu có nhiều nhóm phụ trách riêng; hiện giả định nhân viên phụ trách mọi tòa; khi làm, tòa vừa thêm cần gán cho người tạo · needs a decision · from spec 0004, spec 0011
+- **Thu hẹp phạm vi tài khoản của BQL theo tòa**: BQL chỉ thấy tài khoản cư dân của tòa mình phụ trách; cần chốt cư dân chưa có hồ sơ cư trú thì ai thấy · needs a decision · from spec 0022
+- **Phạm vi tòa riêng theo từng vai trò**: người vừa có vai trò toàn khu (BQT, kế toán) vừa có vai trò theo tòa chỉ ghi được ở tòa được gán; phải đổi `PhamViTruyCap` và các chỗ kiểm phạm vi · needs a decision · from spec 0022
 - **Sửa và xóa tòa nhà, tầng**: sửa tên, địa chỉ tòa; xóa tòa hoặc tầng chưa có căn hộ (ngoài 81 API) · needs a decision · from spec 0011
 - **Xóa căn hộ và đổi tầng của căn nhập nhầm**: xóa căn chưa có dữ liệu liên quan, chuyển căn sang tầng khác (ngoài 81 API) · needs a decision · from spec 0012
 - **Tầng hầm và đánh số tầng đặc biệt**: tầng hầm, tầng lửng, bỏ số 13; mô hình hiện chỉ có tầng 1 đến 99 liên tục · needs a decision · from spec 0011

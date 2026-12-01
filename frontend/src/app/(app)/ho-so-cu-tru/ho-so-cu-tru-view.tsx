@@ -134,7 +134,7 @@ const columns = col.columns([
   }),
   col.display({
     id: "hanhDong",
-    header: "Hành động",
+    header: "Thao tác",
     cell: (info) => <HanhDongDongHoSo hoSo={info.row.original} />,
   }),
 ]);
@@ -143,7 +143,7 @@ function HanhDongDongHoSo({ hoSo }: { hoSo: HoSoCuTru }) {
   const homNay = ngayHomNay();
   if (hoSo.trangThaiHoSo === "Chờ xác minh") {
     return (
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-1">
         <DuyetDeNghiDialog hoSo={hoSo} />
         <TuChoiDeNghiDialog hoSo={hoSo} />
       </div>
@@ -153,7 +153,7 @@ function HanhDongDongHoSo({ hoSo }: { hoSo: HoSoCuTru }) {
     const choSua = coTheSuaHoSoCuTru(hoSo, homNay);
     const laHuySom = laHoSoChuaBatDau(hoSo, homNay);
     return (
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-1">
         {choSua && <SuaHoSoCuTruDialog hoSo={hoSo} />}
         <KetThucCuTruDialog hoSo={hoSo} laHuySom={laHuySom} />
       </div>

@@ -1,4 +1,5 @@
-import { Plus, Trash2 } from "lucide-react";
+import { Check, ClipboardPen, Pencil, Plus, PowerOff, Trash2 } from "lucide-react";
+import { TableActionButton } from "@/components/data/table-action-button";
 import { Button } from "@/components/ui/button";
 import { DemoGroup } from "./demo-section";
 
@@ -41,6 +42,15 @@ export function ButtonDemo() {
           <Button variant="outline" disabled>
             Vô hiệu
           </Button>
+        </div>
+      </DemoGroup>
+      <DemoGroup label="Nút thao tác bảng và Tooltip">
+        <div className="flex flex-wrap items-center gap-1">
+          <TableActionButton icon={Pencil} tone="neutral" tooltip="Sửa hồ sơ" />
+          <TableActionButton icon={ClipboardPen} tone="primary" tooltip="Ghi chỉ số" href="#nut" />
+          <TableActionButton icon={Check} tone="success" tooltip="Duyệt đề nghị" />
+          <TableActionButton icon={PowerOff} tone="danger" tooltip="Ngừng sử dụng" />
+          <TableActionButton icon={Trash2} tone="danger" tooltip="Đã vô hiệu" disabled />
         </div>
       </DemoGroup>
     </>

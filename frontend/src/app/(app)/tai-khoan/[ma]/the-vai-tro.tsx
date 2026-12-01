@@ -12,6 +12,7 @@ import { api, client } from "@/lib/api/api";
 import {
   CAU_LECH_PHIEN_BAN,
   khoaChiTiet,
+  khoaToaPhuTrach,
   laLechPhienBan,
   TRUONG_CUA_VAI_TRO,
   type TaiKhoanChiTiet,
@@ -120,6 +121,7 @@ function NutGo({ taiKhoan, vaiTro }: { taiKhoan: TaiKhoanChiTiet; vaiTro: VaiTro
         try {
           const data = await mutation.mutateAsync();
           queryClient.setQueryData(khoaChiTiet(taiKhoan.maNguoiDung), data);
+          void queryClient.invalidateQueries({ queryKey: khoaToaPhuTrach(taiKhoan.maNguoiDung) });
           void queryClient.invalidateQueries({ queryKey: ["tai-khoan", "danh-sach"] });
           notifySuccess(`Đã gỡ vai trò ${nhan}`);
         } catch (error) {
