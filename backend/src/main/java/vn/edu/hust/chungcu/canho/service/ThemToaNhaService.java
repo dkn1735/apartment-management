@@ -8,6 +8,7 @@ import java.util.regex.Pattern;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import vn.edu.hust.chungcu.auth.service.PhanCongToaNhaService;
 import vn.edu.hust.chungcu.canho.dto.ThemToaNhaRequest;
 import vn.edu.hust.chungcu.canho.dto.ToaNhaResponse;
 import vn.edu.hust.chungcu.canho.repository.ToaNhaGhi;
@@ -42,10 +43,13 @@ public class ThemToaNhaService {
 
 	private final NhatKyService nhatKy;
 
-	public ThemToaNhaService(ToaNhaQuery query, ToaNhaGhi ghi, NhatKyService nhatKy) {
+	private final PhanCongToaNhaService phanCong;
+
+	public ThemToaNhaService(ToaNhaQuery query, ToaNhaGhi ghi, NhatKyService nhatKy, PhanCongToaNhaService phanCong) {
 		this.query = query;
 		this.ghi = ghi;
 		this.nhatKy = nhatKy;
+		this.phanCong = phanCong;
 	}
 
 	@Transactional
@@ -62,6 +66,8 @@ public class ThemToaNhaService {
 			throw tuRangBuoc(ex);
 		}
 		this.ghi.themTangTu1Den(moi.ma(), moi.soTang());
+		// Người tạo thấy ngay tòa mình vừa tạo (spec 0022, AC-10)
+		this.phanCong.ganNguoiTaoToa(maNguoiThucHien, moi.ma());
 		this.nhatKy.ghi(new SuKienNhatKy(LoaiThaoTac.CANHO_THEM_TOA_NHA, maNguoiThucHien,
 				DoiTuongTacDong.toaNha(moi.ma()), new ChiTietToaNha.Them(moi.soTang())));
 		return new ToaNhaResponse(moi.ma(), moi.ten(), moi.soTang(), moi.diaChi(), 0);

@@ -50,6 +50,10 @@ public class ToaNhaQuery {
 			FROM toa_nha
 			WHERE ma_toa_nha = :ma OR lower(ten_toa_nha) = lower(CAST(:ten AS text) COLLATE "vi-VN-x-icu")""";
 
+	/** Mã và tên của một tòa (spec 0022, AC-4). */
+	public record ToaNhaTomTat(String maToaNha, String tenToaNha) {
+	}
+
 	/** Trường nào của tòa sắp thêm đã có (spec 0011, AC-3). */
 	public record Trung(boolean ma, boolean ten) {
 	}
@@ -58,6 +62,13 @@ public class ToaNhaQuery {
 
 	public ToaNhaQuery(JdbcClient jdbc) {
 		this.jdbc = jdbc;
+	}
+
+	/** Mọi tòa, tăng dần theo mã (spec 0022, AC-4, AC-6). */
+	public List<ToaNhaTomTat> tatCa() {
+		return this.jdbc.sql("SELECT ma_toa_nha, ten_toa_nha FROM toa_nha ORDER BY ma_toa_nha")
+			.query((rs, rowNum) -> new ToaNhaTomTat(rs.getString("ma_toa_nha"), rs.getString("ten_toa_nha")))
+			.list();
 	}
 
 	public long dem(List<String> maToaNha) {

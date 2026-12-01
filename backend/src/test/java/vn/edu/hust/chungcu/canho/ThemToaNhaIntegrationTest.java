@@ -85,7 +85,12 @@ class ThemToaNhaIntegrationTest {
 		assertThat(this.jdbc.queryForList("SELECT ma_tang FROM tang WHERE ma_toa_nha = ? ORDER BY so_tang",
 				String.class, ma))
 			.containsExactly(ma + "-01", ma + "-02", ma + "-03", ma + "-04", ma + "-05");
-		List<Map<String, Object>> dong = this.nhatKy.theoRequest(result.getResponse().getHeader("X-Request-Id"));
+		// Spec 0022, AC-10: thêm một sự kiện gán người tạo vào tòa, ghi trước sự kiện tạo
+		// tòa
+		List<Map<String, Object>> dong = this.nhatKy.theoRequest(result.getResponse().getHeader("X-Request-Id"))
+			.stream()
+			.filter((d) -> "CANHO_THEM_TOA_NHA".equals(d.get("loai_thao_tac")))
+			.toList();
 		assertThat(dong).hasSize(1);
 		assertThat(dong.get(0).get("loai_thao_tac")).isEqualTo("CANHO_THEM_TOA_NHA");
 		assertThat(dong.get(0).get("doi_tuong_tac_dong")).isEqualTo("ToaNha:" + ma);

@@ -40,9 +40,27 @@ const TANG = {
 };
 const loi = (status: number, errorCode: string) => new ApiError({ status, errorCode, message: "x", errors: [] });
 
-function hienThi(toa: () => Promise<unknown>, tang: () => Promise<unknown> = () => Promise.resolve(TANG)) {
+const NHAN_VIEN = [
+  {
+    maNguoiDung: "ND00000002",
+    hoTen: "Nguyễn Quản Lý",
+    vaiTro: ["BAN_QUAN_LY"],
+    trangThaiTaiKhoan: "Hoạt động",
+    ganLuc: "2026-11-16T01:00:00Z",
+  },
+];
+
+function hienThi(
+  toa: () => Promise<unknown>,
+  tang: () => Promise<unknown> = () => Promise.resolve(TANG),
+  nhanVien: () => Promise<unknown> = () => Promise.resolve(NHAN_VIEN),
+) {
   mockSearchParams.mockReturnValue(new URLSearchParams("sort=maTang,desc"));
-  get.mockImplementation((path: string) => (path.endsWith("/floors") ? tang() : toa()));
+  get.mockImplementation((path: string) => {
+    if (path.endsWith("/floors")) return tang();
+    if (path.endsWith("/staff")) return nhanVien();
+    return toa();
+  });
   return render(
     <QueryClientProvider client={createQueryClient()}>
       <ChiTietToaNhaView />
@@ -69,11 +87,23 @@ describe("Chi tiết tòa nhà (spec 0011, AC-16, AC-17)", () => {
     await expectNoA11yViolations(container);
   });
 
-  it("Kỹ thuật không thấy nút Thêm tầng", async () => {
+  it("Kỹ thuật không thấy nút Thêm tầng và không thấy thẻ Nhân viên phụ trách", async () => {
     hoSo.vaiTro = ["KY_THUAT"];
     hienThi(() => Promise.resolve(TOA));
     await screen.findByRole("cell", { name: "A-01" });
     expect(screen.queryByRole("button", { name: "Thêm tầng" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { level: 2, name: "Nhân viên phụ trách" })).not.toBeInTheDocument();
+    expect(get).not.toHaveBeenCalledWith("/api/v1/buildings/{buildingId}/staff", expect.anything());
+  });
+
+  it("BQT thấy thẻ Nhân viên phụ trách (spec 0022, AC-16)", async () => {
+    hoSo.vaiTro = ["BAN_QUAN_TRI"];
+    hienThi(
+      () => Promise.resolve(TOA),
+      () => Promise.reject(loi(403, "FORBIDDEN")),
+    );
+    expect(await screen.findByRole("heading", { level: 2, name: "Nhân viên phụ trách" })).toBeInTheDocument();
+    expect(await screen.findByRole("cell", { name: "Nguyễn Quản Lý" })).toBeInTheDocument();
   });
 
   it("tòa ngoài phạm vi (404) thì hiện Không tìm thấy tòa nhà có link về danh mục", async () => {

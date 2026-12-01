@@ -30,6 +30,7 @@ import vn.edu.hust.chungcu.auth.dto.ChiTietVaiTro;
 import vn.edu.hust.chungcu.auth.dto.PhamViTruyCap;
 import vn.edu.hust.chungcu.auth.dto.VaiTro;
 import vn.edu.hust.chungcu.auth.dto.VaiTroNguoiDung;
+import vn.edu.hust.chungcu.auth.repository.PhanCongToaNhaRepository;
 import vn.edu.hust.chungcu.auth.repository.VaiTroQuery;
 import vn.edu.hust.chungcu.canho.service.ToaNhaService;
 import vn.edu.hust.chungcu.common.error.ApiException;
@@ -47,14 +48,17 @@ class PhamViTruyCapServiceTest {
 
 	CuTruService cuTru = mock(CuTruService.class);
 
+	PhanCongToaNhaRepository phanCong = mock(PhanCongToaNhaRepository.class);
+
 	PhamViTruyCapService service = new PhamViTruyCapService(this.vaiTroQuery,
-			new PhamViTinhToan(this.toaNha, this.cuTru, CLOCK));
+			new PhamViTinhToan(this.toaNha, this.phanCong, this.cuTru, CLOCK));
 
 	@BeforeEach
 	void setUp() {
 		RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(new MockHttpServletRequest()));
 		when(this.toaNha.danhSachMaToaNha()).thenReturn(List.of("A", "B"));
 		when(this.cuTru.maCanHoDangCuTru(any(), any())).thenReturn(List.of("A-0101"));
+		when(this.phanCong.maToaNhaCua("ND1")).thenReturn(List.of("A"));
 		when(this.vaiTroQuery.cua("ND1")).thenReturn(new VaiTroNguoiDung(List.of(VaiTro.CU_DAN),
 				new ChiTietVaiTro(null, null, null, null, null, null, new ChiTietVaiTro.VaiTroCuDan("CD1"))));
 	}
@@ -108,7 +112,7 @@ class PhamViTruyCapServiceTest {
 		PhamViTruyCap lan2 = this.service.cuaNguoiDangGoi();
 		assertThat(lan2).isSameAs(lan1);
 		verify(this.vaiTroQuery, times(1)).cua("ND1");
-		verify(this.toaNha, times(1)).danhSachMaToaNha();
+		verify(this.phanCong, times(1)).maToaNhaCua("ND1");
 		verify(this.cuTru, times(1)).maCanHoDangCuTru(any(), any());
 	}
 

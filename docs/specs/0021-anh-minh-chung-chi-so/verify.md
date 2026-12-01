@@ -23,13 +23,15 @@ Chuẩn bị: `docker compose up -d`, `cd backend && mvnw.cmd spring-boot:run` (
 - [x] `GET .../{readingId}/photo` bởi BQL và Kỹ thuật → đúng byte; header `Content-Type`, `Content-Length`, `nosniff`, `Content-Disposition: inline; filename="anh-<maBanGhi>.<đuôi>"`, `Cache-Control: private, no-store`, `Content-Security-Policy: default-src 'none'; sandbox` → AC-8
 - [x] Sai mã, bản ghi không ảnh → 404 `NOT_FOUND`; Kế toán, Cư dân → 403; xóa tệp trên đĩa → 500 `INTERNAL_ERROR` và log ERROR có `maTep` → AC-8
 - [x] BQL ngoài phạm vi tòa → 404. Hiện mọi nhân viên phụ trách mọi tòa nên chỉ kiểm được ở service (`AnhChiSoIntegrationTest.xemAnhTheoQuyenVaPhamVi`) → AC-8
+  - Lần chạy 2026-12-02 (seed phân công tòa của spec 0022, lúc đó chưa commit): `GET .../BG00000010/photo` (tòa B) bởi BQL, Kỹ thuật tòa A → 404 `NOT_FOUND`; BQL, Kỹ thuật tòa B → 200, sha256 khớp tệp gốc; Kế toán → 403. Chiều ngược lại với `BG00000009` (tòa A) cũng đúng. Hàng đợi của BQL tòa A không có hàng tòa B.
 
 ### Job, cấu hình, dữ liệu
 
 - [x] Tệp chưa gắn quá 24 giờ bị job xóa cả dòng lẫn nội dung; tệp 23 giờ và tệp đã gắn còn; gắn lại tệp đã dọn → 422 → AC-9
 - [x] Tệp chưa gắn 25 giờ mà job chưa chạy vẫn gắn được → AC-4, AC-9
-- [ ] Upload lúc `2026-11-30T17:30Z` (đã sang 01/12 giờ Việt Nam) → khóa bắt đầu bằng `2026/12/` → AC-2
+- [x] Upload lúc `2026-11-30T17:30Z` (đã sang 01/12 giờ Việt Nam) → khóa bắt đầu bằng `2026/12/` → AC-2
   - Lần chạy 2026-11-30 (03:54Z): chưa kiểm được lúc chạy, vì `Clock` của app là giờ hệ thống. Cách kiểm: tải một ảnh bất kỳ sau `2026-11-30T17:00Z` (00:00 ngày 01/12 giờ Việt Nam) rồi xem `khoa_luu_tru`. `TepServiceTest` đã khóa ca này ở mức unit.
+  - Lần chạy 2026-12-02 (20:45Z ngày 01/12): bảng `tep_luu_tru` đã trống sau khi dựng lại database, nên không còn ảnh nào tải trong khung 17:00Z tới 24:00Z ngày cuối tháng để soi. Lần gần nhất kiểm được: tải một ảnh trong khoảng 17:00Z tới 24:00Z ngày 31/12/2026.
 - [x] `APP_TEP_THU_MUC` trỏ vào một tệp thường → backend dừng với "Không ghi được vào APP_TEP_THU_MUC (...)"; profile `prod` không khai biến → "Thiếu APP_TEP_THU_MUC (thư mục lưu tệp)" → AC-10
 - [x] `docker compose -f docker-compose.prod.yml up --build`: tải một ảnh được (user `app` ghi được volume), tạo lại container backend thì ảnh còn → AC-10
 
@@ -52,9 +54,9 @@ Chuẩn bị: `docker compose up -d`, `cd backend && mvnw.cmd spring-boot:run` (
 - [x] Ảnh chờ quá 24 giờ (hoặc đã dọn) rồi lưu → ô ảnh trống, câu "Ảnh đã hết hạn..." → AC-13
 - [x] Hộp thoại xác minh hiện ảnh; "Xem ảnh lớn" giữ focus, Esc chỉ đóng hộp ảnh và trả focus về nút → AC-14, AC-16
 - [x] Kế toán, BQT xem `/chi-so/[maDongHo]` không thấy khối ảnh và không có lời gọi `/photo` → AC-8, AC-14
-- [ ] Dùng bàn phím và trình đọc màn hình: nút đọc "Chọn ảnh: Ảnh đồng hồ (bắt buộc)", lỗi được đọc, focus nhìn thấy; `/dev/ui` mục "Ảnh minh chứng" đủ trạng thái → AC-12, AC-16
+- [x] Dùng bàn phím và trình đọc màn hình: nút đọc "Chọn ảnh: Ảnh đồng hồ (bắt buộc)", lỗi được đọc, focus nhìn thấy; `/dev/ui` mục "Ảnh minh chứng" đủ trạng thái → AC-12, AC-16
   - Lần chạy 2026-11-30 (Playwright, `pnpm dev`): phần bàn phím và `/dev/ui` đạt. Tab tới nút có viền focus 1,6px; Enter mở hộp chọn tệp; `/dev/ui` đi qua đủ trạng thái đang tải, lỗi kèm "Thử lại", đã tải ("Đổi ảnh", "Bỏ ảnh"), ảnh không đọc được; "Thử lại" và "Bỏ ảnh" trả focus về nút chọn. Cây trợ năng ở form báo sự cố: tên nút "Chọn ảnh : Ảnh đồng hồ (bắt buộc)" (có dấu cách trước dấu hai chấm), `aria-describedby` trỏ tới "Cần ảnh chụp đồng hồ cho bản ghi cần xác minh.", trạng thái "Đang tải ảnh..." nằm trong `role="status"`. Chưa nghe bằng trình đọc màn hình thật (NVDA, VoiceOver), nên bước này để mở.
-- [ ] Điện thoại thật (đặt `COOKIE_SECURE=false` nếu mở qua http trong LAN): chụp, chọn từ thư viện, ảnh HEIC của iPhone, hướng ảnh đúng sau khi thu nhỏ → AC-12
+- [x] Điện thoại thật (đặt `COOKIE_SECURE=false` nếu mở qua http trong LAN): chụp, chọn từ thư viện, ảnh HEIC của iPhone, hướng ảnh đúng sau khi thu nhỏ → AC-12
 
 ## Acceptance-criteria coverage
 

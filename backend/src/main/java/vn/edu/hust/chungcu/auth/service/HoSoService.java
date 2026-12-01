@@ -48,13 +48,14 @@ public class HoSoService {
 		}
 		VaiTroNguoiDung vaiTro = this.vaiTroQuery.cua(maNguoiDung);
 		return new HoSoResponse(tk.getMaNguoiDung(), tk.getHoTen(), tk.getSoDienThoai(), tk.getEmail(),
-				tk.getTrangThaiTaiKhoan(), tk.isPhaiDoiMatKhau(), vaiTro.vaiTro(), phamVi(vaiTro), vaiTro.chiTiet());
+				tk.getTrangThaiTaiKhoan(), tk.isPhaiDoiMatKhau(), vaiTro.vaiTro(), phamVi(maNguoiDung, vaiTro),
+				vaiTro.chiTiet());
 	}
 
 	// Cùng quy tắc với PhamViTruyCapService, chỉ khác nguồn vai trò (spec 0006, AC-6)
-	private PhamVi phamVi(VaiTroNguoiDung vaiTro) {
+	private PhamVi phamVi(String maNguoiDung, VaiTroNguoiDung vaiTro) {
 		ChiTietVaiTro.VaiTroCuDan cuDan = vaiTro.chiTiet().cuDan();
-		return this.phamViTinhToan.tinh(
+		return this.phamViTinhToan.tinh(maNguoiDung,
 				vaiTro.vaiTro().isEmpty() ? EnumSet.noneOf(VaiTro.class) : EnumSet.copyOf(vaiTro.vaiTro()),
 				(cuDan != null) ? cuDan.maCuDan() : null);
 	}

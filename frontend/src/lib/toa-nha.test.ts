@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { duocThemToaNha, duocXemTang, khoaChiTietToaNha, soTangGuiDi, TOA_NHA_QUERY_KEY } from "./toa-nha";
+import {
+  duocMoChiTietToaNha,
+  duocThemToaNha,
+  duocXemNhanVienToaNha,
+  duocXemTang,
+  khoaChiTietToaNha,
+  khoaNhanVienToaNha,
+  soTangGuiDi,
+  TOA_NHA_QUERY_KEY,
+} from "./toa-nha";
 
 describe("soTangGuiDi", () => {
   // covers: AC-15 (gửi số nguyên khi giá trị là chữ số)
@@ -49,5 +58,27 @@ describe("khoaChiTietToaNha", () => {
     const khoa = khoaChiTietToaNha("B");
     expect(khoa.slice(0, TOA_NHA_QUERY_KEY.length)).toEqual([...TOA_NHA_QUERY_KEY]);
     expect(khoa).toContain("B");
+  });
+});
+
+describe("duocXemNhanVienToaNha và duocMoChiTietToaNha", () => {
+  it("chỉ BAN_QUAN_LY và BAN_QUAN_TRI xem được nhân viên phụ trách", () => {
+    expect(duocXemNhanVienToaNha(["BAN_QUAN_LY"])).toBe(true);
+    expect(duocXemNhanVienToaNha(["BAN_QUAN_TRI"])).toBe(true);
+    expect(duocXemNhanVienToaNha(["KY_THUAT"])).toBe(false);
+    expect(duocXemNhanVienToaNha(["KE_TOAN"])).toBe(false);
+    expect(duocXemNhanVienToaNha(undefined)).toBe(false);
+  });
+
+  it("duocMoChiTietToaNha mở cho BQL, BQT và Kỹ thuật", () => {
+    expect(duocMoChiTietToaNha(["BAN_QUAN_TRI"])).toBe(true);
+    expect(duocMoChiTietToaNha(["KY_THUAT"])).toBe(true);
+    expect(duocMoChiTietToaNha(["KE_TOAN"])).toBe(false);
+  });
+
+  it("khoaNhanVienToaNha nằm dưới gốc khóa query toa-nha", () => {
+    const khoa = khoaNhanVienToaNha("A");
+    expect(khoa.slice(0, TOA_NHA_QUERY_KEY.length)).toEqual([...TOA_NHA_QUERY_KEY]);
+    expect(khoa).toContain("A");
   });
 });

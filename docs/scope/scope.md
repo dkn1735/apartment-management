@@ -11,33 +11,33 @@ Tài liệu nguồn: `sql/database_schema_quan_ly_chung_cu.sql` (38 bảng) và 
 
 ## At a glance
 
-| #   | Feature                              | Phase      | Status  |
-| --- | ------------------------------------ | ---------- | ------- |
-| 1   | Stack & kiến trúc                    | Foundation | done    |
-| 2   | Quy chuẩn code & công cụ             | Foundation | done    |
-| 3   | Mô hình dữ liệu                      | Foundation | done    |
-| 4   | Design system & nền tảng giao diện   | Foundation | done    |
-| 5   | Đăng nhập & trang hồ sơ              | Slice 1    | done    |
-| 6   | Làm mới phiên & đăng xuất            | Slice 2    | done    |
-| 7   | Phân quyền theo vai trò & bố cục app | Slice 3    | done    |
-| 8   | Ghi nhật ký kiểm toán dùng chung     | Slice 4    | done    |
-| 9   | Màn hình tra cứu nhật ký kiểm toán   | Slice 5    | done    |
-| 10  | Đổi mật khẩu                         | Slice 6    | done    |
-| 11  | Quản lý tài khoản (Admin)            | Slice 7    | done    |
-| 12  | Khóa tạm khi đăng nhập sai nhiều lần | Slice 8    | done    |
-| 13  | Quên mật khẩu qua email              | Slice 9    | done    |
-| 14  | Tòa nhà, tầng & khu vực dùng chung   | Slice 10   | done    |
-| 15  | Tìm kiếm & quản lý căn hộ            | Slice 11   | done    |
-| 16  | Tạm dừng quyền tiện ích căn hộ       | Slice 12   | done    |
-| 17  | Hồ sơ cư trú căn hộ                  | Slice 13   | done    |
-| 18  | Đề nghị cư trú & tra cứu hồ sơ       | Slice 14   | done    |
-| 19  | Phương tiện gửi xe căn hộ            | Slice 15   | done    |
-| 20  | Danh mục & quản lý đồng hồ           | Slice 16   | done    |
-| 21  | Ghi & sửa chỉ số hằng tháng          | Slice 17   | done    |
-| 22  | Đồng hồ lỗi & xác minh ngoại lệ      | Slice 18   | done    |
-| 23  | Tổng hợp chỉ số cho kế toán          | Slice 19   | done    |
-| 24  | Ảnh minh chứng chỉ số                | Slice 20   | in-progress |
-| 25  | Gán nhân viên vào tòa nhà            | Slice 21   | done    |
+| #   | Feature                              | Phase      | Status      |
+| --- | ------------------------------------ | ---------- | ----------- |
+| 1   | Stack & kiến trúc                    | Foundation | done        |
+| 2   | Quy chuẩn code & công cụ             | Foundation | done        |
+| 3   | Mô hình dữ liệu                      | Foundation | done        |
+| 4   | Design system & nền tảng giao diện   | Foundation | done        |
+| 5   | Đăng nhập & trang hồ sơ              | Slice 1    | done        |
+| 6   | Làm mới phiên & đăng xuất            | Slice 2    | done        |
+| 7   | Phân quyền theo vai trò & bố cục app | Slice 3    | done        |
+| 8   | Ghi nhật ký kiểm toán dùng chung     | Slice 4    | done        |
+| 9   | Màn hình tra cứu nhật ký kiểm toán   | Slice 5    | done        |
+| 10  | Đổi mật khẩu                         | Slice 6    | done        |
+| 11  | Quản lý tài khoản (Admin)            | Slice 7    | done        |
+| 12  | Khóa tạm khi đăng nhập sai nhiều lần | Slice 8    | done        |
+| 13  | Quên mật khẩu qua email              | Slice 9    | done        |
+| 14  | Tòa nhà, tầng & khu vực dùng chung   | Slice 10   | done        |
+| 15  | Tìm kiếm & quản lý căn hộ            | Slice 11   | done        |
+| 16  | Tạm dừng quyền tiện ích căn hộ       | Slice 12   | done        |
+| 17  | Hồ sơ cư trú căn hộ                  | Slice 13   | done        |
+| 18  | Đề nghị cư trú & tra cứu hồ sơ       | Slice 14   | done        |
+| 19  | Phương tiện gửi xe căn hộ            | Slice 15   | done        |
+| 20  | Danh mục & quản lý đồng hồ           | Slice 16   | done        |
+| 21  | Ghi & sửa chỉ số hằng tháng          | Slice 17   | done        |
+| 22  | Đồng hồ lỗi & xác minh ngoại lệ      | Slice 18   | done        |
+| 23  | Tổng hợp chỉ số cho kế toán          | Slice 19   | done        |
+| 24  | Ảnh minh chứng chỉ số                | Slice 20   | done        |
+| 25  | Gán nhân viên vào tòa nhà            | Slice 21   | done        |
 
 ## Foundations
 
@@ -439,7 +439,7 @@ spec [0020](../specs/0020-tong-hop-chi-so-ke-toan/index.md) · code in `backend/
 
 ## Slice 20: Ảnh minh chứng chỉ số
 
-### 24. Ảnh minh chứng chỉ số · in-progress
+### 24. Ảnh minh chứng chỉ số · done
 
 Kỹ thuật đính ảnh chụp đồng hồ khi ghi chỉ số hoặc báo lỗi, BQL xem ảnh khi xác minh (phần ảnh của `API-UC03-03`). Cần chốt nơi lưu tệp, giới hạn loại và dung lượng, quyền xem ảnh và thời gian giữ; quyết định này nên dùng lại được cho tệp đính kèm của UC06.
 **Done when:** tải ảnh lên được từ điện thoại và gắn với bản ghi chỉ số; tệp sai loại hoặc quá lớn bị từ chối rõ ràng; chỉ người có quyền xem được ảnh.
@@ -450,11 +450,11 @@ spec [0021](../specs/0021-anh-minh-chung-chi-so/index.md) · code in `backend/sr
 - [x] Build backend: `/develop ảnh minh chứng chỉ số backend`
   - [x] Đường mảnh: `V24`, `common.tep` (`TepService`, `LuuTruTep` trên đĩa, cấu hình và kiểm thư mục), `POST /meter-readings/photos`, `maTepAnh` ở `POST /meter-readings` với gắn trong transaction, `GET .../{readingId}/photo` theo phạm vi (AC-1, AC-2, AC-4, AC-7, AC-8, AC-10)
   - [x] Làm dày: đủ lỗi tải lên và test 25 MB qua cổng thật, luật ảnh bắt buộc, báo sự cố và `PUT`, nhật ký, job dọn, compose, `Dockerfile`, mã lỗi, OpenAPI (AC-3, AC-5, AC-6, AC-9, AC-10, AC-15)
-- [ ] Verify backend: `/check verify ảnh minh chứng chỉ số backend`
+- [x] Verify backend: `/check verify ảnh minh chứng chỉ số backend`
 - [x] Build frontend: `/develop ảnh minh chứng chỉ số frontend`
   - [x] Đường mảnh: `apiTep`, `ChonAnhMinhChung` (thu nhỏ, tải ngay, thử lại) trên form ghi, ảnh trên `ket-qua-ban-ghi-card` (AC-12, AC-13, AC-14)
   - [x] Hoàn tất: form sửa và báo sự cố, ảnh bắt buộc, hộp thoại xác minh, cột hàng đợi, câu lỗi, `/dev/ui`, WCAG AA, kiểm qua proxy Next.js (AC-11, AC-13 đến AC-16)
-- [ ] Verify it: `/check verify ảnh minh chứng chỉ số` (kèm điện thoại thật)
+- [x] Verify it: `/check verify ảnh minh chứng chỉ số` (kèm điện thoại thật)
 - [x] Test it: `/test ảnh minh chứng chỉ số`
 
 ## Slice 21: Gán nhân viên vào tòa nhà
@@ -476,7 +476,7 @@ spec [0022](../specs/0022-gan-nhan-vien-toa-nha/index.md) · code in `backend/sr
   - [x] Thẻ "Tòa phụ trách" trên `/tai-khoan/[ma]` và thẻ "Nhân viên phụ trách" trên `/toa-nha/[maToaNha]`, WCAG AA (AC-15 đến AC-18)
 - [x] Verify it: `/check verify gán nhân viên vào tòa nhà`
 - [x] Test it: `/test gán nhân viên vào tòa nhà`
-- [ ] Review it (fresh model): `/check review gán nhân viên vào tòa nhà`
+- [x] Review it (fresh model): `/check review gán nhân viên vào tòa nhà`
 - [ ] Document it: `/document gán nhân viên vào tòa nhà`
 
 ## Deferred

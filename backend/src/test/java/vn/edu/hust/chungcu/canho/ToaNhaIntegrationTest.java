@@ -202,8 +202,8 @@ class ToaNhaIntegrationTest {
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.data.items").isEmpty())
 			.andExpect(jsonPath("$.data.page").value(5))
-			.andExpect(jsonPath("$.data.totalItems").value(1))
-			.andExpect(jsonPath("$.data.totalPages").value(1));
+			.andExpect(jsonPath("$.data.totalItems").value(2))
+			.andExpect(jsonPath("$.data.totalPages").value(2));
 		verify(this.toaNhaQuery, never()).danhSach(anyList(), any());
 	}
 

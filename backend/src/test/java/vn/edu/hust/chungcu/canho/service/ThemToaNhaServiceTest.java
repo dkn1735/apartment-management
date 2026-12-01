@@ -17,6 +17,7 @@ import org.postgresql.util.ServerErrorMessage;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import tools.jackson.databind.json.JsonMapper;
+import vn.edu.hust.chungcu.auth.service.PhanCongToaNhaService;
 import vn.edu.hust.chungcu.canho.dto.ThemToaNhaRequest;
 import vn.edu.hust.chungcu.canho.repository.ToaNhaGhi;
 import vn.edu.hust.chungcu.canho.repository.ToaNhaQuery;
@@ -40,7 +41,8 @@ class ThemToaNhaServiceTest {
 	void loi400KhongKiemTrung() {
 		ToaNhaQuery query = mock(ToaNhaQuery.class);
 		ToaNhaGhi ghi = mock(ToaNhaGhi.class);
-		ThemToaNhaService service = new ThemToaNhaService(query, ghi, mock(NhatKyService.class));
+		ThemToaNhaService service = new ThemToaNhaService(query, ghi, mock(NhatKyService.class),
+				mock(PhanCongToaNhaService.class));
 		assertThatThrownBy(() -> service.them("ND1", new ThemToaNhaRequest("A", "   ", JSON.readTree("3"), "Khu")))
 			.isInstanceOfSatisfying(ApiException.class,
 					ex -> assertThat(ex.getErrors()).extracting(FieldError::field).containsExactly("tenToaNha"));
@@ -54,7 +56,7 @@ class ThemToaNhaServiceTest {
 		ToaNhaGhi ghi = mock(ToaNhaGhi.class);
 		NhatKyService nhatKy = mock(NhatKyService.class);
 		doThrow(viPham("toa_nha_pkey")).when(ghi).themToaNha(anyString(), anyString(), anyInt(), anyString());
-		ThemToaNhaService service = new ThemToaNhaService(khongTrung(), ghi, nhatKy);
+		ThemToaNhaService service = new ThemToaNhaService(khongTrung(), ghi, nhatKy, mock(PhanCongToaNhaService.class));
 		assertThatThrownBy(() -> service.them("ND1", hopLe())).isInstanceOfSatisfying(ApiException.class, ex -> {
 			assertThat(ex.getStatus()).isEqualTo(HttpStatus.CONFLICT);
 			assertThat(ex.getErrorCode()).isEqualTo("CANHO_TOA_NHA_DA_TON_TAI");
@@ -70,7 +72,8 @@ class ThemToaNhaServiceTest {
 		ToaNhaGhi ghi = mock(ToaNhaGhi.class);
 		DataIntegrityViolationException goc = viPham("chk_toa_nha_so_tang");
 		doThrow(goc).when(ghi).themToaNha(anyString(), anyString(), anyInt(), anyString());
-		ThemToaNhaService service = new ThemToaNhaService(khongTrung(), ghi, mock(NhatKyService.class));
+		ThemToaNhaService service = new ThemToaNhaService(khongTrung(), ghi, mock(NhatKyService.class),
+				mock(PhanCongToaNhaService.class));
 		assertThatThrownBy(() -> service.them("ND1", hopLe())).isSameAs(goc);
 	}
 
@@ -80,7 +83,8 @@ class ThemToaNhaServiceTest {
 		ToaNhaGhi ghi = mock(ToaNhaGhi.class);
 		DataIntegrityViolationException goc = new DataIntegrityViolationException("insert");
 		doThrow(goc).when(ghi).themToaNha(anyString(), anyString(), anyInt(), anyString());
-		ThemToaNhaService service = new ThemToaNhaService(khongTrung(), ghi, mock(NhatKyService.class));
+		ThemToaNhaService service = new ThemToaNhaService(khongTrung(), ghi, mock(NhatKyService.class),
+				mock(PhanCongToaNhaService.class));
 		assertThatThrownBy(() -> service.them("ND1", hopLe())).isSameAs(goc);
 	}
 

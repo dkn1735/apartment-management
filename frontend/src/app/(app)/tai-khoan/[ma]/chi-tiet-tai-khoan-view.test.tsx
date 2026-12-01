@@ -56,8 +56,15 @@ const TK: TaiKhoanChiTiet = {
   ],
 };
 
+const TOA_PHU_TRACH = {
+  apDung: true,
+  toaNha: [{ maToaNha: "A", tenToaNha: "Tòa A", duocGan: true, ganLuc: "2026-11-16T01:00:00Z" }],
+};
+
 function hienThi(tk: TaiKhoanChiTiet = TK) {
-  get.mockResolvedValue(tk);
+  get.mockImplementation((path: string) =>
+    path.endsWith("/buildings") ? Promise.resolve(TOA_PHU_TRACH) : Promise.resolve(tk),
+  );
   const user = userEvent.setup();
   const view = render(
     <QueryClientProvider client={createQueryClient()}>
@@ -90,7 +97,9 @@ describe("Chi tiết tài khoản (spec 0008, AC-6 đến AC-9, AC-17)", () => {
     const hoTen = screen.getByLabelText(/^Họ tên/);
     await user.clear(hoTen);
     await user.type(hoTen, "Tên Mới");
-    await user.click(screen.getByRole("button", { name: "Lưu" }));
+    await user.click(
+      within(screen.getByRole("form", { name: "Sửa thông tin chung" })).getByRole("button", { name: "Lưu" }),
+    );
     await waitFor(() =>
       expect(put).toHaveBeenCalledWith("/api/v1/accounts/{maNguoiDung}", {
         params: { path: { maNguoiDung: "ND00000020" } },
@@ -104,11 +113,16 @@ describe("Chi tiết tài khoản (spec 0008, AC-6 đến AC-9, AC-17)", () => {
     put.mockRejectedValue(new ApiError({ status: 409, errorCode: "CONCURRENT_MODIFICATION", message: "x" }));
     const { user } = hienThi();
     await user.click(await screen.findByRole("button", { name: "Sửa" }));
-    await user.click(screen.getByRole("button", { name: "Lưu" }));
+    await user.click(
+      within(screen.getByRole("form", { name: "Sửa thông tin chung" })).getByRole("button", { name: "Lưu" }),
+    );
     await waitFor(() =>
       expect(notify.info).toHaveBeenCalledWith("Tài khoản vừa được thay đổi ở nơi khác, đã tải lại dữ liệu mới nhất."),
     );
-    expect(get).toHaveBeenCalledTimes(2);
+    expect(get).toHaveBeenCalledWith("/api/v1/accounts/{maNguoiDung}", {
+      params: { path: { maNguoiDung: "ND00000020" } },
+    });
+    expect(get.mock.calls.filter((c) => c[0] === "/api/v1/accounts/{maNguoiDung}")).toHaveLength(2);
   });
 
   it("thêm vai trò Quản trị viên thì có cảnh báo và nút Cấp quyền quản trị", async () => {
@@ -148,6 +162,36 @@ describe("Chi tiết tài khoản (spec 0008, AC-6 đến AC-9, AC-17)", () => {
     expect(screen.queryByRole("button", { name: /^Gỡ vai trò/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Thêm vai trò" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Sửa vai trò Cư dân" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { level: 2, name: "Tòa phụ trách" })).not.toBeInTheDocument();
+    expect(get).not.toHaveBeenCalledWith("/api/v1/accounts/{maNguoiDung}/buildings", expect.anything());
+  });
+
+  it("thêm và gỡ vai trò tải lại thẻ Tòa phụ trách (spec 0022, AC-15)", async () => {
+    put.mockResolvedValue({ ...TK, phienBan: 4 });
+    del.mockResolvedValue({ ...TK, vaiTro: [TK.vaiTro[0]], phienBan: 5 });
+    const { user } = hienThi();
+    await screen.findByRole("checkbox", { name: "A · Tòa A" });
+    const soLanDau = get.mock.calls.filter((c) => c[0] === "/api/v1/accounts/{maNguoiDung}/buildings").length;
+
+    await user.click(screen.getByRole("button", { name: "Thêm vai trò" }));
+    const dialog = await screen.findByRole("dialog", { name: "Thêm vai trò" });
+    await user.click(within(dialog).getByRole("combobox", { name: /Vai trò/ }));
+    await user.click(await screen.findByRole("option", { name: "Quản trị viên" }));
+    await user.click(within(dialog).getByRole("button", { name: "Cấp quyền quản trị" }));
+    await waitFor(() =>
+      expect(get.mock.calls.filter((c) => c[0] === "/api/v1/accounts/{maNguoiDung}/buildings").length).toBeGreaterThan(
+        soLanDau,
+      ),
+    );
+
+    const soLanSauThem = get.mock.calls.filter((c) => c[0] === "/api/v1/accounts/{maNguoiDung}/buildings").length;
+    await user.click(screen.getByRole("button", { name: "Gỡ vai trò Cư dân" }));
+    await user.click(await screen.findByRole("button", { name: "Gỡ vai trò" }));
+    await waitFor(() =>
+      expect(get.mock.calls.filter((c) => c[0] === "/api/v1/accounts/{maNguoiDung}/buildings").length).toBeGreaterThan(
+        soLanSauThem,
+      ),
+    );
   });
 
   it("404 hiện Không tìm thấy tài khoản", async () => {

@@ -112,6 +112,9 @@ class TongHopChiSoIntegrationTest {
 		gui(post("/api/v1/buildings"), this.bql, Map.of("maToaNha", this.toa, "tenToaNha", "Tòa thử " + this.toa,
 				"soTang", 1, "diaChiKhuVuc", "Khu thử"))
 			.andExpect(status().isCreated());
+		this.jdbc.update(
+				"INSERT INTO phan_cong_toa_nha (ma_nguoi_dung, ma_toa_nha) SELECT ma_nguoi_dung, ? FROM nguoi_dung_he_thong WHERE so_dien_thoai IN ('0900000003', '0900000005') ON CONFLICT DO NOTHING",
+				this.toa);
 	}
 
 	@AfterEach
@@ -121,6 +124,7 @@ class TongHopChiSoIntegrationTest {
 		this.jdbc.update("DELETE FROM dong_ho_tieu_thu WHERE ma_can_ho LIKE 'X%'");
 		this.jdbc.update("DELETE FROM can_ho WHERE ma_tang LIKE 'X%'");
 		this.jdbc.update("DELETE FROM tang WHERE ma_toa_nha LIKE 'X%'");
+		this.jdbc.update("DELETE FROM phan_cong_toa_nha WHERE ma_toa_nha LIKE 'X%'");
 		this.jdbc.update("DELETE FROM toa_nha WHERE ma_toa_nha LIKE 'X%'");
 		this.clock.reset();
 	}

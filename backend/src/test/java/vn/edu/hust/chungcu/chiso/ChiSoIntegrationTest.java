@@ -94,6 +94,9 @@ class ChiSoIntegrationTest {
 		gui(post("/api/v1/buildings"), this.bql, Map.of("maToaNha", this.toa, "tenToaNha", "Tòa thử " + this.toa,
 				"soTang", 1, "diaChiKhuVuc", "Khu thử"))
 			.andExpect(status().isCreated());
+		this.jdbc.update(
+				"INSERT INTO phan_cong_toa_nha (ma_nguoi_dung, ma_toa_nha) SELECT ma_nguoi_dung, ? FROM nguoi_dung_he_thong WHERE so_dien_thoai IN ('0900000003', '0900000005') ON CONFLICT DO NOTHING",
+				this.toa);
 		this.can = taoCan(1);
 		this.khuVuc = this.jdbc.queryForObject("""
 				INSERT INTO khu_vuc_dung_chung (ma_toa_nha, ten_khu_vuc, vi_tri) VALUES (?, 'Sảnh thử', 'Tầng 1')
@@ -111,6 +114,7 @@ class ChiSoIntegrationTest {
 		this.jdbc.update("DELETE FROM khu_vuc_dung_chung WHERE ma_toa_nha LIKE 'T%'");
 		this.jdbc.update("DELETE FROM can_ho WHERE ma_tang LIKE 'T%'");
 		this.jdbc.update("DELETE FROM tang WHERE ma_toa_nha LIKE 'T%'");
+		this.jdbc.update("DELETE FROM phan_cong_toa_nha WHERE ma_toa_nha LIKE 'T%'");
 		this.jdbc.update("DELETE FROM toa_nha WHERE ma_toa_nha LIKE 'T%'");
 		this.clock.reset();
 	}

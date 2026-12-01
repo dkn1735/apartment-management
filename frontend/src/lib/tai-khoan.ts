@@ -7,6 +7,8 @@ export type TaiKhoanTomTat = components["schemas"]["TaiKhoanTomTat"];
 export type TaiKhoanChiTiet = components["schemas"]["TaiKhoanChiTietResponse"];
 export type VaiTroTaiKhoan = components["schemas"]["VaiTroTaiKhoan"];
 export type TrangThaiTaiKhoan = TaiKhoanChiTiet["trangThaiTaiKhoan"];
+export type TaiKhoanToaNha = components["schemas"]["TaiKhoanToaNhaResponse"];
+export type ToaNhaPhanCong = TaiKhoanToaNha["toaNha"][number];
 
 /** Ba trạng thái tài khoản, đúng chuỗi backend lưu (spec 0008, State transitions). */
 export const TRANG_THAI: readonly TrangThaiTaiKhoan[] = ["Hoạt động", "Tạm khóa", "Ngừng hoạt động"];
@@ -74,6 +76,11 @@ export function doiTenTruongLoi(error: unknown): unknown {
 /** Khóa query chi tiết một tài khoản; danh sách dùng tiền tố `["tai-khoan"]` chung. */
 export function khoaChiTiet(maNguoiDung: string) {
   return ["tai-khoan", "chi-tiet", maNguoiDung] as const;
+}
+
+/** Khóa query danh sách tòa phụ trách của một tài khoản (spec 0022, AC-15). */
+export function khoaToaPhuTrach(maNguoiDung: string) {
+  return ["tai-khoan", "toa-phu-trach", maNguoiDung] as const;
 }
 
 /** Câu báo khi phiên bản lệch (spec 0008, AC-17); trang tải lại chi tiết ngay sau đó. */

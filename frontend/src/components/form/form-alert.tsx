@@ -8,6 +8,7 @@ import { messageFor, requestIdToShow } from "@/lib/api/error-messages";
 import { RequestIdNote } from "@/components/feedback/request-id-note";
 
 type FormAlertProps = {
+  id?: string;
   /** Lỗi chung của form; `errors[]` còn lại là lỗi theo trường không khớp ô nào. */
   error: ApiError | null;
   /** Đổi giá trị thì khung nhận focus, kể cả khi cùng một lỗi lặp lại. */
@@ -16,7 +17,7 @@ type FormAlertProps = {
 };
 
 /** Khung lỗi ở đầu form. Không tự biến mất; chỉ xóa khi gửi lại (AC-6). */
-export function FormAlert({ error, focusKey = 0, className }: FormAlertProps) {
+export function FormAlert({ id, error, focusKey = 0, className }: FormAlertProps) {
   const ref = useRef<HTMLDivElement>(null);
   const lastFocusKey = useRef(focusKey);
 
@@ -37,6 +38,7 @@ export function FormAlert({ error, focusKey = 0, className }: FormAlertProps) {
 
   return (
     <div
+      id={id}
       ref={ref}
       role="alert"
       tabIndex={-1}

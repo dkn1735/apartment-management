@@ -41,7 +41,7 @@ Chuẩn bị: backend chạy profile `dev` và `seed`, mật khẩu chung `Chung
 - [x] Danh sách trả `hoTenChuXe`, `hoTenNguoiDangKy` đúng người → họ tên cư dân
 - [x] Góc nhìn nhân viên có `hoTenNguoiCapNhat`, góc nhìn cư dân là `null` → họ tên BQL
 - [x] Sửa hồ sơ cư trú của chủ xe → `chuXeConCuTru` đổi ngay lần xem sau → cờ còn cư trú
-- [ ] BQL ngoài tòa phạm vi → 404; BQT kiêm cư dân xem căn tòa mình → góc nhìn nhân viên → góc nhìn
+- [x] BQL ngoài tòa phạm vi → 404; BQT kiêm cư dân xem căn tòa mình → góc nhìn nhân viên → góc nhìn
 - [x] BQT kiêm cư dân là người gửi đơn → `coTheRutDon = true` dù ở góc nhìn nhân viên → mã cư dân người gọi
 - [x] Nhật ký đổi trạng thái có `trangThai.cu` đúng trạng thái trước; đăng ký có `cu = null` → trạng thái cũ
 - [x] (Frontend) Danh sách chủ xe trong hộp thoại đăng ký lấy từ mảng `dangCuTru` của `GET /apartments/{id}/residents`, cư dân mặc định chọn chính mình; các trạng thái đích của hộp thoại đổi trạng thái khớp ma trận AC-10

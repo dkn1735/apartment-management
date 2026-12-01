@@ -50,6 +50,12 @@ describe("Trang Tòa nhà theo vai trò (spec 0011, AC-15, AC-16)", () => {
     expect(screen.queryByRole("button", { name: "Thêm tòa nhà" })).not.toBeInTheDocument();
   });
 
+  it("BQT có link tới trang chi tiết tòa nhưng không có nút thêm", async () => {
+    hienThi(["BAN_QUAN_TRI"]);
+    expect(await screen.findByRole("link", { name: "Tòa A" })).toHaveAttribute("href", "/toa-nha/A");
+    expect(screen.queryByRole("button", { name: "Thêm tòa nhà" })).not.toBeInTheDocument();
+  });
+
   it("Kế toán thấy tên tòa dạng chữ thường, không có nút thêm", async () => {
     hienThi(["KE_TOAN"]);
     expect(await screen.findByRole("cell", { name: "Tòa A" })).toBeInTheDocument();

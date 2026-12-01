@@ -122,6 +122,7 @@ final class CuTruApi {
 				    WHERE n.so_dien_thoai LIKE '0944%')""");
 		jdbc.update("DELETE FROM can_ho WHERE ma_tang LIKE 'T%'");
 		jdbc.update("DELETE FROM tang WHERE ma_toa_nha LIKE 'T%'");
+		jdbc.update("DELETE FROM phan_cong_toa_nha WHERE ma_toa_nha LIKE 'T%'");
 		jdbc.update("DELETE FROM toa_nha WHERE ma_toa_nha LIKE 'T%'");
 		jdbc.update("""
 				DELETE FROM cu_dan WHERE ma_nguoi_dung IN (

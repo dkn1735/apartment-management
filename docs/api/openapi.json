@@ -736,6 +736,110 @@
         }
       }
     },
+    "/api/v1/accounts/{maNguoiDung}/buildings" : {
+      "get" : {
+        "tags" : [ "Tài khoản" ],
+        "summary" : "Tòa phụ trách của tài khoản",
+        "description" : "Mọi tòa trong hệ thống, kèm tòa nào đang được gán. apDung là false khi tài khoản không có vai trò Ban quản lý, Kỹ thuật hoặc Bảo vệ.\n\nVai trò được phép: QUAN_TRI_VIEN",
+        "operationId" : "xemToaPhuTrachTaiKhoan",
+        "parameters" : [ {
+          "name" : "maNguoiDung",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseTaiKhoanToaNhaResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Không đủ quyền (FORBIDDEN)",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default" : {
+            "description" : "Lỗi theo vỏ bọc chung",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "tags" : [ "Tài khoản" ],
+        "summary" : "Gán tòa phụ trách cho tài khoản",
+        "description" : "Danh sách gửi lên thay toàn bộ tòa đang gán. Danh sách rỗng gỡ hết. Chỉ tài khoản có vai trò Ban quản lý, Kỹ thuật hoặc Bảo vệ mới gán được tòa.\n\nVai trò được phép: QUAN_TRI_VIEN",
+        "operationId" : "capNhatToaPhuTrachTaiKhoan",
+        "parameters" : [ {
+          "name" : "maNguoiDung",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CapNhatToaNhaRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseTaiKhoanToaNhaResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Không đủ quyền (FORBIDDEN)",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default" : {
+            "description" : "Lỗi theo vỏ bọc chung",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/vehicles" : {
       "post" : {
         "tags" : [ "Phương tiện" ],
@@ -3297,6 +3401,54 @@
         }
       }
     },
+    "/api/v1/buildings/{buildingId}/staff" : {
+      "get" : {
+        "tags" : [ "Tài khoản" ],
+        "summary" : "Nhân viên phụ trách một tòa",
+        "description" : "Ngoài danh mục 81 API (spec 0022). Tòa ngoài phạm vi hoặc không tồn tại trả 404. Không phân trang, sắp xếp theo họ tên.\n\nVai trò được phép: BAN_QUAN_LY, BAN_QUAN_TRI",
+        "operationId" : "nhanVienPhuTrachToaNha",
+        "parameters" : [ {
+          "name" : "buildingId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseListNhanVienToaNhaResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Không đủ quyền (FORBIDDEN)",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default" : {
+            "description" : "Lỗi theo vỏ bọc chung",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/auth/profile" : {
       "get" : {
         "tags" : [ "Xác thực" ],
@@ -4427,6 +4579,155 @@
           }
         },
         "required" : [ "phienBan" ]
+      },
+      "CapNhatToaNhaRequest" : {
+        "type" : "object",
+        "properties" : {
+          "maToaNha" : {
+            "$ref" : "#/components/schemas/JsonNode",
+            "items" : {
+              "type" : "string",
+              "example" : "A"
+            },
+            "maxItems" : 100
+          }
+        },
+        "required" : [ "maToaNha" ]
+      },
+      "JsonNode" : {
+        "type" : "object",
+        "properties" : {
+          "empty" : {
+            "type" : "boolean"
+          },
+          "array" : {
+            "type" : "boolean"
+          },
+          "null" : {
+            "type" : "boolean"
+          },
+          "object" : {
+            "type" : "boolean"
+          },
+          "float" : {
+            "type" : "boolean"
+          },
+          "container" : {
+            "type" : "boolean"
+          },
+          "nodeType" : {
+            "type" : "string",
+            "enum" : [ "ARRAY", "BINARY", "BOOLEAN", "MISSING", "NULL", "NUMBER", "OBJECT", "POJO", "STRING" ]
+          },
+          "valueNode" : {
+            "type" : "boolean"
+          },
+          "missingNode" : {
+            "type" : "boolean"
+          },
+          "integralNumber" : {
+            "type" : "boolean"
+          },
+          "bigInteger" : {
+            "type" : "boolean"
+          },
+          "floatingPointNumber" : {
+            "type" : "boolean"
+          },
+          "bigDecimal" : {
+            "type" : "boolean"
+          },
+          "pojo" : {
+            "type" : "boolean"
+          },
+          "textual" : {
+            "type" : "boolean",
+            "deprecated" : true
+          },
+          "binary" : {
+            "type" : "boolean"
+          },
+          "boolean" : {
+            "type" : "boolean"
+          },
+          "short" : {
+            "type" : "boolean"
+          },
+          "long" : {
+            "type" : "boolean"
+          },
+          "number" : {
+            "type" : "boolean"
+          },
+          "int" : {
+            "type" : "boolean"
+          },
+          "double" : {
+            "type" : "boolean"
+          },
+          "string" : {
+            "type" : "boolean"
+          },
+          "embeddedValue" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "ApiResponseTaiKhoanToaNhaResponse" : {
+        "type" : "object",
+        "properties" : {
+          "success" : {
+            "type" : "boolean"
+          },
+          "code" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/TaiKhoanToaNhaResponse"
+          },
+          "timestamp" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "TaiKhoanToaNhaResponse" : {
+        "type" : "object",
+        "properties" : {
+          "apDung" : {
+            "type" : "boolean"
+          },
+          "toaNha" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ToaNhaGan"
+            }
+          }
+        },
+        "required" : [ "apDung", "toaNha" ]
+      },
+      "ToaNhaGan" : {
+        "type" : "object",
+        "properties" : {
+          "maToaNha" : {
+            "type" : "string"
+          },
+          "tenToaNha" : {
+            "type" : "string"
+          },
+          "duocGan" : {
+            "type" : "boolean"
+          },
+          "ganLuc" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "duocGan", "ganLuc", "maToaNha", "tenToaNha" ]
       },
       "DangKyPhuongTienRequest" : {
         "type" : "object",
@@ -6022,6 +6323,58 @@
           }
         },
         "required" : [ "items", "page", "size", "totalItems", "totalPages" ]
+      },
+      "ApiResponseListNhanVienToaNhaResponse" : {
+        "type" : "object",
+        "properties" : {
+          "success" : {
+            "type" : "boolean"
+          },
+          "code" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "data" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/NhanVienToaNhaResponse"
+            }
+          },
+          "timestamp" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "NhanVienToaNhaResponse" : {
+        "type" : "object",
+        "properties" : {
+          "maNguoiDung" : {
+            "type" : "string"
+          },
+          "hoTen" : {
+            "type" : "string"
+          },
+          "vaiTro" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "QUAN_TRI_VIEN", "BAN_QUAN_LY", "BAN_QUAN_TRI", "KE_TOAN", "KY_THUAT", "BAO_VE", "CU_DAN" ]
+            }
+          },
+          "trangThaiTaiKhoan" : {
+            "type" : "string",
+            "enum" : [ "Hoạt động", "Tạm khóa", "Ngừng hoạt động" ]
+          },
+          "ganLuc" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "ganLuc", "hoTen", "maNguoiDung", "trangThaiTaiKhoan", "vaiTro" ]
       },
       "ApiResponsePageResponseTangResponse" : {
         "type" : "object",

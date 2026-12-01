@@ -44,7 +44,7 @@ Các nguồn thuộc giao diện:
 ## Commands
 - [x] `cd backend && mvnw.cmd verify` → xanh, `PhanQuyenCoverageTest` xanh → AC-14
 - [x] `pnpm --dir frontend format:check && pnpm --dir frontend lint && pnpm --dir frontend typecheck && pnpm --dir frontend test && pnpm --dir frontend build` → tất cả xanh (74 file test, 613 test đạt, `no-raw-colors` và `contrast` xanh) → AC-10, AC-11, AC-12
-- [ ] `git diff --exit-code docs/api/openapi.json` sau khi commit → không khác, không có mã `CHISO_` mới → AC-14
+- [x] `git diff --exit-code docs/api/openapi.json` sau khi commit → không khác, không có mã `CHISO_` mới → AC-14
 
 ## Acceptance-criteria coverage
 - AC-1 đến AC-9, AC-13, AC-14: các bước API và `TongHopChiSoIntegrationTest`.

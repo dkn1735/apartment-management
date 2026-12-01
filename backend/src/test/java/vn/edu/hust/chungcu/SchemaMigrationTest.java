@@ -105,8 +105,8 @@ class SchemaMigrationTest {
 	void maToaNhaGiuNguyenNhuNguoiDungNhap() {
 		String ma = this.jdbc.queryForObject("""
 				INSERT INTO toa_nha (ma_toa_nha, ten_toa_nha, so_tang, dia_chi_khu_vuc)
-				VALUES ('B', 'Tòa B', 1, 'Khu thử') RETURNING ma_toa_nha""", String.class);
-		assertThat(ma).isEqualTo("B");
+				VALUES ('C', 'Tòa C thử', 1, 'Khu thử') RETURNING ma_toa_nha""", String.class);
+		assertThat(ma).isEqualTo("C");
 	}
 
 	// AC-4
@@ -167,7 +167,7 @@ class SchemaMigrationTest {
 	@Test
 	void seedCoTamTaiKhoanPhuDuVaiTro() {
 		assertThat(count("SELECT count(*) FROM nguoi_dung_he_thong WHERE so_dien_thoai LIKE '09000000%'"))
-			.isEqualTo(10);
+			.isEqualTo(14);
 		for (String bangVaiTro : List.of("quan_tri_vien", "nhan_vien_bql", "nhan_vien_ky_thuat", "ke_toan",
 				"nhan_vien_bao_ve", "thanh_vien_ban_quan_tri", "cu_dan")) {
 			assertThat(count("SELECT count(*) FROM " + bangVaiTro)).as(bangVaiTro).isPositive();
@@ -189,18 +189,18 @@ class SchemaMigrationTest {
 		PasswordEncoder encoder = PasswordEncoderFactories.createDelegatingPasswordEncoder();
 		List<String> hashes = this.jdbc.queryForList(
 				"SELECT mat_khau_hash FROM nguoi_dung_he_thong WHERE so_dien_thoai LIKE '09000000%'", String.class);
-		assertThat(hashes).hasSize(10).allMatch((hash) -> encoder.matches("ChungCu@2026", hash));
+		assertThat(hashes).hasSize(14).allMatch((hash) -> encoder.matches("ChungCu@2026", hash));
 	}
 
 	// AC-6
 	@Test
 	void seedCoToaNhaVaHoSoCuTruChoMoiCuDan() {
-		assertThat(count("SELECT count(*) FROM toa_nha")).isEqualTo(1);
+		assertThat(count("SELECT count(*) FROM toa_nha")).isEqualTo(2);
 		assertThat(count("SELECT count(*) FROM tang WHERE ma_toa_nha = 'A'")).isEqualTo(3);
-		assertThat(count("SELECT count(*) FROM can_ho")).isEqualTo(12);
+		assertThat(count("SELECT count(*) FROM can_ho")).isEqualTo(14);
 		// Spec 0011, AC-12
 		assertThat(count("SELECT count(*) FROM khu_vuc_dung_chung WHERE ma_toa_nha = 'A'")).isEqualTo(3);
-		assertThat(count("SELECT count(*) FROM ho_so_cu_tru WHERE trang_thai_ho_so = 'Hợp lệ'")).isEqualTo(5);
+		assertThat(count("SELECT count(*) FROM ho_so_cu_tru WHERE trang_thai_ho_so = 'Hợp lệ'")).isEqualTo(6);
 		// Spec 0015, AC-14: hai đề nghị mẫu tại A-0101 do cư dân 0900000006 đứng đơn
 		assertThat(count("""
 				SELECT count(*) FROM ho_so_cu_tru h
@@ -535,7 +535,7 @@ class SchemaMigrationTest {
 	// Spec 0016, AC-13
 	@Test
 	void seedPhuongTienPhuDuLoaiVaTrangThai() {
-		assertThat(count("SELECT count(*) FROM phuong_tien")).isEqualTo(7);
+		assertThat(count("SELECT count(*) FROM phuong_tien")).isEqualTo(8);
 		assertThat(count("SELECT count(DISTINCT loai_phuong_tien) FROM phuong_tien")).isEqualTo(4);
 		assertThat(count("SELECT count(DISTINCT trang_thai_dang_ky) FROM phuong_tien")).isEqualTo(5);
 		assertThat(count("SELECT count(*) FROM phuong_tien WHERE loai_phuong_tien = 'Xe đạp' AND bien_so IS NULL"))
@@ -664,9 +664,9 @@ class SchemaMigrationTest {
 	@Test
 	void flywayTaoDuBonMuoiBaBang() {
 		List<String> bang = tenCacBang();
-		assertThat(bang).hasSize(44)
+		assertThat(bang).hasSize(45)
 			.contains("quan_tri_vien", "nhan_vien_bao_ve", "phien_dang_nhap", "yeu_cau_dat_lai_mat_khau",
-					"dang_nhap_sai_dinh_danh");
+					"dang_nhap_sai_dinh_danh", "phan_cong_toa_nha");
 	}
 
 	// AC-3

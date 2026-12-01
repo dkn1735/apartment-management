@@ -114,6 +114,7 @@ class PhuongTienIntegrationTest {
 		this.jdbc.update("DELETE FROM ho_so_cu_tru WHERE ma_can_ho LIKE 'T%'");
 		this.jdbc.update("DELETE FROM can_ho WHERE ma_tang LIKE 'T%'");
 		this.jdbc.update("DELETE FROM tang WHERE ma_toa_nha LIKE 'T%'");
+		this.jdbc.update("DELETE FROM phan_cong_toa_nha WHERE ma_toa_nha LIKE 'T%'");
 		this.jdbc.update("DELETE FROM toa_nha WHERE ma_toa_nha LIKE 'T%'");
 		this.jdbc.update(
 				"UPDATE nguoi_dung_he_thong SET trang_thai_tai_khoan = 'Hoạt động' " + "WHERE so_dien_thoai = ?",
