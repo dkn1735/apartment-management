@@ -1,7 +1,7 @@
 # 0021. Ảnh minh chứng chỉ số: kho tệp dùng chung trên đĩa, tải ảnh trước rồi gắn bằng mã tệp, bắt buộc khi bản ghi chờ xác minh, xem qua bản ghi theo phạm vi tòa
 
 **Date**: 2026-11-30
-**Status**: In Progress
+**Status**: Accepted
 
 ## Summary
 
