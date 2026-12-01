@@ -1588,35 +1588,12 @@ export interface components {
             soCccd?: string;
         };
         CapNhatToaNhaRequest: {
-            maToaNha: components["schemas"]["JsonNode"];
-        };
-        JsonNode: {
-            empty?: boolean;
-            array?: boolean;
-            null?: boolean;
-            object?: boolean;
-            float?: boolean;
-            container?: boolean;
-            string?: boolean;
-            /** @deprecated */
-            textual?: boolean;
-            boolean?: boolean;
-            number?: boolean;
-            int?: boolean;
-            binary?: boolean;
-            double?: boolean;
-            long?: boolean;
-            pojo?: boolean;
-            short?: boolean;
-            valueNode?: boolean;
-            /** @enum {string} */
-            nodeType?: "ARRAY" | "BINARY" | "BOOLEAN" | "MISSING" | "NULL" | "NUMBER" | "OBJECT" | "POJO" | "STRING";
-            missingNode?: boolean;
-            bigInteger?: boolean;
-            floatingPointNumber?: boolean;
-            bigDecimal?: boolean;
-            integralNumber?: boolean;
-            embeddedValue?: boolean;
+            /**
+             * @example [
+             *       "A"
+             *     ]
+             */
+            maToaNha: string[];
         };
         ApiResponseTaiKhoanToaNhaResponse: {
             success?: boolean;

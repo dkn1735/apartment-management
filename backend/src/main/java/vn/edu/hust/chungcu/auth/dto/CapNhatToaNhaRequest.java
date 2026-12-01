@@ -1,6 +1,5 @@
 package vn.edu.hust.chungcu.auth.dto;
 
-import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Schema;
 import tools.jackson.databind.JsonNode;
 
@@ -9,6 +8,6 @@ import tools.jackson.databind.JsonNode;
  * sách thay toàn bộ tòa đang gán. Giữ {@link JsonNode} để service báo đúng câu lỗi khi
  * thiếu, không phải mảng hay có phần tử sai kiểu.
  */
-public record CapNhatToaNhaRequest(@ArraySchema(arraySchema = @Schema(requiredMode = Schema.RequiredMode.REQUIRED),
-		maxItems = 100, schema = @Schema(implementation = String.class, example = "A")) JsonNode maToaNha) {
+public record CapNhatToaNhaRequest(@Schema(requiredMode = Schema.RequiredMode.REQUIRED, implementation = String[].class,
+		example = "[\"A\"]") JsonNode maToaNha) {
 }
