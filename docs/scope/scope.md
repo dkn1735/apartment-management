@@ -37,6 +37,7 @@ Tài liệu nguồn: `sql/database_schema_quan_ly_chung_cu.sql` (38 bảng) và 
 | 22  | Đồng hồ lỗi & xác minh ngoại lệ      | Slice 18   | done    |
 | 23  | Tổng hợp chỉ số cho kế toán          | Slice 19   | done    |
 | 24  | Ảnh minh chứng chỉ số                | Slice 20   | in-progress |
+| 25  | Gán nhân viên vào tòa nhà            | Slice 21   | done    |
 
 ## Foundations
 
@@ -456,6 +457,28 @@ spec [0021](../specs/0021-anh-minh-chung-chi-so/index.md) · code in `backend/sr
 - [ ] Verify it: `/check verify ảnh minh chứng chỉ số` (kèm điện thoại thật)
 - [x] Test it: `/test ảnh minh chứng chỉ số`
 
+## Slice 21: Gán nhân viên vào tòa nhà
+
+### 25. Gán nhân viên vào tòa nhà · done · GA
+
+Hiện mọi nhân viên phụ trách mọi tòa (giả định từ spec 0004, 0006). Tính năng này thêm bảng gán và màn hình quản lý việc gán, để BQL, kỹ thuật và bảo vệ chỉ làm việc trong tòa được gán, còn BQT và kế toán vẫn thấy toàn khu. Cần chốt ai được gán và gỡ, nhân viên chưa được gán thì thấy gì, dữ liệu sẵn có chuyển sang thế nào, người có nhiều vai trò tính phạm vi ra sao, tòa vừa thêm được gán cho người tạo (spec 0011), và phạm vi quản lý tài khoản của BQL có thu hẹp theo tòa không (spec 0008).
+**Done when:** người có quyền gán và gỡ được nhân viên khỏi tòa trên giao diện, có nhật ký kiểm toán; BQL, kỹ thuật và bảo vệ chỉ thấy và thao tác được dữ liệu của tòa được gán trên cả API lẫn giao diện (`phamVi.maToaNha` đúng ở trang hồ sơ); BQT và kế toán vẫn thấy mọi tòa; tòa BQL vừa tạo thì họ thấy ngay; có dữ liệu mẫu cho nhân viên phụ trách các tòa khác nhau.
+
+spec [0022](../specs/0022-gan-nhan-vien-toa-nha/index.md) · code in `backend/src/main/java/vn/edu/hust/chungcu/auth/`, `backend/src/main/java/vn/edu/hust/chungcu/canho/service/ThemToaNhaService.java`, `backend/src/main/resources/db/migration/V25__phan_cong_toa_nha.sql`, `backend/src/main/resources/db/seed/R__seed_07_phan_cong.sql`, `frontend/src/app/(app)/tai-khoan/[ma]/`, `frontend/src/app/(app)/toa-nha/[maToaNha]/`
+
+- [x] Design it (spec): `/architect gán nhân viên vào tòa nhà`
+- [x] Build backend: `/develop gán nhân viên vào tòa nhà backend`
+  - [x] Đường mỏng: `V25`, `PhamViTinhToan` đọc phân công, `GET` và `PUT /accounts/{ma}/buildings` có khóa, mã lỗi, nhật ký, seed gán tòa A cho nhân viên cũ (AC-1, AC-2, AC-4 đến AC-9, AC-13, AC-14)
+  - [x] Phân công tự động và danh sách nhân viên: gán người tạo tòa, xóa khi mất vai trò theo tòa, `GET /buildings/{id}/staff` (AC-10, AC-11, AC-12)
+  - [x] Seed tòa B và test ngoài phạm vi thật ở `canho`, `cutru`, `phuongtien`, `chiso`, sửa assert seed và test cũ, OpenAPI (AC-3, AC-14)
+- [x] Verify backend: `/check verify gán nhân viên vào tòa nhà backend`
+- [x] Build frontend: `/develop gán nhân viên vào tòa nhà frontend`
+  - [x] Thẻ "Tòa phụ trách" trên `/tai-khoan/[ma]` và thẻ "Nhân viên phụ trách" trên `/toa-nha/[maToaNha]`, WCAG AA (AC-15 đến AC-18)
+- [x] Verify it: `/check verify gán nhân viên vào tòa nhà`
+- [x] Test it: `/test gán nhân viên vào tòa nhà`
+- [ ] Review it (fresh model): `/check review gán nhân viên vào tòa nhà`
+- [ ] Document it: `/document gán nhân viên vào tòa nhà`
+
 ## Deferred
 
 Ngoài phạm vi đợt này, ghi lại để kế hoạch trung thực. Mỗi phân hệ sẽ được chia thành các tính năng nhỏ khi bạn chạy lại `/scope` tới lượt nó.
@@ -477,7 +500,8 @@ Ngoài phạm vi đợt này, ghi lại để kế hoạch trung thực. Mỗi p
 - **UC10 Thông báo & truyền thông**: soạn, phát hành, lượt đọc (5 API) · needs a decision
 - **UC11 Khảo sát & biểu quyết**: đợt khảo sát, nộp phiếu, kết quả (6 API) · needs a decision
 - **UC12 Báo cáo & thống kê**: KPI, báo cáo, xuất file nền (5 API) · needs a decision
-- **Gán nhân viên vào tòa nhà**: bảng gán để `phamVi.maToaNha` của nhân viên đúng khi khu có nhiều nhóm phụ trách riêng; hiện giả định nhân viên phụ trách mọi tòa; khi làm, tòa vừa thêm cần gán cho người tạo · needs a decision · from spec 0004, spec 0011
+- **Thu hẹp phạm vi tài khoản của BQL theo tòa**: BQL chỉ thấy tài khoản cư dân của tòa mình phụ trách; cần chốt cư dân chưa có hồ sơ cư trú thì ai thấy · needs a decision · from spec 0022
+- **Phạm vi tòa riêng theo từng vai trò**: người vừa có vai trò toàn khu (BQT, kế toán) vừa có vai trò theo tòa chỉ ghi được ở tòa được gán; phải đổi `PhamViTruyCap` và các chỗ kiểm phạm vi · needs a decision · from spec 0022
 - **Sửa và xóa tòa nhà, tầng**: sửa tên, địa chỉ tòa; xóa tòa hoặc tầng chưa có căn hộ (ngoài 81 API) · needs a decision · from spec 0011
 - **Xóa căn hộ và đổi tầng của căn nhập nhầm**: xóa căn chưa có dữ liệu liên quan, chuyển căn sang tầng khác (ngoài 81 API) · needs a decision · from spec 0012
 - **Tầng hầm và đánh số tầng đặc biệt**: tầng hầm, tầng lửng, bỏ số 13; mô hình hiện chỉ có tầng 1 đến 99 liên tục · needs a decision · from spec 0011
