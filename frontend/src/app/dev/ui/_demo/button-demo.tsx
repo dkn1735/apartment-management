@@ -1,3 +1,5 @@
+"use client";
+
 import { Check, ClipboardPen, Pencil, Plus, PowerOff, Trash2 } from "lucide-react";
 import { TableActionButton } from "@/components/data/table-action-button";
 import { Button } from "@/components/ui/button";
