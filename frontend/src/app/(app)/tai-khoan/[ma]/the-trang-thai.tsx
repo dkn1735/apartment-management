@@ -2,7 +2,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Lock } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { KeyValueList } from "@/components/data/key-value-list";
 import { StatusBadge } from "@/components/data/status-badge";
 import { ConfirmDialog } from "@/components/dialogs/confirm-dialog";
@@ -33,8 +33,17 @@ export function TheTrangThai({ taiKhoan, laAdmin, laChinhMinh }: TheTrangThaiPro
   const nhomNut = useRef<HTMLDivElement>(null);
   const tieuDe = useRef<HTMLHeadingElement>(null);
   // Nút vừa bấm đã biến mất sau khi đổi trạng thái: đưa focus tới nút đầu tiên còn lại (thường là nút mới hiện ra)
-  const focusNutDau = () => requestAnimationFrame(() => nhomNut.current?.querySelector("button")?.focus());
+  // Đặt cờ rồi chờ trạng thái mới render xong mới focus, vì focus ngay có thể chạy trước khi nút mới xuất hiện
+  const canFocusNutDau = useRef(false);
+  const focusNutDau = () => {
+    canFocusNutDau.current = true;
+  };
   const trangThai = taiKhoan.trangThaiTaiKhoan;
+  useEffect(() => {
+    if (!canFocusNutDau.current) return;
+    canFocusNutDau.current = false;
+    requestAnimationFrame(() => nhomNut.current?.querySelector("button")?.focus());
+  }, [trangThai]);
   const doiDuoc = !laChinhMinh && (laAdmin || trangThai !== "Ngừng hoạt động");
   const datLai = useMutation({
     mutationFn: () =>
