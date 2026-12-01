@@ -442,7 +442,9 @@ describe("ChiTietGhiChiSoView (spec 0018, AC-15 đến AC-19)", () => {
     });
     const { unmount } = hienThi(["BAN_QUAN_LY"]);
     expect(await screen.findByText("Bản ghi đứt niêm phong luôn chờ BQL xác minh.")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Xác minh" })).toBeInTheDocument();
+    const nutXacMinh = screen.getByRole("button", { name: "Xác minh" });
+    expect(nutXacMinh).toBeInTheDocument();
+    expect(nutXacMinh).toHaveAttribute("data-size", "lg");
     unmount();
 
     get.mockResolvedValueOnce({

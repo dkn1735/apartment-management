@@ -1,12 +1,13 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Info } from "lucide-react";
+import { Info, ShieldCheck } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Controller, useWatch } from "react-hook-form";
 import * as z from "zod";
 import { KeyValueList } from "@/components/data/key-value-list";
 import { StatusBadge } from "@/components/data/status-badge";
+import { TableActionButton } from "@/components/data/table-action-button";
 import { notifyInfo, notifySuccess } from "@/components/feedback/notify";
 import { FormAlert } from "@/components/form/form-alert";
 import { FormField } from "@/components/form/form-field";
@@ -56,6 +57,7 @@ type XacMinhDialogProps = {
   banGhi: BanGhiChiSo;
   dongHo: DongHo;
   triggerSize?: "sm" | "lg";
+  triggerVariant?: "button" | "icon";
   onThanhCong?: (banGhi: BanGhiChiSo) => void | Promise<void>;
   onTaiLai?: () => void | Promise<void>;
 };
@@ -63,7 +65,14 @@ type XacMinhDialogProps = {
 /**
  * Hộp thoại BQL xác minh bản ghi ngoại lệ, dùng chung trên `/chi-so/xac-minh` và `/chi-so/[maDongHo]` (spec 0019, AC-15, AC-18; spec 0021, AC-14).
  */
-export function XacMinhDialog({ banGhi, dongHo, triggerSize = "sm", onThanhCong, onTaiLai }: XacMinhDialogProps) {
+export function XacMinhDialog({
+  banGhi,
+  dongHo,
+  triggerSize = "sm",
+  triggerVariant = "button",
+  onThanhCong,
+  onTaiLai,
+}: XacMinhDialogProps) {
   const [open, setOpen] = useState(false);
   const queryClient = useQueryClient();
   const thieuChiSo = banGhi.chiSoHienTai === null;
@@ -221,9 +230,18 @@ export function XacMinhDialog({ banGhi, dongHo, triggerSize = "sm", onThanhCong,
       }}
     >
       <DialogTrigger asChild>
-        <Button type="button" size={triggerSize} variant="primary">
-          Xác minh
-        </Button>
+        {triggerVariant === "icon" ? (
+          <TableActionButton
+            icon={ShieldCheck}
+            tone="success"
+            tooltip="Xác minh chỉ số"
+            ariaLabel={`Xác minh chỉ số đồng hồ ${dongHo.maDongHo}`}
+          />
+        ) : (
+          <Button type="button" size={triggerSize} variant="primary">
+            Xác minh
+          </Button>
+        )}
       </DialogTrigger>
       <DialogContent className="max-w-xl">
         <DialogHeader>

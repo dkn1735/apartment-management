@@ -1,9 +1,10 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
+import { Undo2 } from "lucide-react";
+import { TableActionButton } from "@/components/data/table-action-button";
 import { ConfirmDialog } from "@/components/dialogs/confirm-dialog";
 import { notifySuccess } from "@/components/feedback/notify";
-import { Button } from "@/components/ui/button";
 import { api, client } from "@/lib/api/api";
 import { lamMoiPhuongTienCanHo, type PhuongTien } from "@/lib/phuong-tien";
 
@@ -18,9 +19,7 @@ export function RutDonXeDialog({ phuongTien }: { phuongTien: PhuongTien }) {
   return (
     <ConfirmDialog
       trigger={
-        <Button type="button" variant="outline" size="sm" aria-label={`Rút đơn đăng ký xe ${nhanXe}`}>
-          Rút đơn
-        </Button>
+        <TableActionButton icon={Undo2} tone="danger" tooltip="Rút đơn" ariaLabel={`Rút đơn đăng ký xe ${nhanXe}`} />
       }
       title="Rút đơn đăng ký xe này?"
       description={`Đơn đăng ký ${phuongTien.loaiPhuongTien.toLowerCase()} (${moTaBienSo}) tại căn hộ ${phuongTien.maCanHo} sẽ chuyển sang trạng thái Đã hủy và không thể mở lại.`}

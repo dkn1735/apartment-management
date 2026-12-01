@@ -1,13 +1,14 @@
 "use client";
 
 import { keepPreviousData, useQueries, useQuery } from "@tanstack/react-query";
-import { CircleAlert, Gauge } from "lucide-react";
+import { CircleAlert, ClipboardPen, FilePenLine, Gauge, RotateCcw } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useMemo } from "react";
 import { DataTable } from "@/components/data/data-table";
 import { dataTableColumns } from "@/components/data/data-table-columns";
 import { StatusBadge } from "@/components/data/status-badge";
+import { TableActionButton } from "@/components/data/table-action-button";
 import { parseTableParams, toSortParam, type TableSort } from "@/components/data/table-params";
 import { useCapNhatUrl } from "@/components/data/use-cap-nhat-url";
 import { EmptyState } from "@/components/feedback/empty-state";
@@ -171,17 +172,29 @@ function taoCot(laBql: boolean, laKyThuat: boolean) {
           const coTheSua = (laKyThuat || laBql) && (d.tinhTrangKy === "Đã ghi" || d.tinhTrangKy === "Chờ xác minh");
           const coTheGhiLai = (laKyThuat || laBql) && d.tinhTrangKy === "Không ghi được";
           const linkChiSo = coTheGhi ? (
-            <Link href={`/chi-so/${d.maDongHo}`} className="font-medium whitespace-nowrap">
-              Ghi
-            </Link>
+            <TableActionButton
+              href={`/chi-so/${d.maDongHo}`}
+              icon={ClipboardPen}
+              tone="primary"
+              tooltip="Ghi chỉ số"
+              ariaLabel={`Ghi chỉ số đồng hồ ${d.maDongHo}`}
+            />
           ) : coTheSua ? (
-            <Link href={`/chi-so/${d.maDongHo}`} className="font-medium whitespace-nowrap">
-              Xem, sửa
-            </Link>
+            <TableActionButton
+              href={`/chi-so/${d.maDongHo}`}
+              icon={FilePenLine}
+              tone="primary"
+              tooltip="Xem, sửa chỉ số"
+              ariaLabel={`Xem, sửa chỉ số đồng hồ ${d.maDongHo}`}
+            />
           ) : coTheGhiLai ? (
-            <Link href={`/chi-so/${d.maDongHo}`} className="font-medium whitespace-nowrap">
-              Xem, ghi lại
-            </Link>
+            <TableActionButton
+              href={`/chi-so/${d.maDongHo}`}
+              icon={RotateCcw}
+              tone="primary"
+              tooltip="Xem, ghi lại chỉ số"
+              ariaLabel={`Xem, ghi lại chỉ số đồng hồ ${d.maDongHo}`}
+            />
           ) : null;
 
           if (!linkChiSo && !laBql) {
@@ -189,7 +202,7 @@ function taoCot(laBql: boolean, laKyThuat: boolean) {
           }
 
           return (
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-1">
               {linkChiSo}
               {laBql && (
                 <>

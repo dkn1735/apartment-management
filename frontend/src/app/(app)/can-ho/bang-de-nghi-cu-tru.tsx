@@ -82,7 +82,7 @@ export function BangDeNghiCuTru({ danhSach, laBql }: BangDeNghiCuTruProps) {
                 {laBql && <TableCell>{nguoiXacMinh}</TableCell>}
                 {hienThaoTac && (
                   <TableCell>
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-1">
                       {choXuLyBql && (
                         <>
                           <DuyetDeNghiDialog hoSo={hoSo} />

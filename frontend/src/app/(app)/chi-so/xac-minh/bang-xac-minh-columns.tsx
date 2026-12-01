@@ -1,7 +1,8 @@
-import { Image as BieuTuongAnh } from "lucide-react";
+import { Eye, Image as BieuTuongAnh } from "lucide-react";
 import Link from "next/link";
 import { dataTableColumns } from "@/components/data/data-table-columns";
 import { StatusBadge } from "@/components/data/status-badge";
+import { TableActionButton } from "@/components/data/table-action-button";
 import { formatChiSo, formatKyHienTai, toneLoaiDongHo, type BanGhiHangDoi } from "@/lib/chi-so";
 import { EMPTY_VALUE, formatNgayGio } from "@/lib/format";
 import { ThayDongHoDialog } from "../thay-dong-ho-dialog";
@@ -127,14 +128,18 @@ export function taoCotHangDoi(tab: TabXacMinh) {
       cell: (info) => {
         const { banGhi, dongHo } = info.row.original;
         if (tab === "cho-xac-minh") {
-          return <XacMinhDialog banGhi={banGhi} dongHo={dongHo} />;
+          return <XacMinhDialog banGhi={banGhi} dongHo={dongHo} triggerVariant="icon" />;
         }
         return (
-          <div className="flex flex-wrap items-center gap-2">
-            <Link href={`/chi-so/${dongHo.maDongHo}`} className="font-medium whitespace-nowrap">
-              Xem đồng hồ
-            </Link>
-            {dongHo.trangThaiDongHo === "Đang hoạt động" && <ThayDongHoDialog dongHo={dongHo} nhanMo="Thay đồng hồ" />}
+          <div className="flex flex-wrap items-center gap-1">
+            <TableActionButton
+              href={`/chi-so/${dongHo.maDongHo}`}
+              icon={Eye}
+              tone="neutral"
+              tooltip="Xem đồng hồ"
+              ariaLabel={`Xem đồng hồ ${dongHo.maDongHo}`}
+            />
+            {dongHo.trangThaiDongHo === "Đang hoạt động" && <ThayDongHoDialog dongHo={dongHo} />}
           </div>
         );
       },

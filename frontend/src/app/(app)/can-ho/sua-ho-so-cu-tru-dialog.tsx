@@ -1,9 +1,11 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Pencil } from "lucide-react";
 import { useState } from "react";
 import { useWatch } from "react-hook-form";
 import * as z from "zod";
+import { TableActionButton } from "@/components/data/table-action-button";
 import { notifySuccess } from "@/components/feedback/notify";
 import { SelectControl } from "@/components/form/field-controls";
 import { FormAlert } from "@/components/form/form-alert";
@@ -108,9 +110,12 @@ export function SuaHoSoCuTruDialog({ hoSo }: { hoSo: HoSoCuTru }) {
       }}
     >
       <DialogTrigger asChild>
-        <Button type="button" variant="outline" size="sm" aria-label={`Sửa hồ sơ cư trú của ${tenCuDan}`}>
-          Sửa
-        </Button>
+        <TableActionButton
+          icon={Pencil}
+          tone="neutral"
+          tooltip="Sửa hồ sơ"
+          ariaLabel={`Sửa hồ sơ cư trú của ${tenCuDan}`}
+        />
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>

@@ -172,12 +172,16 @@ describe("ChiSoView (spec 0017, AC-17, AC-19, AC-20)", () => {
     hienThi(["KY_THUAT"]);
     expect(await screen.findByText("DH00000001")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Ghi chỉ số" })).toHaveAttribute("href", "/chi-so/ghi");
-    expect(screen.getByRole("link", { name: "Ghi" })).toHaveAttribute("href", "/chi-so/DH00000001");
-    expect(screen.getByRole("link", { name: "Xem, sửa" })).toHaveAttribute("href", "/chi-so/DH00000002");
+    const linkGhi = screen.getByRole("link", { name: "Ghi chỉ số đồng hồ DH00000001" });
+    expect(linkGhi).toHaveAttribute("href", "/chi-so/DH00000001");
+    expect(linkGhi).toHaveAttribute("data-size", "icon-sm");
+    const linkSua = screen.getByRole("link", { name: "Xem, sửa chỉ số đồng hồ DH00000002" });
+    expect(linkSua).toHaveAttribute("href", "/chi-so/DH00000002");
+    expect(linkSua).toHaveAttribute("data-size", "icon-sm");
     expect(screen.queryByRole("button", { name: /Lắp đồng hồ/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Sửa" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Thay" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Ngừng" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Sửa đồng hồ/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Thay đồng hồ/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Ngừng sử dụng đồng hồ/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /Căn hộ A-0101/i })).not.toBeInTheDocument();
     expect(screen.getByText("Căn hộ A-0101")).toBeInTheDocument();
   });
@@ -186,9 +190,15 @@ describe("ChiSoView (spec 0017, AC-17, AC-19, AC-20)", () => {
     setupDefaultGet([DH_DIEN, DH_KHU_VUC, { ...DH_DIEN, maDongHo: "DH00000003", tinhTrangKy: "Không ghi được" }]);
     hienThi(["BAN_QUAN_LY"]);
     expect(await screen.findByText("DH00000001")).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Ghi" })).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Xem, sửa" })).toHaveAttribute("href", "/chi-so/DH00000002");
-    expect(screen.getByRole("link", { name: "Xem, ghi lại" })).toHaveAttribute("href", "/chi-so/DH00000003");
+    expect(screen.queryByRole("link", { name: /Ghi chỉ số đồng hồ/i })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Xem, sửa chỉ số đồng hồ DH00000002" })).toHaveAttribute(
+      "href",
+      "/chi-so/DH00000002",
+    );
+    expect(screen.getByRole("link", { name: "Xem, ghi lại chỉ số đồng hồ DH00000003" })).toHaveAttribute(
+      "href",
+      "/chi-so/DH00000003",
+    );
     expect(screen.getByRole("link", { name: "Xác minh chỉ số" })).toHaveAttribute("href", "/chi-so/xac-minh");
     expect(messageFor(new ApiError({ status: 422, errorCode: "CHISO_HET_KY_SUA", message: "", errors: [] }))).toBe(
       "Chỉ sửa được bản ghi chỉ số của kỳ hiện tại.",
@@ -201,7 +211,8 @@ describe("ChiSoView (spec 0017, AC-17, AC-19, AC-20)", () => {
     hienThi(["BAN_QUAN_LY"]);
     await screen.findByText("DH00000001");
 
-    const nutNgung = screen.getAllByRole("button", { name: "Ngừng" })[0];
+    const nutNgung = screen.getByRole("button", { name: "Ngừng sử dụng đồng hồ DH00000001" });
+    expect(nutNgung).toHaveAttribute("data-size", "icon-sm");
     await user.click(nutNgung);
 
     const dialog = screen.getByRole("dialog", { name: /Ngừng sử dụng đồng hồ DH00000001/i });
@@ -234,7 +245,7 @@ describe("ChiSoView (spec 0017, AC-17, AC-19, AC-20)", () => {
     hienThi(["BAN_QUAN_LY"]);
     await screen.findByText("DH00000001");
 
-    await user.click(screen.getAllByRole("button", { name: "Ngừng" })[0]);
+    await user.click(screen.getByRole("button", { name: "Ngừng sử dụng đồng hồ DH00000001" }));
     const dialog = screen.getByRole("dialog", { name: /Ngừng sử dụng đồng hồ DH00000001/i });
     await user.type(within(dialog).getByRole("textbox", { name: /Chỉ số cuối/i }), "200");
     await user.type(within(dialog).getByRole("textbox", { name: /Lý do ngừng sử dụng/i }), "Tháo kiểm tra");
@@ -259,7 +270,7 @@ describe("ChiSoView (spec 0017, AC-17, AC-19, AC-20)", () => {
     hienThi(["BAN_QUAN_LY"]);
     await screen.findByText("DH00000001");
 
-    await user.click(screen.getAllByRole("button", { name: "Sửa" })[0]);
+    await user.click(screen.getByRole("button", { name: "Sửa đồng hồ DH00000001" }));
     const dialog = screen.getByRole("dialog", { name: /Sửa đồng hồ DH00000001/i });
     await user.click(within(dialog).getByRole("button", { name: "Lưu thay đổi" }));
 

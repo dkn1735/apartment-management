@@ -1,9 +1,10 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
+import { Check } from "lucide-react";
+import { TableActionButton } from "@/components/data/table-action-button";
 import { ConfirmDialog } from "@/components/dialogs/confirm-dialog";
 import { notifySuccess } from "@/components/feedback/notify";
-import { Button } from "@/components/ui/button";
 import { api, client } from "@/lib/api/api";
 import { lamMoiSauThayDoiCuTru, type HoSoCuTru } from "@/lib/cu-tru";
 import { formatNgay } from "@/lib/format";
@@ -17,9 +18,12 @@ export function DuyetDeNghiDialog({ hoSo }: { hoSo: HoSoCuTru }) {
   return (
     <ConfirmDialog
       trigger={
-        <Button type="button" size="sm" aria-label={`Duyệt đề nghị cư trú của ${tenCuDan}`}>
-          Duyệt
-        </Button>
+        <TableActionButton
+          icon={Check}
+          tone="success"
+          tooltip="Duyệt đề nghị"
+          ariaLabel={`Duyệt đề nghị cư trú của ${tenCuDan}`}
+        />
       }
       title="Duyệt đề nghị cư trú?"
       description={

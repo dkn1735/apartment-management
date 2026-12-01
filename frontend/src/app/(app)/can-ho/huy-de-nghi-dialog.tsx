@@ -1,9 +1,10 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
+import { CircleX } from "lucide-react";
+import { TableActionButton } from "@/components/data/table-action-button";
 import { ConfirmDialog } from "@/components/dialogs/confirm-dialog";
 import { notifySuccess } from "@/components/feedback/notify";
-import { Button } from "@/components/ui/button";
 import { api, client } from "@/lib/api/api";
 import { lamMoiSauThayDoiCuTru, type HoSoCuTru } from "@/lib/cu-tru";
 import { formatNgay } from "@/lib/format";
@@ -17,9 +18,12 @@ export function HuyDeNghiDialog({ hoSo }: { hoSo: HoSoCuTru }) {
   return (
     <ConfirmDialog
       trigger={
-        <Button type="button" variant="outline" size="sm" aria-label={`Hủy đề nghị cư trú của ${tenCuDan}`}>
-          Hủy đề nghị
-        </Button>
+        <TableActionButton
+          icon={CircleX}
+          tone="danger"
+          tooltip="Hủy đề nghị"
+          ariaLabel={`Hủy đề nghị cư trú của ${tenCuDan}`}
+        />
       }
       title="Hủy đề nghị cư trú này?"
       description={`Đề nghị cư trú cho ${tenCuDan} tại căn hộ ${hoSo.maCanHo} (${khoangNgay}) sẽ chuyển sang trạng thái Đã hủy và không thể mở lại.`}

@@ -1,9 +1,11 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { PowerOff } from "lucide-react";
 import { useState } from "react";
 import { useWatch } from "react-hook-form";
 import * as z from "zod";
+import { TableActionButton } from "@/components/data/table-action-button";
 import { notifySuccess } from "@/components/feedback/notify";
 import { CheckboxControl } from "@/components/form/field-controls";
 import { FormAlert } from "@/components/form/form-alert";
@@ -108,9 +110,12 @@ export function NgungDongHoDialog({ dongHo }: { dongHo: DongHo }) {
       }}
     >
       <DialogTrigger asChild>
-        <Button type="button" size="sm" variant="outline">
-          Ngừng
-        </Button>
+        <TableActionButton
+          icon={PowerOff}
+          tone="danger"
+          tooltip="Ngừng sử dụng"
+          ariaLabel={`Ngừng sử dụng đồng hồ ${dongHo.maDongHo}`}
+        />
       </DialogTrigger>
       <DialogContent className="max-h-[90vh] overflow-y-auto">
         <DialogHeader>

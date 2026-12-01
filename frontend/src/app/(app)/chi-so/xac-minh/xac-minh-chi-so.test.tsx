@@ -190,8 +190,12 @@ describe("XacMinhChiSoView & XacMinhDialog (spec 0019, AC-14, AC-15, AC-18)", ()
     hienThi("?tab=dong-ho-loi");
     expect(await screen.findByText("Bị từ chối")).toBeInTheDocument();
     expect(screen.getByText(/Ảnh mờ không đọc được số/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Xem đồng hồ" })).toHaveAttribute("href", "/chi-so/DH00000003");
-    expect(screen.getByRole("button", { name: "Thay đồng hồ" })).toBeInTheDocument();
+    const linkXem = screen.getByRole("link", { name: "Xem đồng hồ DH00000003" });
+    expect(linkXem).toHaveAttribute("href", "/chi-so/DH00000003");
+    expect(linkXem).toHaveAttribute("data-size", "icon-sm");
+    const nutThay = screen.getByRole("button", { name: "Thay đồng hồ DH00000003" });
+    expect(nutThay).toBeInTheDocument();
+    expect(nutThay).toHaveAttribute("data-size", "icon-sm");
   });
 
   it("hộp thoại xác minh: tắt Chấp nhận số đọc khi số giảm, xem trước lượng quay vòng aria-live và gửi PUT", async () => {
@@ -200,7 +204,9 @@ describe("XacMinhChiSoView & XacMinhDialog (spec 0019, AC-14, AC-15, AC-18)", ()
     hienThi();
     await screen.findByText(/DH00000007/);
 
-    await user.click(screen.getAllByRole("button", { name: "Xác minh" })[0]);
+    const nutXacMinh = screen.getByRole("button", { name: "Xác minh chỉ số đồng hồ DH00000007" });
+    expect(nutXacMinh).toHaveAttribute("data-size", "icon-sm");
+    await user.click(nutXacMinh);
     const dialog = screen.getByRole("dialog", { name: /Xác minh bản ghi BG00000007/i });
 
     expect(within(dialog).getByRole("radio", { name: "Chấp nhận số đọc" })).toBeDisabled();
@@ -234,7 +240,7 @@ describe("XacMinhChiSoView & XacMinhDialog (spec 0019, AC-14, AC-15, AC-18)", ()
     hienThi();
     await screen.findByText(/DH00000007/);
 
-    await user.click(screen.getAllByRole("button", { name: "Xác minh" })[1]);
+    await user.click(screen.getByRole("button", { name: "Xác minh chỉ số đồng hồ DH00000002" }));
     const dialogThieu = screen.getByRole("dialog", { name: /Xác minh bản ghi BG00000002/i });
     expect(within(dialogThieu).getByRole("radio", { name: "Duyệt" })).toBeDisabled();
     expect(within(dialogThieu).getByRole("radio", { name: "Từ chối" })).toBeChecked();
@@ -248,7 +254,7 @@ describe("XacMinhChiSoView & XacMinhDialog (spec 0019, AC-14, AC-15, AC-18)", ()
         errors: [],
       }),
     );
-    await user.click(screen.getAllByRole("button", { name: "Xác minh" })[0]);
+    await user.click(screen.getByRole("button", { name: "Xác minh chỉ số đồng hồ DH00000007" }));
     const dialogCho = screen.getByRole("dialog", { name: /Xác minh bản ghi BG00000007/i });
     await user.click(within(dialogCho).getByRole("radio", { name: "Điều chỉnh" }));
     await user.type(within(dialogCho).getByRole("textbox", { name: /Lượng tiêu thụ điều chỉnh/i }), "20");
@@ -312,7 +318,7 @@ describe("ảnh trong hộp thoại xác minh (spec 0021, AC-14, AC-16)", () => 
     });
     hienThi();
     await screen.findByText(/DH00000007/);
-    await user.click(screen.getByRole("button", { name: "Xác minh" }));
+    await user.click(screen.getByRole("button", { name: "Xác minh chỉ số đồng hồ DH00000007" }));
     const hopXacMinh = screen.getByRole("dialog", { name: /Xác minh bản ghi BG00000007/i });
     const moTa = "Ảnh đồng hồ DH00000007 kỳ 10/2026";
     expect(await within(hopXacMinh).findByRole("img", { name: moTa })).toBeInTheDocument();

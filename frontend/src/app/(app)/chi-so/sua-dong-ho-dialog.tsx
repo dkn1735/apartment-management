@@ -1,8 +1,10 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Pencil } from "lucide-react";
 import { useState } from "react";
 import * as z from "zod";
+import { TableActionButton } from "@/components/data/table-action-button";
 import { notifySuccess } from "@/components/feedback/notify";
 import { FormAlert } from "@/components/form/form-alert";
 import { FormField } from "@/components/form/form-field";
@@ -109,9 +111,12 @@ export function SuaDongHoDialog({ dongHo }: { dongHo: DongHo }) {
       }}
     >
       <DialogTrigger asChild>
-        <Button type="button" size="sm" variant="outline">
-          Sửa
-        </Button>
+        <TableActionButton
+          icon={Pencil}
+          tone="neutral"
+          tooltip="Sửa đồng hồ"
+          ariaLabel={`Sửa đồng hồ ${dongHo.maDongHo}`}
+        />
       </DialogTrigger>
       <DialogContent className="max-h-[90vh] overflow-y-auto">
         <DialogHeader>

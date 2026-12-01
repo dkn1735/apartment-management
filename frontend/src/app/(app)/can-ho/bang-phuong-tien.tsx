@@ -90,7 +90,7 @@ export function BangPhuongTien({ danhSach, caption, laBql, laGocNhinNhanVien }: 
                 {hienThaoTac && (
                   <TableCell>
                     {coThaoTac && (
-                      <div className="flex flex-wrap items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-1">
                         {coTheDoiTrangThai && <DoiTrangThaiXeDialog phuongTien={xe} />}
                         {xe.coTheRutDon && <RutDonXeDialog phuongTien={xe} />}
                       </div>

@@ -144,6 +144,12 @@ describe("Khối Đồng hồ điện nước trên ChiTietCanHo (spec 0017, AC-
     expect(await screen.findByText("DH00000001")).toBeInTheDocument();
     expect(screen.getByText("Đã ghi")).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Đã ngừng sử dụng (1)" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Sửa đồng hồ DH00000001" })).toHaveAttribute("data-size", "icon-sm");
+    expect(screen.getByRole("button", { name: "Thay đồng hồ DH00000001" })).toHaveAttribute("data-size", "icon-sm");
+    expect(screen.getByRole("button", { name: "Ngừng sử dụng đồng hồ DH00000001" })).toHaveAttribute(
+      "data-size",
+      "icon-sm",
+    );
 
     await expectNoA11yViolations(container);
 
@@ -168,9 +174,9 @@ describe("Khối Đồng hồ điện nước trên ChiTietCanHo (spec 0017, AC-
     hienThi(["KE_TOAN"], true);
     expect(await screen.findByText("DH00000001")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Lắp đồng hồ/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Sửa" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Thay" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Ngừng" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Sửa đồng hồ/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Thay đồng hồ/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Ngừng sử dụng đồng hồ/i })).not.toBeInTheDocument();
   });
 
   it("Cư dân chỉ thấy đồng hồ đang dùng với trường rút gọn, không có tab đã ngừng", async () => {

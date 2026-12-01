@@ -1,9 +1,11 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { ArrowLeftRight } from "lucide-react";
 import { useState } from "react";
 import { useWatch } from "react-hook-form";
 import * as z from "zod";
+import { TableActionButton } from "@/components/data/table-action-button";
 import { notifySuccess } from "@/components/feedback/notify";
 import { CheckboxControl } from "@/components/form/field-controls";
 import { FormAlert } from "@/components/form/form-alert";
@@ -95,7 +97,7 @@ const GIA_TRI_MAC_DINH: Values = {
 /**
  * Hộp thoại BQL thay đồng hồ trong một giao dịch: ngừng đồng hồ cũ và lắp đồng hồ mới (spec 0017, AC-12, AC-19).
  */
-export function ThayDongHoDialog({ dongHo, nhanMo = "Thay" }: { dongHo: DongHo; nhanMo?: string }) {
+export function ThayDongHoDialog({ dongHo }: { dongHo: DongHo }) {
   const [open, setOpen] = useState(false);
   const queryClient = useQueryClient();
   const form = useApiForm({ schema, defaultValues: GIA_TRI_MAC_DINH });
@@ -142,9 +144,12 @@ export function ThayDongHoDialog({ dongHo, nhanMo = "Thay" }: { dongHo: DongHo; 
       }}
     >
       <DialogTrigger asChild>
-        <Button type="button" size="sm" variant="outline">
-          {nhanMo}
-        </Button>
+        <TableActionButton
+          icon={ArrowLeftRight}
+          tone="neutral"
+          tooltip="Thay đồng hồ"
+          ariaLabel={`Thay đồng hồ ${dongHo.maDongHo}`}
+        />
       </DialogTrigger>
       <DialogContent className="max-h-[90vh] overflow-y-auto">
         <DialogHeader>
