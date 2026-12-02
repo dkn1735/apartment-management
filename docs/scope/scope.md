@@ -39,7 +39,7 @@ Tài liệu nguồn: `sql/database_schema_quan_ly_chung_cu.sql` (38 bảng) và 
 | 24  | Ảnh minh chứng chỉ số                | Slice 20   | done    |
 | 25  | Gán nhân viên vào tòa nhà            | Slice 21   | done    |
 | 26  | Biểu phí dịch vụ                     | Slice 22   | done        |
-| 27  | Tính thông báo phí kỳ (bản nháp)     | Slice 23   | planned |
+| 27  | Tính thông báo phí kỳ (bản nháp)     | Slice 23   | done        |
 | 28  | Tra cứu thông báo phí                | Slice 24   | planned |
 | 29  | Phát hành thông báo phí hàng loạt    | Slice 25   | planned |
 | 30  | Thu tiền mặt, đối soát & gạch nợ     | Slice 26   | planned |
@@ -509,12 +509,27 @@ code frontend in `frontend/src/lib/bieu-phi.ts`, `frontend/src/app/(app)/bieu-ph
 
 ## Slice 23: Tính thông báo phí kỳ (bản nháp)
 
-### 27. Tính thông báo phí kỳ (bản nháp) · needs a decision · GA
+### 27. Tính thông báo phí kỳ (bản nháp) · done · GA
 
 Kế toán chạy tính phí cho một kỳ: gộp phí quản lý, phí gửi xe, điện và nước thành các dòng chi tiết cho từng căn hộ, lưu thành thông báo phí ở trạng thái bản nháp (`API-UC04-03`, kiểm tra đủ dữ liệu). Đầu vào là tổng hợp chỉ số của tính năng 23, phương tiện của tính năng 19, diện tích căn hộ và biểu phí của tính năng 26. Cần chốt cách xử lý căn còn thiếu hoặc chờ xác minh chỉ số, cách tính phí xe theo ngày đăng ký, cách làm tròn tiền, tính lại khi chạy lần hai, và khóa sửa chỉ số khi đã dùng để tính phí (spec 0020 đã để ngỏ).
 **Done when:** kế toán chạy tính phí cho một kỳ và thấy các thông báo nháp đúng từng dòng (số lượng, đơn giá, thành tiền); căn thiếu dữ liệu được chỉ rõ thay vì tính sai; chạy lại cùng kỳ không tạo trùng; sau khi dùng để tính phí, chỉ số của kỳ đó bị khóa sửa; mọi lần chạy có nhật ký kiểm toán.
 
-- [ ] Design it (spec): `/architect tính thông báo phí kỳ`
+spec [0024](../specs/0024-tinh-thong-bao-phi-ky/index.md)
+
+- [x] Design it (spec): `/architect tính thông báo phí kỳ`
+- [x] Build backend: `/develop tính thông báo phí kỳ backend`
+  - [x] Đường mỏng: `V27`, package `thongbaophi`, chạy tính phí với phí quản lý, khóa advisory, `GET /billing-notices`, nhật ký (AC-1, AC-2, AC-5, AC-8, AC-11, AC-12, AC-15)
+  - [x] Làm dày điện nước và phí xe: bậc trên tổng lượng, bỏ căn chờ xác minh, `doan_tinh_phi`, thiếu giá, lịch sử thẻ xe, seed (AC-3, AC-4, AC-6, AC-7, AC-9, AC-17, AC-21)
+  - [x] Chạy lại, kiểm tra, chi tiết và khóa ở `chiso`: giữ mã, `GET .../check`, `GET /billing-notices/{id}`, `KhoaTinhPhi`, 409 xác minh, 422 ngừng lùi ngày, OpenAPI (AC-10, AC-13, AC-14, AC-16, AC-18, AC-19, AC-20, AC-21)
+  - code in `backend/src/main/java/vn/edu/hust/chungcu/thongbaophi`, `frontend/src/app/(app)/thong-bao-phi`, `frontend/src/lib/thong-bao-phi.ts`
+- [x] Verify backend: `/check verify tính thông báo phí kỳ backend`
+- [x] Build frontend: `/develop tính thông báo phí kỳ frontend`
+  - [x] Đường mỏng: bật `/thong-bao-phi`, chọn kỳ trên URL, bảng thông báo của kỳ (AC-22)
+  - [x] Hoàn tất: khối kiểm tra dữ liệu, hộp thoại tính phí, trang chi tiết, câu lỗi `THONGBAOPHI_*` và `CHISO_*`, WCAG AA (AC-22, AC-23, AC-24)
+- [x] Verify it: `/check verify tính thông báo phí kỳ`
+- [x] Test it: `/test tính thông báo phí kỳ`
+- [ ] Review it (fresh model): `/check review tính thông báo phí kỳ`
+- [ ] Document it: `/document tính thông báo phí kỳ`
 
 ## Slice 24: Tra cứu thông báo phí
 
