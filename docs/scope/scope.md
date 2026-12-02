@@ -11,38 +11,38 @@ Tài liệu nguồn: `sql/database_schema_quan_ly_chung_cu.sql` (38 bảng) và 
 
 ## At a glance
 
-| #   | Feature                              | Phase      | Status  |
-| --- | ------------------------------------ | ---------- | ------- |
-| 1   | Stack & kiến trúc                    | Foundation | done    |
-| 2   | Quy chuẩn code & công cụ             | Foundation | done    |
-| 3   | Mô hình dữ liệu                      | Foundation | done    |
-| 4   | Design system & nền tảng giao diện   | Foundation | done    |
-| 5   | Đăng nhập & trang hồ sơ              | Slice 1    | done    |
-| 6   | Làm mới phiên & đăng xuất            | Slice 2    | done    |
-| 7   | Phân quyền theo vai trò & bố cục app | Slice 3    | done    |
-| 8   | Ghi nhật ký kiểm toán dùng chung     | Slice 4    | done    |
-| 9   | Màn hình tra cứu nhật ký kiểm toán   | Slice 5    | done    |
-| 10  | Đổi mật khẩu                         | Slice 6    | done    |
-| 11  | Quản lý tài khoản (Admin)            | Slice 7    | done    |
-| 12  | Khóa tạm khi đăng nhập sai nhiều lần | Slice 8    | done    |
-| 13  | Quên mật khẩu qua email              | Slice 9    | done    |
-| 14  | Tòa nhà, tầng & khu vực dùng chung   | Slice 10   | done    |
-| 15  | Tìm kiếm & quản lý căn hộ            | Slice 11   | done    |
-| 16  | Tạm dừng quyền tiện ích căn hộ       | Slice 12   | done    |
-| 17  | Hồ sơ cư trú căn hộ                  | Slice 13   | done    |
-| 18  | Đề nghị cư trú & tra cứu hồ sơ       | Slice 14   | done    |
-| 19  | Phương tiện gửi xe căn hộ            | Slice 15   | done    |
-| 20  | Danh mục & quản lý đồng hồ           | Slice 16   | done    |
-| 21  | Ghi & sửa chỉ số hằng tháng          | Slice 17   | done    |
-| 22  | Đồng hồ lỗi & xác minh ngoại lệ      | Slice 18   | done    |
-| 23  | Tổng hợp chỉ số cho kế toán          | Slice 19   | done    |
-| 24  | Ảnh minh chứng chỉ số                | Slice 20   | done    |
-| 25  | Gán nhân viên vào tòa nhà            | Slice 21   | done    |
+| #   | Feature                              | Phase      | Status      |
+| --- | ------------------------------------ | ---------- | ----------- |
+| 1   | Stack & kiến trúc                    | Foundation | done        |
+| 2   | Quy chuẩn code & công cụ             | Foundation | done        |
+| 3   | Mô hình dữ liệu                      | Foundation | done        |
+| 4   | Design system & nền tảng giao diện   | Foundation | done        |
+| 5   | Đăng nhập & trang hồ sơ              | Slice 1    | done        |
+| 6   | Làm mới phiên & đăng xuất            | Slice 2    | done        |
+| 7   | Phân quyền theo vai trò & bố cục app | Slice 3    | done        |
+| 8   | Ghi nhật ký kiểm toán dùng chung     | Slice 4    | done        |
+| 9   | Màn hình tra cứu nhật ký kiểm toán   | Slice 5    | done        |
+| 10  | Đổi mật khẩu                         | Slice 6    | done        |
+| 11  | Quản lý tài khoản (Admin)            | Slice 7    | done        |
+| 12  | Khóa tạm khi đăng nhập sai nhiều lần | Slice 8    | done        |
+| 13  | Quên mật khẩu qua email              | Slice 9    | done        |
+| 14  | Tòa nhà, tầng & khu vực dùng chung   | Slice 10   | done        |
+| 15  | Tìm kiếm & quản lý căn hộ            | Slice 11   | done        |
+| 16  | Tạm dừng quyền tiện ích căn hộ       | Slice 12   | done        |
+| 17  | Hồ sơ cư trú căn hộ                  | Slice 13   | done        |
+| 18  | Đề nghị cư trú & tra cứu hồ sơ       | Slice 14   | done        |
+| 19  | Phương tiện gửi xe căn hộ            | Slice 15   | done        |
+| 20  | Danh mục & quản lý đồng hồ           | Slice 16   | done        |
+| 21  | Ghi & sửa chỉ số hằng tháng          | Slice 17   | done        |
+| 22  | Đồng hồ lỗi & xác minh ngoại lệ      | Slice 18   | done        |
+| 23  | Tổng hợp chỉ số cho kế toán          | Slice 19   | done        |
+| 24  | Ảnh minh chứng chỉ số                | Slice 20   | done        |
+| 25  | Gán nhân viên vào tòa nhà            | Slice 21   | done        |
 | 26  | Biểu phí dịch vụ                     | Slice 22   | done        |
 | 27  | Tính thông báo phí kỳ (bản nháp)     | Slice 23   | done        |
 | 28  | Tra cứu thông báo phí                | Slice 24   | done        |
-| 29  | Phát hành thông báo phí hàng loạt    | Slice 25   | planned |
-| 30  | Thu tiền mặt, đối soát & gạch nợ     | Slice 26   | planned |
+| 29  | Phát hành thông báo phí hàng loạt    | Slice 25   | done        |
+| 30  | Thu tiền mặt, đối soát & gạch nợ     | Slice 26   | planned     |
 
 ## Foundations
 
@@ -554,12 +554,23 @@ spec [0025](../specs/0025-tra-cuu-thong-bao-phi/index.md) · code in `backend/sr
 
 ## Slice 25: Phát hành thông báo phí hàng loạt
 
-### 29. Phát hành thông báo phí hàng loạt · needs a decision
+### 29. Phát hành thông báo phí hàng loạt · done
 
 Kế toán duyệt và phát hành hàng loạt thông báo nháp, chuyển sang "Đã phát hành" và báo tới cư dân (`API-UC04-06`). Cần chốt kênh báo khi UC10 Thông báo chưa có (email theo quy ước hiện có hay chỉ hiện trên web), sau khi phát hành có được sửa hay hủy không, và xử lý khi một phần thông báo lỗi.
 **Done when:** kế toán phát hành được cả lô, thông báo đổi trạng thái đúng và không phát hành lại lần hai; cư dân thấy thông báo mới và nhận được báo theo kênh đã chốt; một thông báo lỗi không làm hỏng cả lô; có nhật ký kiểm toán.
 
-- [ ] Design it (spec): `/architect phát hành thông báo phí hàng loạt`
+spec [0026](../specs/0026-phat-hanh-thong-bao-phi/index.md) · code in `backend/src/main/java/vn/edu/hust/chungcu/thongbaophi`, `frontend/src/lib/thong-bao-phi.ts`, `frontend/src/lib/api/error-messages.ts`, `frontend/src/app/(app)/thong-bao-phi/`
+
+- [x] Design it (spec): `/architect phát hành thông báo phí hàng loạt`
+- [x] Build backend: `/develop phát hành thông báo phí hàng loạt backend`
+  - [x] Đường mỏng tới Mailpit: `V28` (`thu_bao_phi`, cột người và lúc phát hành, sửa seed và fixture), người nhận theo lô ở `cutru`, `POST /billing-notices/publish` dưới khóa chung, tác vụ gửi qua bảng hàng đợi, nhật ký (AC-1 đến AC-9, AC-11 đến AC-14, AC-18)
+  - [x] Làm dày: `GET .../publish/check`, gửi lại theo lô và từng thông báo, chi tiết có `guiThu`, coverage và OpenAPI (AC-10, AC-15, AC-16, AC-17, AC-19)
+- [x] Verify backend: `/check verify phát hành thông báo phí hàng loạt backend`
+- [x] Build frontend: `/develop phát hành thông báo phí hàng loạt frontend`
+  - [x] Khối phát hành trên `/thong-bao-phi/tinh-phi`: chọn tòa, số liệu kiểm tra, hộp thoại với hạn mới (AC-20, AC-23)
+  - [x] Tiến độ gửi, gửi lại theo lô, mục "Gửi thông báo" trên chi tiết, câu lỗi mới, WCAG AA (AC-21, AC-22, AC-23)
+- [x] Verify it: `/check verify phát hành thông báo phí hàng loạt`
+- [x] Test it: `/test phát hành thông báo phí hàng loạt`
 
 ## Slice 26: Thu tiền mặt, đối soát & gạch nợ
 
@@ -577,6 +588,7 @@ Ngoài phạm vi đợt này, ghi lại để kế hoạch trung thực. Mỗi p
 - **Giới hạn đăng nhập theo IP**: chống dò rải trên nhiều tài khoản và giảm việc cố tình khóa tài khoản người khác; cần chốt có tin `X-Forwarded-For` sau proxy hay không · needs a decision · from spec 0009
 - **Mở, chốt và ghi bù kỳ chỉ số**: kỳ hiện tính theo tháng đang chạy, nên tháng bị lỡ không ghi bù được; làm khi cần khóa sổ kỳ hoặc ghi muộn (ngoài 81 API) · needs a decision · from UC03
 - **Cư dân xem lịch sử tiêu thụ**: cư dân xem chỉ số và lượng điện, nước của căn mình qua các kỳ (ngoài 81 API) · needs a decision · from UC03
+- **Điều chỉnh hoặc thu hồi thông báo phí đã phát hành**: sửa sai sót sau phát hành khi chưa có giao dịch, kèm email đính chính (ngoài 81 API); quyết định cùng tính năng 30 vì đụng tới giao dịch · needs a decision · from spec 0026
 - **Hủy quyết định xác minh chỉ số**: BQL hoàn tác một lần duyệt hoặc từ chối nhầm; hiện không làm được, phải sửa trong database · needs a decision · from spec 0019
 - **Siết kho tệp dùng chung**: giới hạn số tệp chưa gắn mỗi người, job đối chiếu tệp lạc trên đĩa, quy định thời gian giữ ảnh và hướng dẫn sao lưu volume `tep-data-prod` · needs a decision · from spec 0021
 - **BQL xem ảnh cũ đã thay của bản ghi chỉ số**: hiện ảnh cũ chỉ còn trên đĩa và trong nhật ký (ngoài 81 API) · needs a decision · from spec 0021
