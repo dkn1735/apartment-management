@@ -120,3 +120,12 @@ app:
     # Job chuyển hồ sơ cư trú quá ngày kết thúc sang Hết hiệu lực (spec 0014), theo
     # app.timezone; còn chạy bù một lần khi khởi động
     residency-expiry-cron: "0 5 0 * * *"
+  thongbaophi:
+    # Tác vụ gửi thư báo phí đọc bảng hàng đợi thu_bao_phi (spec 0026)
+    gui-thu:
+      # Job lưới an toàn: gửi tiếp sau khi khởi động lại hay khi hàng đợi từng đầy
+      chu-ky: PT1M
+      # Số thư đọc mỗi đợt
+      lo: 50
+      # Nghỉ giữa hai thư để hạ tốc độ khi SMTP giới hạn
+      nghi-giua-thu: PT0S

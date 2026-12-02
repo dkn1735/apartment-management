@@ -21,6 +21,7 @@ import vn.edu.hust.chungcu.MutableClock;
 import vn.edu.hust.chungcu.MutableClockConfiguration;
 import vn.edu.hust.chungcu.SeedTestcontainersConfiguration;
 import vn.edu.hust.chungcu.auth.service.PhienDangNhapCleanupJob;
+import vn.edu.hust.chungcu.auth.service.PhienDangNhapService;
 
 /** Job dọn phiên của spec 0005 (AC-15, AC-16). */
 // Dữ liệu được commit, nên dùng container seed như các test xác thực khác (database trống
@@ -41,6 +42,9 @@ class DonPhienIntegrationTest {
 	PhienDangNhapCleanupJob job;
 
 	@Autowired
+	PhienDangNhapService phienService;
+
+	@Autowired
 	PasswordEncoder passwordEncoder;
 
 	String maNguoiDung;
@@ -48,6 +52,9 @@ class DonPhienIntegrationTest {
 	@BeforeEach
 	void setUp() {
 		this.clock.reset();
+		// Container seed dùng chung: test khác để lại phiên cũ đủ điều kiện dọn. Dọn
+		// trước để daXoa chỉ đếm dòng của test này.
+		this.phienService.donDep();
 		this.maNguoiDung = new TaiKhoanThu(this.jdbc).tao(this.passwordEncoder.encode("x")).maNguoiDung();
 	}
 

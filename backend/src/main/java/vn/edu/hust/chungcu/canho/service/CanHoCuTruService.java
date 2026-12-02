@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import org.springframework.stereotype.Service;
+import vn.edu.hust.chungcu.canho.dto.CanHoTinhPhi;
 import vn.edu.hust.chungcu.canho.repository.CanHoGhi;
 import vn.edu.hust.chungcu.canho.repository.CanHoQuery;
 
@@ -49,6 +50,14 @@ public class CanHoCuTruService {
 		Collection<String> toa = (maToaNha == null) ? maToaNhaPhamVi
 				: (maToaNhaPhamVi.contains(maToaNha) ? List.of(maToaNha) : List.of());
 		return toa.isEmpty() ? Set.of() : this.query.maCanHoTheoToa(toa, soTang);
+	}
+
+	/**
+	 * Mọi căn thuộc các tòa (kể cả {@code 'Trống'}) kèm diện tích và trạng thái, bằng một
+	 * câu SQL (spec 0024, AC-2). Tập tòa rỗng thì không truy vấn.
+	 */
+	public List<CanHoTinhPhi> canHoTinhPhi(Collection<String> maToaNha) {
+		return maToaNha.isEmpty() ? List.of() : this.query.canHoTinhPhi(maToaNha);
 	}
 
 	/** Gọi sau {@link #khoaVaDocTrangThai} trong cùng transaction. */

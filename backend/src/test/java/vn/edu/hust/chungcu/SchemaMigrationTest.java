@@ -136,8 +136,8 @@ class SchemaMigrationTest {
 								INSERT INTO cu_dan (ma_nguoi_dung, so_cccd)
 								SELECT ma_nguoi_dung, '001026000' FROM nguoi_dung_he_thong WHERE so_dien_thoai = '0900000001'"""),
 				Arguments.of("kỳ không đúng dạng YYYY-MM", """
-						INSERT INTO thong_bao_phi (ma_can_ho, ma_ke_toan, ky_tinh_phi, han_thanh_toan)
-						SELECT 'A-0101', k.ma_nv, '11/2026', DATE '2026-12-10'
+						INSERT INTO thong_bao_phi (ma_can_ho, ma_ke_toan, ky_tinh_phi, han_thanh_toan, tinh_luc)
+						SELECT 'A-0101', k.ma_nv, '11/2026', DATE '2026-12-10', now()
 						FROM ke_toan k JOIN nguoi_dung_he_thong n ON n.ma_nguoi_dung = k.ma_nguoi_dung
 						WHERE n.so_dien_thoai = '0900000004'"""));
 	}
@@ -148,8 +148,8 @@ class SchemaMigrationTest {
 	@Transactional
 	void kyDungDangDuocChapNhan() {
 		int soDong = this.jdbc.update("""
-				INSERT INTO thong_bao_phi (ma_can_ho, ma_ke_toan, ky_tinh_phi, han_thanh_toan)
-				SELECT 'A-0101', k.ma_nv, '2026-11', DATE '2026-12-10'
+				INSERT INTO thong_bao_phi (ma_can_ho, ma_ke_toan, ky_tinh_phi, han_thanh_toan, tinh_luc)
+				SELECT 'A-0101', k.ma_nv, '2026-11', DATE '2026-12-10', now()
 				FROM ke_toan k JOIN nguoi_dung_he_thong n ON n.ma_nguoi_dung = k.ma_nguoi_dung
 				WHERE n.so_dien_thoai = '0900000004'""");
 		assertThat(soDong).isEqualTo(1);
@@ -233,7 +233,8 @@ class SchemaMigrationTest {
 		Connection connection = DataSourceUtils.getConnection(this.dataSource);
 		try {
 			for (String seed : List.of("R__seed_01_xac_thuc.sql", "R__seed_02_khong_gian.sql", "R__seed_03_can_ho.sql",
-					"R__seed_04_cu_tru.sql", "R__seed_05_phuong_tien.sql", "R__seed_06_chi_so.sql")) {
+					"R__seed_04_cu_tru.sql", "R__seed_05_phuong_tien.sql", "R__seed_06_chi_so.sql",
+					"R__seed_08_bieu_phi.sql")) {
 				ScriptUtils.executeSqlScript(connection,
 						new EncodedResource(new ClassPathResource("db/seed/" + seed), StandardCharsets.UTF_8));
 			}
@@ -562,6 +563,67 @@ class SchemaMigrationTest {
 		assertThat(this.jdbc.queryForObject("SELECT unaccent('Đặng Nguyễn')", String.class)).isEqualTo("Dang Nguyen");
 	}
 
+	// Spec 0024, AC-17: V27 tạo lịch sử trạng thái thẻ xe và nạp mỗi xe một dòng
+	@Test
+	void v27CoLichSuTrangThaiPhuongTienVaBangDoanTinhPhi() {
+		assertThat(this.jdbc.queryForList(
+				"SELECT conname FROM pg_constraint WHERE conrelid = 'lich_su_trang_thai_phuong_tien'::regclass",
+				String.class))
+			.contains("chk_lich_su_phuong_tien_ma", "fk_lich_su_phuong_tien", "chk_lich_su_phuong_tien_trang_thai");
+		assertThat(this.jdbc
+			.queryForList("SELECT conname FROM pg_constraint WHERE conrelid = 'doan_tinh_phi'::regclass", String.class))
+			.contains("pk_doan_tinh_phi", "chk_doan_tinh_phi_nguon", "chk_doan_tinh_phi_ban_ghi",
+					"fk_doan_tinh_phi_tbp", "fk_doan_tinh_phi_ban_ghi");
+		assertThat(this.jdbc.queryForList(
+				"SELECT conname FROM pg_constraint WHERE conrelid = 'chi_tiet_khoan_phi'::regclass", String.class))
+			.contains("chk_ctkp_bac", "chk_ctkp_khoan_phi", "uq_ctkp_thongbao_thutu", "chk_ctkp_thanhtien_nguyen")
+			.doesNotContain("fk_ctkp_bgcs");
+		assertThat(this.jdbc.queryForList(
+				"SELECT column_name FROM information_schema.columns WHERE table_name = 'thong_bao_phi'", String.class))
+			.contains("tinh_luc");
+		assertThat(this.jdbc.queryForList("SELECT indexname FROM pg_indexes WHERE tablename = 'thong_bao_phi'",
+				String.class))
+			.contains("idx_thong_bao_phi_ky");
+	}
+
+	// Spec 0026, AC-18: V28 thêm cột phát hành, CHECK đồng bộ và bảng hàng đợi thư
+	@Test
+	void v28CoCotPhatHanhRangBuocVaBangThuBaoPhi() {
+		assertThat(this.jdbc.queryForList(
+				"SELECT column_name FROM information_schema.columns WHERE table_name = 'thong_bao_phi'", String.class))
+			.contains("phat_hanh_luc", "ma_ke_toan_phat_hanh");
+		assertThat(this.jdbc
+			.queryForList("SELECT conname FROM pg_constraint WHERE conrelid = 'thong_bao_phi'::regclass", String.class))
+			.contains("chk_tbp_phathanh_dongbo", "fk_tbp_ketoan_phathanh");
+		assertThat(this.jdbc.queryForList("SELECT indexname FROM pg_indexes WHERE tablename = 'thong_bao_phi'",
+				String.class))
+			.contains("idx_tbp_ketoan_phathanh");
+		assertThat(this.jdbc.queryForList("SELECT conname FROM pg_constraint WHERE conrelid = 'thu_bao_phi'::regclass",
+				String.class))
+			.contains("chk_thu_bao_phi_ma", "uq_thu_bao_phi_lan", "chk_thu_bao_phi_trang_thai", "chk_thu_bao_phi_xu_ly",
+					"chk_thu_bao_phi_loi", "fk_thu_bao_phi_tbp", "fk_thu_bao_phi_cudan");
+		assertThat(this.jdbc.queryForList("SELECT indexname FROM pg_indexes WHERE tablename = 'thu_bao_phi'",
+				String.class))
+			.contains("idx_thu_bao_phi_tbp", "idx_thu_bao_phi_cudan", "idx_thu_bao_phi_cho");
+	}
+
+	// Spec 0026, AC-18: bản nháp không được có dấu vết phát hành, thông báo đã phát hành
+	// phải có đủ ba cột
+	@ParameterizedTest(name = "{0}")
+	@MethodSource("trangThaiPhatHanhLech")
+	@Transactional
+	void dbTuChoiTrangThaiPhatHanhLechVoiBaCot(String cot, String giaTri) {
+		assertViPham(CHECK_VIOLATION, "chk_tbp_phathanh_dongbo", () -> this.jdbc.update("""
+				INSERT INTO thong_bao_phi (ma_can_ho, ma_ke_toan, ky_tinh_phi, han_thanh_toan, tinh_luc, %s)
+				SELECT 'A-0101', (SELECT ma_nv FROM ke_toan LIMIT 1), '2031-01', DATE '2031-02-01', now(), %s"""
+			.formatted(cot, giaTri)));
+	}
+
+	static Stream<Arguments> trangThaiPhatHanhLech() {
+		return Stream.of(Arguments.of("phat_hanh_luc", "now()"),
+				Arguments.of("trang_thai_phat_hanh, ngay_phat_hanh", "'Đã phát hành', DATE '2031-01-05'"));
+	}
+
 	// AC-7
 	@Test
 	void boProfileSeedTrenDatabaseDaSeedVanMigrateDuoc() {
@@ -653,6 +715,115 @@ class SchemaMigrationTest {
 				+ String.join(", ", cot.values()) + ")";
 	}
 
+	// Spec 0023, AC-1, AC-2
+	@Test
+	void v26CoRangBuocVaIndexCuaBieuPhi() {
+		assertThat(this.jdbc.queryForList(
+				"SELECT conname FROM pg_constraint WHERE conrelid = 'bieu_phi_dich_vu'::regclass", String.class))
+			.contains("chk_bieu_phi_trang_thai", "chk_bieu_phi_loai_dich_vu", "chk_bieu_phi_loai_phuong_tien",
+					"chk_bieu_phi_don_gia", "chk_bieu_phi_don_vi_tinh", "chk_bieu_phi_ngay_dau_thang",
+					"chk_bieu_phi_huy", "fk_bieu_phi_ke_toan_huy")
+			.doesNotContain("chk_bieuphi_dongia", "chk_bieuphi_trangthai");
+		assertThat(this.jdbc.queryForList("SELECT indexname FROM pg_indexes WHERE tablename = 'bieu_phi_dich_vu'",
+				String.class))
+			.contains("uq_bieu_phi_khoan_ngay", "idx_bieu_phi_dich_vu_ma_ke_toan_huy");
+		assertThat(this.jdbc.queryForList(
+				"SELECT conname FROM pg_constraint WHERE conrelid = 'bac_gia_bieu_phi'::regclass", String.class))
+			.contains("pk_bac_gia_bieu_phi", "fk_bac_gia_bieu_phi_bieu_phi", "chk_bac_gia_thu_tu",
+					"chk_bac_gia_den_muc", "chk_bac_gia_don_gia");
+	}
+
+	// Spec 0023, AC-1
+	@ParameterizedTest(name = "{0}")
+	@MethodSource("bieuPhiSai")
+	@Transactional
+	void dbTuChoiBieuPhiSai(String truongHop, Map<String, String> doi) {
+		assertSqlState(CHECK_VIOLATION, () -> this.jdbc.update(chenBieuPhi(doi)));
+	}
+
+	static Stream<Arguments> bieuPhiSai() {
+		return Stream.of(Arguments.of("trạng thái lạ", Map.of("trang_thai_hieu_luc", "'Đang áp dụng'")),
+				Arguments.of("loại dịch vụ lạ", Map.of("loai_dich_vu", "'Rác'")),
+				Arguments.of("gửi xe thiếu loại phương tiện",
+						Map.of("loai_dich_vu", "'Gửi xe'", "don_vi_tinh", "'xe'")),
+				Arguments.of("phí quản lý có loại phương tiện", Map.of("loai_phuong_tien", "'Ô tô'")),
+				Arguments.of("loại phương tiện lạ",
+						Map.of("loai_dich_vu", "'Gửi xe'", "don_vi_tinh", "'xe'", "loai_phuong_tien", "'Xe tải'")),
+				Arguments.of("đơn giá âm", Map.of("don_gia_dinh_muc", "-1")),
+				Arguments.of("đơn giá quá trần", Map.of("don_gia_dinh_muc", "10000001")),
+				Arguments.of("đơn giá có phần lẻ", Map.of("don_gia_dinh_muc", "8000.5")),
+				Arguments.of("phí quản lý thiếu đơn giá", Map.of("don_gia_dinh_muc", "NULL")),
+				Arguments.of("điện có đơn giá", Map.of("loai_dich_vu", "'Điện'", "don_vi_tinh", "'kWh'")),
+				Arguments.of("đơn vị tính sai loại", Map.of("don_vi_tinh", "'kWh'")),
+				Arguments.of("ngày hiệu lực không phải ngày 1", Map.of("ngay_hieu_luc", "DATE '2040-01-15'")),
+				Arguments.of("đã ban hành mà có lý do hủy", Map.of("ly_do_huy", "'x'")),
+				Arguments.of("đã hủy thiếu ba cột hủy", Map.of("trang_thai_hieu_luc", "'Đã hủy'")));
+	}
+
+	// Spec 0023, AC-1: NULLS NOT DISTINCT chặn hai bản phí quản lý cùng ngày dù
+	// loai_phuong_tien cùng NULL
+	@Test
+	@Transactional
+	void haiBanDaBanHanhCungKhoanCungNgayBiChan() {
+		this.jdbc.update(chenBieuPhi(Map.of()));
+		assertViPham("23505", "uq_bieu_phi_khoan_ngay", () -> this.jdbc.update(chenBieuPhi(Map.of())));
+	}
+
+	// Spec 0023, AC-1: bản đã hủy và bản đã ban hành cùng khoản cùng ngày thì được
+	@Test
+	@Transactional
+	void banDaHuyVaBanDaBanHanhCungNgayDuocPhep() {
+		this.jdbc.update(chenBieuPhi(Map.of()));
+		this.jdbc.update(chenBieuPhi(Map.of("trang_thai_hieu_luc", "'Đã hủy'", "ly_do_huy", "'Nhập nhầm'", "huy_luc",
+				"now()", "ma_ke_toan_huy", "(SELECT ma_nv FROM ke_toan LIMIT 1)")));
+		assertThat(count("SELECT count(*) FROM bieu_phi_dich_vu WHERE ngay_hieu_luc = DATE '2040-01-01'")).isEqualTo(2);
+	}
+
+	// Spec 0023, AC-2
+	@ParameterizedTest(name = "{0}")
+	@MethodSource("bacGiaSai")
+	@Transactional
+	void dbTuChoiBacGiaSai(String truongHop, String thuTu, String denMuc, String donGia) {
+		this.jdbc
+			.update(chenBieuPhi(Map.of("loai_dich_vu", "'Điện'", "don_vi_tinh", "'kWh'", "don_gia_dinh_muc", "NULL")));
+		assertSqlState(CHECK_VIOLATION, () -> this.jdbc.update("""
+				INSERT INTO bac_gia_bieu_phi (ma_bieu_phi, thu_tu, den_muc, don_gia)
+				SELECT ma_bieu_phi, %s, %s, %s FROM bieu_phi_dich_vu WHERE ngay_hieu_luc = DATE '2040-01-01'"""
+			.formatted(thuTu, denMuc, donGia)));
+	}
+
+	static Stream<Arguments> bacGiaSai() {
+		return Stream.of(Arguments.of("thứ tự 0", "0", "NULL", "1000"), Arguments.of("thứ tự 11", "11", "NULL", "1000"),
+				Arguments.of("ngưỡng 0", "1", "0", "1000"), Arguments.of("ngưỡng quá trần", "1", "100001", "1000"),
+				Arguments.of("giá âm", "1", "50", "-1"), Arguments.of("giá có phần lẻ", "1", "50", "1000.5"));
+	}
+
+	// Spec 0023, AC-2: không xóa được bản còn dòng bậc
+	@Test
+	@Transactional
+	void khongXoaDuocBieuPhiConBac() {
+		this.jdbc
+			.update(chenBieuPhi(Map.of("loai_dich_vu", "'Điện'", "don_vi_tinh", "'kWh'", "don_gia_dinh_muc", "NULL")));
+		this.jdbc.update("""
+				INSERT INTO bac_gia_bieu_phi (ma_bieu_phi, thu_tu, den_muc, don_gia)
+				SELECT ma_bieu_phi, 1, NULL, 1900 FROM bieu_phi_dich_vu WHERE ngay_hieu_luc = DATE '2040-01-01'""");
+		assertSqlState(RESTRICT_VIOLATION,
+				() -> this.jdbc.update("DELETE FROM bieu_phi_dich_vu WHERE ngay_hieu_luc = DATE '2040-01-01'"));
+	}
+
+	private static String chenBieuPhi(Map<String, String> doi) {
+		Map<String, String> cot = new LinkedHashMap<>();
+		cot.put("ma_ke_toan_cau_hinh", "(SELECT ma_nv FROM ke_toan LIMIT 1)");
+		cot.put("ten_bieu_phi", "'Phí quản lý'");
+		cot.put("loai_dich_vu", "'Phí quản lý'");
+		cot.put("don_gia_dinh_muc", "8000");
+		cot.put("don_vi_tinh", "'m²'");
+		cot.put("ngay_hieu_luc", "DATE '2040-01-01'");
+		cot.putAll(doi);
+		return "INSERT INTO bieu_phi_dich_vu (" + String.join(", ", cot.keySet()) + ") VALUES ("
+				+ String.join(", ", cot.values()) + ")";
+	}
+
 	private void assertViPham(String sqlState, String rangBuoc, ThrowingCallable viec) {
 		assertThatThrownBy(viec).satisfies(ex -> {
 			assertThat(LoiCoSoDuLieu.sqlState(ex)).contains(sqlState);
@@ -662,11 +833,11 @@ class SchemaMigrationTest {
 
 	// AC-1, AC-3; spec 0009 thêm dang_nhap_sai_dinh_danh
 	@Test
-	void flywayTaoDuBonMuoiBaBang() {
+	void flywayTaoDuBonMuoiChinBang() {
 		List<String> bang = tenCacBang();
-		assertThat(bang).hasSize(45)
+		assertThat(bang).hasSize(49)
 			.contains("quan_tri_vien", "nhan_vien_bao_ve", "phien_dang_nhap", "yeu_cau_dat_lai_mat_khau",
-					"dang_nhap_sai_dinh_danh", "phan_cong_toa_nha");
+					"dang_nhap_sai_dinh_danh", "phan_cong_toa_nha", "bac_gia_bieu_phi");
 	}
 
 	// AC-3
@@ -689,12 +860,13 @@ class SchemaMigrationTest {
 		assertThat(cot).isEmpty();
 	}
 
-	// AC-2, AC-4: 37 bảng có tiền tố, mỗi bảng một sequence
+	// AC-2, AC-4: 39 bảng có tiền tố, mỗi bảng một sequence, cộng seq_phieu_thu của spec
+	// 0027
 	@Test
 	void moiBangCoTienToCoMotSequence() {
 		assertThat(
 				count("SELECT count(*) FROM pg_sequences WHERE schemaname = 'public' AND sequencename LIKE 'seq\\_%'"))
-			.isEqualTo(37);
+			.isEqualTo(40);
 	}
 
 	// AC-2: mục sửa 7, mọi cột khóa ngoại có index bắt đầu bằng nó
@@ -719,10 +891,11 @@ class SchemaMigrationTest {
 				WHERE table_schema = 'public' AND collation_name = 'vi-VN-x-icu'""", String.class);
 		assertThat(cot).containsExactlyInAnyOrder("nguoi_dung_he_thong.ho_ten", "toa_nha.ten_toa_nha",
 				"khu_vuc_dung_chung.ten_khu_vuc", "bieu_phi_dich_vu.ten_bieu_phi", "chi_tiet_khoan_phi.ten_khoan_muc",
-				"tien_ich_noi_khu.ten_tien_ich", "thiet_bi_ky_thuat.ten_thiet_bi", "mau_checklist.ten_checklist",
-				"hang_muc_checklist.ten_hang_muc_kiem_tra", "ke_hoach_bao_tri.ten_ke_hoach", "tep_dinh_kem.ten_tep",
-				"phieu_yeu_cau_ho_tro.tieu_de", "thong_bao_van_hanh.tieu_de", "dot_khao_sat.tieu_de",
-				"can_ho.tien_ich_ly_do", "tep_luu_tru.ten_goc");
+				"chi_tiet_khoan_phi.ghi_chu", "tien_ich_noi_khu.ten_tien_ich", "thiet_bi_ky_thuat.ten_thiet_bi",
+				"mau_checklist.ten_checklist", "hang_muc_checklist.ten_hang_muc_kiem_tra",
+				"ke_hoach_bao_tri.ten_ke_hoach", "tep_dinh_kem.ten_tep", "phieu_yeu_cau_ho_tro.tieu_de",
+				"thong_bao_van_hanh.tieu_de", "dot_khao_sat.tieu_de", "can_ho.tien_ich_ly_do", "tep_luu_tru.ten_goc",
+				"giao_dich_thanh_toan.ghi_chu_doi_soat", "giao_dich_thanh_toan.ly_do_huy");
 	}
 
 	// AC-9
@@ -783,6 +956,25 @@ class SchemaMigrationTest {
 			}
 		}
 		return null;
+	}
+
+	// Spec 0027, AC-19: V29 thêm cột thu tiền mặt, CHECK, UNIQUE và sequence số phiếu
+	@Test
+	void v29CoCotThuTienMatRangBuocVaSequencePhieuThu() {
+		assertThat(this.jdbc.queryForList(
+				"SELECT column_name FROM information_schema.columns WHERE table_name = 'giao_dich_thanh_toan'",
+				String.class))
+			.contains("ma_ke_toan_thu", "ma_yeu_cau_thu", "phan_loai_luc", "ghi_chu_doi_soat", "ly_do_huy",
+					"ma_ke_toan_huy", "huy_luc");
+		assertThat(this.jdbc.queryForList(
+				"SELECT conname FROM pg_constraint WHERE conrelid = 'giao_dich_thanh_toan'::regclass", String.class))
+			.contains("chk_gdt_sotien_nguyen", "chk_gdt_tien_mat", "chk_gdt_tien_mat_thong_bao", "chk_gdt_huy",
+					"chk_gdt_xac_nhan_tien_mat", "chk_gdt_thanh_cong_ket_qua", "uq_gdt_yeu_cau_thong_bao");
+		assertThat(this.jdbc.queryForList("SELECT indexname FROM pg_indexes WHERE tablename = 'giao_dich_thanh_toan'",
+				String.class))
+			.contains("uq_gdt_phieu_thong_bao", "idx_gdt_tham_chieu", "idx_gdt_trang_thai", "idx_gdt_ketoan_thu",
+					"idx_gdt_ketoan_huy");
+		assertThat(count("SELECT count(*) FROM pg_sequences WHERE sequencename = 'seq_phieu_thu'")).isEqualTo(1);
 	}
 
 }

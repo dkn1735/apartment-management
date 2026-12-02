@@ -23,6 +23,8 @@ public class ThayDongHoService {
 
 	private final NguoiGhi nguoiGhi;
 
+	private final KhoaTinhPhi khoaTinhPhi;
+
 	private final KhoaDongHo khoaDongHo;
 
 	private final NgungDongHo ngungDongHo;
@@ -35,9 +37,10 @@ public class ThayDongHoService {
 
 	private final TransactionTemplate giaoDich;
 
-	ThayDongHoService(NguoiGhi nguoiGhi, KhoaDongHo khoaDongHo, NgungDongHo ngungDongHo, DongHoGhi ghi, DocDongHo doc,
-			NhatKyService nhatKy, PlatformTransactionManager transactionManager) {
+	ThayDongHoService(NguoiGhi nguoiGhi, KhoaTinhPhi khoaTinhPhi, KhoaDongHo khoaDongHo, NgungDongHo ngungDongHo,
+			DongHoGhi ghi, DocDongHo doc, NhatKyService nhatKy, PlatformTransactionManager transactionManager) {
 		this.nguoiGhi = nguoiGhi;
+		this.khoaTinhPhi = khoaTinhPhi;
 		this.khoaDongHo = khoaDongHo;
 		this.ngungDongHo = ngungDongHo;
 		this.ghi = ghi;
@@ -56,12 +59,13 @@ public class ThayDongHoService {
 	}
 
 	private DongHoResponse trongGiaoDich(PhamViTruyCap phamVi, String meterId, ThayDongHoRequest request) {
+		this.khoaTinhPhi.giuKhoaChung();
 		NguoiGhi.PhienGhi phien = this.nguoiGhi.cua(phamVi);
 		NhapLieuDongHo.Thay moi = NhapLieuDongHo.thay(request, phien.homNay());
 		KhoaDongHo.DaKhoa daKhoa = this.khoaDongHo.khoa(phamVi, meterId, phien.ky());
 		DongHoDong cu = daKhoa.dong();
 		NhapLieuDongHo.Ngung ngung = moi.ngung();
-		this.ngungDongHo.ngung(cu, ngung, phien);
+		this.ngungDongHo.ngung(cu, ngung, phien, "ngayThay");
 		String viTri = (moi.viTriLapDat() != null) ? moi.viTriLapDat() : cu.viTriLapDat();
 		String maMoi = this.ghi.them(new DongHoGhi.Moi(cu.maCanHo(), cu.maKhuVuc(), cu.loaiDongHo(), viTri,
 				moi.soSeri(), moi.chiSoBanDau(), ngung.ngayNgung(), cu.maDongHo()), phien.maNvbql(), phien.bayGio());

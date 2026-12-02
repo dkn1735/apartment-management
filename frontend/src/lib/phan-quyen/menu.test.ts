@@ -6,7 +6,7 @@ import { MUC_CHUC_NANG, type MucChucNang } from "./muc-chuc-nang";
 const tenNhom = (vaiTro: string[]) => nhomMenu(vaiTro).map((g) => [g.label, g.items.map((i) => i.label)]);
 
 describe("nhomMenu (spec 0006, AC-10)", () => {
-  it("BQL thấy nhóm Ban quản lý có Tòa nhà, Căn hộ, Khu vực chung, Hồ sơ cư trú, Chỉ số điện nước, Xác minh chỉ số, Nhật ký hệ thống và Tài khoản", () => {
+  it("BQL thấy nhóm Ban quản lý có Tòa nhà, Căn hộ, Khu vực chung, Hồ sơ cư trú, Chỉ số điện nước, Xác minh chỉ số, Biểu phí, Nhật ký hệ thống và Tài khoản", () => {
     expect(tenNhom(["BAN_QUAN_LY"])).toEqual([
       [undefined, ["Tổng quan", "Hồ sơ"]],
       [
@@ -18,6 +18,7 @@ describe("nhomMenu (spec 0006, AC-10)", () => {
           "Hồ sơ cư trú",
           "Chỉ số điện nước",
           "Xác minh chỉ số",
+          "Biểu phí",
           "Nhật ký hệ thống",
           "Tài khoản",
         ],
@@ -32,10 +33,22 @@ describe("nhomMenu (spec 0006, AC-10)", () => {
     ]);
   });
 
-  it("Kế toán thấy Tòa nhà, Căn hộ và Tổng hợp chỉ số, không thấy Chỉ số điện nước (spec 0020, AC-10)", () => {
+  it("Kế toán thấy Tòa nhà, Căn hộ, Tổng hợp chỉ số, Biểu phí, Ban hành biểu phí, Thông báo phí, Tính phí kỳ và Đối soát (spec 0020, 0023, 0024, 0025, 0027)", () => {
     expect(tenNhom(["KE_TOAN"])).toEqual([
       [undefined, ["Tổng quan", "Hồ sơ"]],
-      ["Kế toán", ["Tòa nhà", "Căn hộ", "Tổng hợp chỉ số"]],
+      [
+        "Kế toán",
+        [
+          "Tòa nhà",
+          "Căn hộ",
+          "Tổng hợp chỉ số",
+          "Biểu phí",
+          "Ban hành biểu phí",
+          "Thông báo phí",
+          "Tính phí kỳ",
+          "Đối soát",
+        ],
+      ],
     ]);
   });
 
@@ -46,10 +59,10 @@ describe("nhomMenu (spec 0006, AC-10)", () => {
     ]);
   });
 
-  it("Cư dân thấy Căn hộ của tôi (spec 0012, AC-20)", () => {
+  it("Cư dân thấy Căn hộ của tôi, Biểu phí và Phí của tôi (spec 0012, 0023, 0025)", () => {
     expect(tenNhom(["CU_DAN"])).toEqual([
       [undefined, ["Tổng quan", "Hồ sơ"]],
-      ["Cư dân", ["Căn hộ của tôi"]],
+      ["Cư dân", ["Căn hộ của tôi", "Biểu phí", "Phí của tôi"]],
     ]);
   });
 
@@ -60,8 +73,8 @@ describe("nhomMenu (spec 0006, AC-10)", () => {
   it("hai vai trò: mục chỉ ở nhóm đứng trước, nhóm rỗng bị ẩn", () => {
     expect(tenNhom(["CU_DAN", "BAN_QUAN_TRI"])).toEqual([
       [undefined, ["Tổng quan", "Hồ sơ"]],
-      ["Ban quản trị", ["Tòa nhà", "Căn hộ", "Nhật ký hệ thống"]],
-      ["Cư dân", ["Căn hộ của tôi"]],
+      ["Ban quản trị", ["Tòa nhà", "Căn hộ", "Biểu phí", "Thông báo phí", "Nhật ký hệ thống"]],
+      ["Cư dân", ["Căn hộ của tôi", "Phí của tôi"]],
     ]);
   });
 
@@ -78,9 +91,9 @@ describe("nhomMenu (spec 0006, AC-10)", () => {
     expect(hrefs).not.toContain("/c");
   });
 
-  it("ma trận có 25 dòng, href không trùng", () => {
-    expect(MUC_CHUC_NANG).toHaveLength(25);
-    expect(new Set(MUC_CHUC_NANG.map((m) => m.href)).size).toBe(25);
+  it("ma trận có 27 dòng, href không trùng", () => {
+    expect(MUC_CHUC_NANG).toHaveLength(27);
+    expect(new Set(MUC_CHUC_NANG.map((m) => m.href)).size).toBe(27);
   });
 });
 
@@ -98,6 +111,16 @@ describe("mucCuaDuongDan, duocVao (AC-11)", () => {
     ["/chi-so/xac-minh", "/chi-so/xac-minh"],
     ["/chi-so/tong-hop", "/chi-so/tong-hop"],
     ["/chi-so/DH00000001", "/chi-so"],
+    ["/bieu-phi", "/bieu-phi"],
+    ["/bieu-phi/ban-hanh", "/bieu-phi/ban-hanh"],
+    ["/thong-bao-phi", "/thong-bao-phi"],
+    ["/thong-bao-phi/tinh-phi", "/thong-bao-phi/tinh-phi"],
+    ["/thong-bao-phi/TBP00000001", "/thong-bao-phi"],
+    ["/phi-cua-toi", "/phi-cua-toi"],
+    ["/phi-cua-toi/TBP00000001", "/phi-cua-toi"],
+    ["/doi-soat", "/doi-soat"],
+    ["/doi-soat/lap-phieu", "/doi-soat"],
+    ["/doi-soat/phieu/PT00000001", "/doi-soat"],
   ])("%s khớp %s", (pathname, href) => {
     expect(mucCuaDuongDan(pathname)?.href).toBe(href);
   });
@@ -127,5 +150,39 @@ describe("mucCuaDuongDan, duocVao (AC-11)", () => {
     expect(duocVao(tongHopChiSo, ["KE_TOAN"])).toBe(true);
     expect(duocVao(tongHopChiSo, ["BAN_QUAN_LY"])).toBe(false);
     expect(duocVao(tongHopChiSo, ["KY_THUAT"])).toBe(false);
+
+    const bieuPhi = mucCuaDuongDan("/bieu-phi")!;
+    expect(duocVao(bieuPhi, ["BAN_QUAN_LY"])).toBe(true);
+    expect(duocVao(bieuPhi, ["BAN_QUAN_TRI"])).toBe(true);
+    expect(duocVao(bieuPhi, ["KE_TOAN"])).toBe(true);
+    expect(duocVao(bieuPhi, ["CU_DAN"])).toBe(true);
+    expect(duocVao(bieuPhi, ["KY_THUAT"])).toBe(false);
+
+    const banHanhBieuPhi = mucCuaDuongDan("/bieu-phi/ban-hanh")!;
+    expect(duocVao(banHanhBieuPhi, ["KE_TOAN"])).toBe(true);
+    expect(duocVao(banHanhBieuPhi, ["BAN_QUAN_LY"])).toBe(false);
+    expect(duocVao(banHanhBieuPhi, ["CU_DAN"])).toBe(false);
+
+    const thongBaoPhi = mucCuaDuongDan("/thong-bao-phi")!;
+    expect(duocVao(thongBaoPhi, ["KE_TOAN"])).toBe(true);
+    expect(duocVao(thongBaoPhi, ["BAN_QUAN_TRI"])).toBe(true);
+    expect(duocVao(thongBaoPhi, ["BAN_QUAN_LY"])).toBe(false);
+    expect(duocVao(thongBaoPhi, ["CU_DAN"])).toBe(false);
+
+    const tinhPhiKy = mucCuaDuongDan("/thong-bao-phi/tinh-phi")!;
+    expect(duocVao(tinhPhiKy, ["KE_TOAN"])).toBe(true);
+    expect(duocVao(tinhPhiKy, ["BAN_QUAN_TRI"])).toBe(false);
+    expect(duocVao(tinhPhiKy, ["CU_DAN"])).toBe(false);
+
+    const phiCuaToi = mucCuaDuongDan("/phi-cua-toi")!;
+    expect(duocVao(phiCuaToi, ["CU_DAN"])).toBe(true);
+    expect(duocVao(phiCuaToi, ["KE_TOAN"])).toBe(false);
+    expect(duocVao(phiCuaToi, ["BAN_QUAN_TRI"])).toBe(false);
+
+    const doiSoat = mucCuaDuongDan("/doi-soat")!;
+    expect(duocVao(doiSoat, ["KE_TOAN"])).toBe(true);
+    expect(duocVao(doiSoat, ["BAN_QUAN_LY"])).toBe(false);
+    expect(duocVao(doiSoat, ["BAN_QUAN_TRI"])).toBe(false);
+    expect(duocVao(doiSoat, ["CU_DAN"])).toBe(false);
   });
 });

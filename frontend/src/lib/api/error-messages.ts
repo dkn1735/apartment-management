@@ -97,7 +97,46 @@ export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
   CHISO_CAN_ANH_MINH_CHUNG: "Bản ghi cần xác minh phải có ảnh chụp đồng hồ.",
   TEP_LOAI_KHONG_HO_TRO: "Chỉ nhận ảnh JPEG, PNG hoặc WebP.",
   TEP_KHONG_GAN_DUOC: "Ảnh đã hết hạn hoặc không dùng được, vui lòng tải lại ảnh.",
+  // Spec 0023: biểu phí dịch vụ
+  BIEUPHI_THANG_DA_QUA: "Tháng hiệu lực phải từ tháng hiện tại trở đi.",
+  BIEUPHI_TRUNG_THANG: "Khoản phí này đã có biểu phí bắt đầu từ tháng đã chọn. Hãy hủy bản đó trước nếu muốn thay.",
+  BIEUPHI_DA_HUY: "Biểu phí này đã bị hủy trước đó.",
+  BIEUPHI_DA_KHOA: "Biểu phí đã áp dụng cho tháng đã qua nên không thể hủy.",
+  // Spec 0024: tính thông báo phí kỳ và khóa chỉ số sau tính phí
+  THONGBAOPHI_KY_CHUA_KET_THUC: "Chỉ tính phí cho kỳ đã kết thúc.",
+  THONGBAOPHI_THIEU_BIEU_PHI: "Chưa có đủ biểu phí cho kỳ đã chọn.",
+  CHISO_DA_TINH_PHI:
+    "Số liệu của đồng hồ này đã được dùng để lập thông báo phí, không thể duyệt làm thay đổi lượng tiêu thụ.",
+  CHISO_KY_DA_TINH_PHI:
+    "Kỳ của ngày đã chọn đã lập thông báo phí. Vui lòng chọn ngày trong tháng hiện tại hoặc một kỳ chưa tính phí.",
+  // Spec 0026: phát hành thông báo phí hàng loạt
+  THONGBAOPHI_HAN_DA_QUA: "Có thông báo đã quá hạn thanh toán. Vui lòng chọn hạn thanh toán mới cho cả lô.",
+  THONGBAOPHI_CHUA_PHAT_HANH: "Thông báo phí chưa phát hành.",
+  THONGBAOPHI_DANG_GUI: "Thông báo phí đang được gửi, vui lòng chờ gửi xong rồi thử lại.",
+  THONGBAOPHI_KHONG_NGUOI_NHAN: "Căn hộ không có cư dân nào có tài khoản đang hoạt động để nhận thông báo.",
+  // Spec 0027: thu tiền mặt, đối soát và gạch nợ
+  THANHTOAN_KHAC_CAN_HO: "Thông báo phí không thuộc căn hộ đã chọn.",
+  THANHTOAN_CHUA_PHAT_HANH: "Thông báo phí chưa phát hành hoặc không có khoản phải thu.",
+  THANHTOAN_NGUOI_NOP_KHONG_O_CAN: "Người nộp không đang cư trú tại căn hộ.",
+  THANHTOAN_VUOT_DU_NO: "Số tiền vượt quá dư nợ còn có thể thu.",
+  THANHTOAN_KHOA_TRUNG: "Khóa yêu cầu này đã được dùng cho phiếu thu có nội dung khác.",
+  THANHTOAN_DA_XU_LY: "Giao dịch đã được xử lý.",
+  THANHTOAN_CHUA_DOI_SOAT: "Giao dịch chưa được đối soát.",
+  THANHTOAN_KET_QUA_DA_DOI: "Kết quả đối soát đã thay đổi, hãy chạy đối soát lại.",
+  THANHTOAN_KHONG_TIM_THAY_HOA_DON: "Giao dịch không gắn được với thông báo phí nào đang thu được.",
+  THANHTOAN_KHONG_PHAI_TIEN_MAT: "Chỉ hủy được giao dịch tiền mặt.",
 };
+
+const MA_LOI_DUNG_MESSAGE_SERVER = new Set([
+  "THONGBAOPHI_KY_CHUA_KET_THUC",
+  "THONGBAOPHI_THIEU_BIEU_PHI",
+  "CHISO_DA_TINH_PHI",
+  "CHISO_KY_DA_TINH_PHI",
+  "THONGBAOPHI_HAN_DA_QUA",
+  "THONGBAOPHI_CHUA_PHAT_HANH",
+  "THONGBAOPHI_DANG_GUI",
+  "THONGBAOPHI_KHONG_NGUOI_NHAN",
+]);
 
 /** Câu khi bị khóa tạm, có số phút làm tròn lên từ `Retry-After` (spec 0009, AC-13); thiếu thì câu mặc định. */
 export function thongBaoKhoaTam(retryAfter: number | undefined): string {
@@ -129,9 +168,12 @@ function messageForStatus(status: number): string {
   }
 }
 
-/** Câu thông báo chung cho một lỗi API. Không bao giờ dùng `error.message` của response. */
+/** Câu thông báo chung cho một lỗi API. Mặc định không dùng `error.message`; trừ các mã spec quy định hiện câu từ server. */
 export function messageFor(error: ApiError): string {
   if (error.errorCode === "AUTH_TOO_MANY_ATTEMPTS") return thongBaoKhoaTam(error.retryAfter);
+  if (MA_LOI_DUNG_MESSAGE_SERVER.has(error.errorCode) && error.message.trim().length > 0) {
+    return error.message.trim();
+  }
   return Object.hasOwn(ERROR_MESSAGES, error.errorCode)
     ? ERROR_MESSAGES[error.errorCode]
     : messageForStatus(error.status);

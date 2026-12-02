@@ -39,6 +39,18 @@ public class CuTruDinhDanhService {
 		return this.query.maNvbqlCua(maNguoiDung);
 	}
 
+	/** Mã {@code KT...} của kế toán; rỗng khi đã bị gỡ vai trò kế toán (spec 0023). */
+	@Transactional(readOnly = true)
+	public Optional<String> maKeToanCua(String maNguoiDung) {
+		return this.query.maKeToanCua(maNguoiDung);
+	}
+
+	/** Họ tên hiện tại theo mã kế toán; tập rỗng thì không truy vấn (spec 0023). */
+	@Transactional(readOnly = true)
+	public Map<String, String> hoTenKeToanTheoMa(Collection<String> maKeToan) {
+		return maKeToan.isEmpty() ? Map.of() : this.query.hoTenKeToan(maKeToan);
+	}
+
 	/**
 	 * Mã {@code KT...} của người dùng; rỗng khi không còn dòng
 	 * {@code nhan_vien_ky_thuat}.

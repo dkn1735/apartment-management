@@ -17,12 +17,18 @@ class NgungDongHo {
 
 	private final DongHoGhi ghi;
 
-	NgungDongHo(DongHoQuery query, DongHoGhi ghi) {
+	private final KhoaTinhPhi khoaTinhPhi;
+
+	NgungDongHo(DongHoQuery query, DongHoGhi ghi, KhoaTinhPhi khoaTinhPhi) {
 		this.query = query;
 		this.ghi = ghi;
+		this.khoaTinhPhi = khoaTinhPhi;
 	}
 
-	void ngung(DongHoDong dong, NhapLieuDongHo.Ngung ngung, NguoiGhi.PhienGhi phien) {
+	/**
+	 * @param truongNgay tên trường ngày trong request, để gắn lỗi AC-20 vào đúng ô
+	 */
+	void ngung(DongHoDong dong, NhapLieuDongHo.Ngung ngung, NguoiGhi.PhienGhi phien, String truongNgay) {
 		if (!GiaTriDongHo.DANG_HOAT_DONG.equals(dong.trangThai())) {
 			throw DongHoLoi.daNgung();
 		}
@@ -35,6 +41,10 @@ class NgungDongHo {
 		}
 		if (ngung.chiSoCuoi() != null && ngung.chiSoCuoi().compareTo(dong.chiSoGanNhat()) < 0) {
 			throw DongHoLoi.chiSoCuoiNhoHon(dong.chiSoGanNhat());
+		}
+		if (dong.maCanHo() != null
+				&& this.khoaTinhPhi.canHoDaCoThongBao(dong.maCanHo(), YearMonth.from(ngung.ngayNgung()))) {
+			throw DongHoLoi.kyDaTinhPhi(YearMonth.from(ngung.ngayNgung()), truongNgay);
 		}
 		this.ghi.ngung(dong.maDongHo(), ngung.ngayNgung(), ngung.chiSoCuoi(), ngung.lyDo(), phien.maNvbql(),
 				phien.bayGio());

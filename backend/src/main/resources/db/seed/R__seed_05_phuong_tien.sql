@@ -31,3 +31,19 @@ WHERE NOT EXISTS (
     SELECT 1 FROM phuong_tien p
     WHERE (p.ma_can_ho = v.ma_can_ho AND p.loai_phuong_tien = v.loai AND p.bien_so IS NOT DISTINCT FROM v.bien_so)
         OR (p.bien_so = v.bien_so AND p.trang_thai_dang_ky IN ('Đang hoạt động', 'Tạm dừng')));
+
+-- Lịch sử trạng thái của xe mẫu (spec 0024, AC-21): mỗi xe một dòng từ 2026-01-01 với trạng thái hiện tại,
+-- để tính phí xe từ kỳ 2026-01. Bỏ qua xe đã có dòng lịch sử với tu_ngay <= 2026-01-01 (DB mới không có
+-- dòng nạp của V27; DB cũ có dòng theo tao_luc, muộn hơn), nên chạy lại không nhân đôi.
+INSERT INTO lich_su_trang_thai_phuong_tien (ma_phuong_tien, trang_thai, tu_ngay, ghi_luc)
+SELECT p.ma_phuong_tien, p.trang_thai_dang_ky, DATE '2026-01-01', TIMESTAMPTZ '2026-01-01 08:00:00+07'
+FROM phuong_tien p
+JOIN (VALUES
+        ('A-0101', 'Ô tô', '30A12345'), ('A-0101', 'Xe đạp', NULL), ('A-0101', 'Xe máy', '29B112345'),
+        ('A-0103', 'Xe máy điện', '29MD100234'), ('A-0103', 'Ô tô', '30F67890'),
+        ('A-0204', 'Xe máy', '29C198765'), ('A-0204', 'Xe máy', '29D155555'))
+    AS m (ma_can_ho, loai, bien_so)
+    ON m.ma_can_ho = p.ma_can_ho AND m.loai = p.loai_phuong_tien AND m.bien_so IS NOT DISTINCT FROM p.bien_so
+WHERE NOT EXISTS (
+    SELECT 1 FROM lich_su_trang_thai_phuong_tien h
+    WHERE h.ma_phuong_tien = p.ma_phuong_tien AND h.tu_ngay <= DATE '2026-01-01');

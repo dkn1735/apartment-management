@@ -1,6 +1,6 @@
 # Scope: Hệ thống Quản lý Chung cư
 
-Hệ thống quản lý vận hành chung cư cho ban quản lý (BQL), kỹ thuật, kế toán, ban quản trị (BQT) và cư dân: căn hộ, cư trú, điện nước, phí, thanh toán, sự cố, bảo trì, tiện ích, thông báo, khảo sát và báo cáo. Đồ án IT3930 của nhóm 2 người, backend Java Spring Boot, frontend NextJS, cơ sở dữ liệu PostgreSQL. Đợt này làm nền tảng và phân hệ Xác thực & Bảo mật trước, rồi tới UC01 Căn hộ & Tòa nhà, UC02 Cư trú & Nhân khẩu và UC03 Chỉ số tiêu thụ; 9 phân hệ nghiệp vụ còn lại nằm ở mục Deferred.
+Hệ thống quản lý vận hành chung cư cho ban quản lý (BQL), kỹ thuật, kế toán, ban quản trị (BQT) và cư dân: căn hộ, cư trú, điện nước, phí, thanh toán, sự cố, bảo trì, tiện ích, thông báo, khảo sát và báo cáo. Đồ án IT3930 của nhóm 2 người, backend Java Spring Boot, frontend NextJS, cơ sở dữ liệu PostgreSQL. Đợt này làm nền tảng và phân hệ Xác thực & Bảo mật trước, rồi tới UC01 Căn hộ & Tòa nhà, UC02 Cư trú & Nhân khẩu, UC03 Chỉ số tiêu thụ và UC04 Tài chính & Công nợ (chỉ đối soát tiền mặt); 8 phân hệ nghiệp vụ còn lại nằm ở mục Deferred.
 
 **Build approach:** Tracer Bullet (mỗi lát cắt chạy thật xuyên suốt DB, API và giao diện; lát sau làm dày thêm một đoạn của đường đã chạy).
 **Workflow:** Beta (sau `/develop` chạy `/check verify`, rồi `/test`). Đây là mức kỹ lưỡng mặc định của dự án. Từ tính năng 17 trở đi, mỗi tính năng đi theo năm bước: `/architect` một spec cho cả backend lẫn frontend, `/develop <feature> backend`, `/check verify <feature> backend` (chỉ API và database), `/develop <feature> frontend`, rồi `/check verify <feature>` cho cả hai phần; sau đó `/test` như cũ. Nhánh git theo phân hệ (`feat/<phân hệ>`, ví dụ `feat/cutru`), mỗi tính năng nhỏ trong phân hệ là một commit khi xong cả backend lẫn frontend. `/architect` là điểm dừng đầu tiên nên ghé khi một tính năng còn quyết định chưa chốt, nhưng bạn có thể bỏ qua nếu đã biết cách làm. Tính năng nào cũng có thể mang tag riêng (ví dụ `· GA`) để làm kỹ hơn hoặc nhẹ hơn.
@@ -38,6 +38,11 @@ Tài liệu nguồn: `sql/database_schema_quan_ly_chung_cu.sql` (38 bảng) và 
 | 23  | Tổng hợp chỉ số cho kế toán          | Slice 19   | done        |
 | 24  | Ảnh minh chứng chỉ số                | Slice 20   | done        |
 | 25  | Gán nhân viên vào tòa nhà            | Slice 21   | done        |
+| 26  | Biểu phí dịch vụ                     | Slice 22   | done        |
+| 27  | Tính thông báo phí kỳ (bản nháp)     | Slice 23   | done        |
+| 28  | Tra cứu thông báo phí                | Slice 24   | done        |
+| 29  | Phát hành thông báo phí hàng loạt    | Slice 25   | done        |
+| 30  | Thu tiền mặt, đối soát & gạch nợ     | Slice 26   | in-progress |
 
 ## Foundations
 
@@ -477,7 +482,119 @@ spec [0022](../specs/0022-gan-nhan-vien-toa-nha/index.md) · code in `backend/sr
 - [x] Verify it: `/check verify gán nhân viên vào tòa nhà`
 - [x] Test it: `/test gán nhân viên vào tòa nhà`
 - [x] Review it (fresh model): `/check review gán nhân viên vào tòa nhà`
-- [ ] Document it: `/document gán nhân viên vào tòa nhà`
+- [x] Document it: `/document gán nhân viên vào tòa nhà`
+
+## Slice 22: Biểu phí dịch vụ
+
+### 26. Biểu phí dịch vụ · done
+
+Phần đầu của UC04. Kế toán, BQL và cư dân xem danh mục biểu phí đang hiệu lực: phí quản lý theo m2, gửi xe, điện sinh hoạt, nước sinh hoạt (`API-UC04-01`); kế toán ban hành biểu phí mới với ngày bắt đầu hiệu lực (`API-UC04-02`). Cần chốt cách biểu diễn bậc giá điện nước, quy tắc ngày hiệu lực (không chồng lấn, có được hiệu lực lùi về quá khứ không), và biểu phí đã dùng để tính phí có được sửa không.
+**Done when:** kế toán ban hành được biểu phí mới, cấu hình sai hoặc chồng ngày hiệu lực bị từ chối với mã lỗi rõ ràng; kế toán, BQL và cư dân xem đúng biểu phí đang hiệu lực trên giao diện; mọi lần ban hành có nhật ký kiểm toán; có dữ liệu mẫu.
+
+spec [0023](../specs/0023-bieu-phi-dich-vu/index.md)
+code backend in `backend/src/main/java/vn/edu/hust/chungcu/bieuphi/`, `V26__bieu_phi_dich_vu.sql`, `R__seed_08_bieu_phi.sql`
+code frontend in `frontend/src/lib/bieu-phi.ts`, `frontend/src/app/(app)/bieu-phi/`, `frontend/src/lib/phan-quyen/muc-chuc-nang.ts`, `frontend/src/lib/api/error-messages.ts`, `frontend/src/components/form/use-api-form.ts`
+
+- [x] Design it (spec): `/architect biểu phí dịch vụ`
+- [x] Build backend: `/develop biểu phí dịch vụ backend`
+  - [x] Đường mỏng: `V26`, package `bieuphi`, ban hành đơn giá, `GET /service-tariffs`, `BieuPhiApDungService.choThang`, trùng tháng 409 kể cả chạy song song, nhật ký ban hành (AC-1, AC-2, AC-3, AC-5, AC-7, AC-10, AC-11)
+  - [x] Làm dày: bậc giá lũy tiến, hủy theo ranh giới tháng hiện tại, lịch sử phân trang (AC-4, AC-6, AC-8, AC-9, AC-11)
+  - [x] Seed `R__seed_08_bieu_phi.sql`, `PhanQuyenCoverageTest`, OpenAPI (AC-12)
+- [x] Verify backend: `/check verify biểu phí dịch vụ backend`
+- [x] Build frontend: `/develop biểu phí dịch vụ frontend`
+  - [x] Đường mỏng: bật `/bieu-phi` trong `muc-chuc-nang.ts`, trang danh mục ba nhóm (AC-13)
+  - [x] Hoàn tất: trang `/bieu-phi/ban-hanh` với trình nhập bậc, hủy, tab lịch sử, câu lỗi, WCAG AA (AC-14, AC-15)
+- [x] Verify it: `/check verify biểu phí dịch vụ`
+- [x] Test it: `/test biểu phí dịch vụ`
+
+## Slice 23: Tính thông báo phí kỳ (bản nháp)
+
+### 27. Tính thông báo phí kỳ (bản nháp) · done · GA
+
+Kế toán chạy tính phí cho một kỳ: gộp phí quản lý, phí gửi xe, điện và nước thành các dòng chi tiết cho từng căn hộ, lưu thành thông báo phí ở trạng thái bản nháp (`API-UC04-03`, kiểm tra đủ dữ liệu). Đầu vào là tổng hợp chỉ số của tính năng 23, phương tiện của tính năng 19, diện tích căn hộ và biểu phí của tính năng 26. Cần chốt cách xử lý căn còn thiếu hoặc chờ xác minh chỉ số, cách tính phí xe theo ngày đăng ký, cách làm tròn tiền, tính lại khi chạy lần hai, và khóa sửa chỉ số khi đã dùng để tính phí (spec 0020 đã để ngỏ).
+**Done when:** kế toán chạy tính phí cho một kỳ và thấy các thông báo nháp đúng từng dòng (số lượng, đơn giá, thành tiền); căn thiếu dữ liệu được chỉ rõ thay vì tính sai; chạy lại cùng kỳ không tạo trùng; sau khi dùng để tính phí, chỉ số của kỳ đó bị khóa sửa; mọi lần chạy có nhật ký kiểm toán.
+
+spec [0024](../specs/0024-tinh-thong-bao-phi-ky/index.md)
+
+- [x] Design it (spec): `/architect tính thông báo phí kỳ`
+- [x] Build backend: `/develop tính thông báo phí kỳ backend`
+  - [x] Đường mỏng: `V27`, package `thongbaophi`, chạy tính phí với phí quản lý, khóa advisory, `GET /billing-notices`, nhật ký (AC-1, AC-2, AC-5, AC-8, AC-11, AC-12, AC-15)
+  - [x] Làm dày điện nước và phí xe: bậc trên tổng lượng, bỏ căn chờ xác minh, `doan_tinh_phi`, thiếu giá, lịch sử thẻ xe, seed (AC-3, AC-4, AC-6, AC-7, AC-9, AC-17, AC-21)
+  - [x] Chạy lại, kiểm tra, chi tiết và khóa ở `chiso`: giữ mã, `GET .../check`, `GET /billing-notices/{id}`, `KhoaTinhPhi`, 409 xác minh, 422 ngừng lùi ngày, OpenAPI (AC-10, AC-13, AC-14, AC-16, AC-18, AC-19, AC-20, AC-21)
+  - code in `backend/src/main/java/vn/edu/hust/chungcu/thongbaophi`, `frontend/src/app/(app)/thong-bao-phi`, `frontend/src/lib/thong-bao-phi.ts`
+- [x] Verify backend: `/check verify tính thông báo phí kỳ backend`
+- [x] Build frontend: `/develop tính thông báo phí kỳ frontend`
+  - [x] Đường mỏng: bật `/thong-bao-phi`, chọn kỳ trên URL, bảng thông báo của kỳ (AC-22)
+  - [x] Hoàn tất: khối kiểm tra dữ liệu, hộp thoại tính phí, trang chi tiết, câu lỗi `THONGBAOPHI_*` và `CHISO_*`, WCAG AA (AC-22, AC-23, AC-24)
+- [x] Verify it: `/check verify tính thông báo phí kỳ`
+- [x] Test it: `/test tính thông báo phí kỳ`
+- [x] Review it (fresh model): `/check review tính thông báo phí kỳ`
+- [x] Document it: `/document tính thông báo phí kỳ`
+
+## Slice 24: Tra cứu thông báo phí
+
+### 28. Tra cứu thông báo phí · done
+
+Kế toán và BQT lọc danh sách thông báo phí theo kỳ và trạng thái (bản nháp, đã phát hành, chưa thanh toán, đã thanh toán, nợ đọng) (`API-UC04-04`); kế toán và cư dân xem chi tiết một thông báo gồm bảng phân bổ từng khoản, dư nợ và lịch sử nộp (`API-UC04-05`). Cần chốt cư dân chỉ thấy thông báo đã phát hành của căn mình, và khi nào một thông báo được coi là nợ đọng.
+**Done when:** kế toán và BQT lọc được danh sách có phân trang trên giao diện; cư dân chỉ xem được thông báo đã phát hành của căn mình, không thấy bản nháp; trang chi tiết hiện đúng từng khoản và dư nợ.
+
+spec [0025](../specs/0025-tra-cuu-thong-bao-phi/index.md) · code in `backend/src/main/java/vn/edu/hust/chungcu/thongbaophi/`, `backend/src/main/resources/db/seed/R__seed_09_thong_bao_phi.sql`, `frontend/src/lib/thong-bao-phi.ts`, `frontend/src/lib/phan-quyen/muc-chuc-nang.ts`, `frontend/src/app/(app)/thong-bao-phi/`, `frontend/src/app/(app)/phi-cua-toi/`
+
+- [x] Design it (spec): `/architect tra cứu thông báo phí`
+- [x] Build backend: `/develop tra cứu thông báo phí backend`
+  - [x] Đường mỏng: mở BQT và cư dân trên hai endpoint, nợ đọng suy ra theo `:homNay`, dư nợ, bộ lọc hai trục trạng thái, tòa, mã căn, sort (AC-1, AC-2, AC-3, AC-4, AC-6)
+  - [x] Số tổng, lịch sử nộp, seed: `GET /billing-notices/summary`, `lichSuNop`, `R__seed_09_thong_bao_phi.sql` (AC-5, AC-7, AC-8, AC-12)
+  - [x] Phạm vi cư dân và `cuaToi`, người hai vai trò, đóng backend: coverage, OpenAPI (AC-9, AC-10, AC-11, AC-13)
+- [x] Verify backend: `/check verify tra cứu thông báo phí backend`
+- [x] Build frontend: `/develop tra cứu thông báo phí frontend`
+  - [x] Tách trang: `/thong-bao-phi` tra cứu, `/thong-bao-phi/tinh-phi` tính phí, menu (AC-14, AC-15, AC-16)
+  - [x] Chi tiết có dư nợ và lịch sử nộp, trang `/phi-cua-toi`, WCAG AA (AC-17, AC-18, AC-19, AC-20)
+- [x] Verify it: `/check verify tra cứu thông báo phí`
+- [x] Test it: `/test tra cứu thông báo phí`
+
+## Slice 25: Phát hành thông báo phí hàng loạt
+
+### 29. Phát hành thông báo phí hàng loạt · done
+
+Kế toán duyệt và phát hành hàng loạt thông báo nháp, chuyển sang "Đã phát hành" và báo tới cư dân (`API-UC04-06`). Cần chốt kênh báo khi UC10 Thông báo chưa có (email theo quy ước hiện có hay chỉ hiện trên web), sau khi phát hành có được sửa hay hủy không, và xử lý khi một phần thông báo lỗi.
+**Done when:** kế toán phát hành được cả lô, thông báo đổi trạng thái đúng và không phát hành lại lần hai; cư dân thấy thông báo mới và nhận được báo theo kênh đã chốt; một thông báo lỗi không làm hỏng cả lô; có nhật ký kiểm toán.
+
+spec [0026](../specs/0026-phat-hanh-thong-bao-phi/index.md) · code in `backend/src/main/java/vn/edu/hust/chungcu/thongbaophi`, `frontend/src/lib/thong-bao-phi.ts`, `frontend/src/lib/api/error-messages.ts`, `frontend/src/app/(app)/thong-bao-phi/`
+
+- [x] Design it (spec): `/architect phát hành thông báo phí hàng loạt`
+- [x] Build backend: `/develop phát hành thông báo phí hàng loạt backend`
+  - [x] Đường mỏng tới Mailpit: `V28` (`thu_bao_phi`, cột người và lúc phát hành, sửa seed và fixture), người nhận theo lô ở `cutru`, `POST /billing-notices/publish` dưới khóa chung, tác vụ gửi qua bảng hàng đợi, nhật ký (AC-1 đến AC-9, AC-11 đến AC-14, AC-18)
+  - [x] Làm dày: `GET .../publish/check`, gửi lại theo lô và từng thông báo, chi tiết có `guiThu`, coverage và OpenAPI (AC-10, AC-15, AC-16, AC-17, AC-19)
+- [x] Verify backend: `/check verify phát hành thông báo phí hàng loạt backend`
+- [x] Build frontend: `/develop phát hành thông báo phí hàng loạt frontend`
+  - [x] Khối phát hành trên `/thong-bao-phi/tinh-phi`: chọn tòa, số liệu kiểm tra, hộp thoại với hạn mới (AC-20, AC-23)
+  - [x] Tiến độ gửi, gửi lại theo lô, mục "Gửi thông báo" trên chi tiết, câu lỗi mới, WCAG AA (AC-21, AC-22, AC-23)
+- [x] Verify it: `/check verify phát hành thông báo phí hàng loạt`
+- [x] Test it: `/test phát hành thông báo phí hàng loạt`
+
+## Slice 26: Thu tiền mặt, đối soát & gạch nợ
+
+### 30. Thu tiền mặt, đối soát & gạch nợ · in-progress · GA
+
+Kế toán lập phiếu thu tiền mặt tại quầy (`API-UC04-07`), chạy đối soát để phân loại Khớp, Chênh lệch, Chưa tìm thấy hóa đơn (`API-UC04-08`), rồi xác nhận kết quả để cập nhật số đã thu và gạch nợ (`API-UC04-09`). Đợt này chỉ đối soát giao dịch tiền mặt; thanh toán trực tuyến (UC05) làm sau và sẽ cắm vào cùng bảng giao dịch, nên spec phải để chỗ cho nguồn giao dịch thứ hai. Cần chốt cách xử lý nộp thiếu, nộp thừa, thu cho nhiều kỳ cùng lúc, hủy hoặc đảo phiếu thu, và việc kế toán duyệt kết quả chênh lệch.
+**Done when:** kế toán lập được phiếu thu tiền mặt cho một thông báo; đối soát phân loại đúng ba loại; xác nhận xong thì số đã thu và dư nợ cập nhật đúng, thông báo đủ tiền chuyển sang "Đã thanh toán"; xác nhận lặp hoặc đồng thời không gạch nợ hai lần; mọi bước có nhật ký kiểm toán.
+
+spec [0027](../specs/0027-thu-tien-doi-soat-gach-no/index.md)
+
+- [x] Design it (spec): `/architect thu tiền mặt, đối soát & gạch nợ`
+- [x] Build backend: `/develop thu tiền mặt, đối soát & gạch nợ backend` (code in `backend/src/main/java/vn/edu/hust/chungcu/thanhtoan`)
+  - [x] Nền: `V29` (cột, nạp dữ liệu cũ, CHECK, `seq_phieu_thu`), seed `PT9000000n`, `CongNoThongBaoPhiService` và sửa thứ tự UPDATE của phát hành, gửi lại (AC-18, AC-19)
+  - [x] Đường mỏng: gói `thanhtoan`, lập phiếu, chạy đối soát, xác nhận dưới khóa, tính lại số đã thu, nhật ký (AC-1, AC-3, AC-6 đến AC-10, AC-17)
+  - [x] Làm dày: nhiều dòng, chặn nộp thừa, `khoaYeuCau`, test đồng thời, hủy kể cả sau gạch nợ (AC-2, AC-4, AC-5, AC-11, AC-12)
+  - [x] Tra cứu: danh sách, số tổng, phiếu, chuẩn bị lập phiếu, chuyển lịch sử nộp sang `thanhtoan`, coverage và OpenAPI (AC-13 đến AC-16)
+- [x] Verify backend: `/check verify thu tiền mặt, đối soát & gạch nợ backend`
+- [x] Build frontend: `/develop thu tiền mặt, đối soát & gạch nợ frontend` (code in `frontend/src/app/(app)/doi-soat`, `frontend/src/lib/doi-soat.ts`)
+  - [x] `/doi-soat`: bảng, bộ lọc, ô tổng, chạy đối soát, hộp thoại xác nhận và hủy (AC-20, AC-21, AC-24)
+  - [x] Lập phiếu, phiếu in được, lối tắt từ chi tiết thông báo phí, câu lỗi mới (AC-22, AC-23, AC-24)
+- [x] Verify it: `/check verify thu tiền mặt, đối soát & gạch nợ`
+- [x] Test it: `/test thu tiền mặt, đối soát & gạch nợ`
+- [x] Review it (fresh model): `/check review thu tiền mặt, đối soát & gạch nợ`
+- [x] Document it: `/document thu tiền mặt, đối soát & gạch nợ`
 
 ## Deferred
 
@@ -486,13 +603,14 @@ Ngoài phạm vi đợt này, ghi lại để kế hoạch trung thực. Mỗi p
 - **Giới hạn đăng nhập theo IP**: chống dò rải trên nhiều tài khoản và giảm việc cố tình khóa tài khoản người khác; cần chốt có tin `X-Forwarded-For` sau proxy hay không · needs a decision · from spec 0009
 - **Mở, chốt và ghi bù kỳ chỉ số**: kỳ hiện tính theo tháng đang chạy, nên tháng bị lỡ không ghi bù được; làm khi cần khóa sổ kỳ hoặc ghi muộn (ngoài 81 API) · needs a decision · from UC03
 - **Cư dân xem lịch sử tiêu thụ**: cư dân xem chỉ số và lượng điện, nước của căn mình qua các kỳ (ngoài 81 API) · needs a decision · from UC03
+- **Điều chỉnh hoặc thu hồi thông báo phí đã phát hành**: sửa sai sót sau phát hành khi chưa có giao dịch, kèm email đính chính (ngoài 81 API); tính năng 30 đã để lại luật nối (chỉ thu hồi thông báo không có giao dịch nào ngoài 'Đã hủy') · needs a decision · from spec 0026, spec 0027
 - **Hủy quyết định xác minh chỉ số**: BQL hoàn tác một lần duyệt hoặc từ chối nhầm; hiện không làm được, phải sửa trong database · needs a decision · from spec 0019
 - **Siết kho tệp dùng chung**: giới hạn số tệp chưa gắn mỗi người, job đối chiếu tệp lạc trên đĩa, quy định thời gian giữ ảnh và hướng dẫn sao lưu volume `tep-data-prod` · needs a decision · from spec 0021
 - **BQL xem ảnh cũ đã thay của bản ghi chỉ số**: hiện ảnh cũ chỉ còn trên đĩa và trong nhật ký (ngoài 81 API) · needs a decision · from spec 0021
 - **Xuất tổng hợp chỉ số ra tệp**: kế toán tải tổng hợp của kỳ và tòa ra CSV (ngoài 81 API) · needs a decision · from spec 0020
 - **Lượng đồng hồ khu vực chung**: kế toán xem lượng của đồng hồ khu vực dùng chung để đối chiếu tổng tòa hoặc phân bổ (ngoài 81 API) · needs a decision · from spec 0020
-- **UC04 Tài chính & Công nợ**: biểu phí, tính phí, phát hành, đối soát (9 API) · needs a decision · GA
-- **UC05 Thanh toán trực tuyến**: cổng thanh toán, webhook, biên nhận (5 API) · needs a decision · GA
+- **Khóa sổ thu tiền theo ngày**: không cho hủy giao dịch đã gạch nợ sau khi chốt quỹ cuối ngày; hiện hủy được bất kỳ lúc nào, chỉ có nhật ký làm chốt chặn · needs a decision · from spec 0027
+- **UC05 Thanh toán trực tuyến**: cổng thanh toán, webhook, biên nhận (5 API); giao dịch trực tuyến cắm vào bảng đối soát của tính năng 30 · needs a decision · GA
 - **UC06 Service Desk**: ticket cư dân, tệp đính kèm (4 API) · needs a decision
 - **UC07 Điều phối & nghiệm thu SLA**: giao việc, tạm hoãn, đánh giá (7 API) · needs a decision
 - **UC08 Bảo trì & thiết bị kỹ thuật**: kế hoạch, checklist, phiếu công việc (7 API) · needs a decision

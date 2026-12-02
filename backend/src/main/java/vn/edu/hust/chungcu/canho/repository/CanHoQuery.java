@@ -14,6 +14,7 @@ import java.util.Set;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 import vn.edu.hust.chungcu.canho.dto.CanHoResponse;
+import vn.edu.hust.chungcu.canho.dto.CanHoTinhPhi;
 import vn.edu.hust.chungcu.canho.dto.LanDoiTienIchResponse;
 import vn.edu.hust.chungcu.common.api.TrangYeuCau;
 
@@ -115,6 +116,21 @@ public class CanHoQuery {
 			thamSo.put("soTang", soTang);
 		}
 		return new LinkedHashSet<>(this.jdbc.sql(sql).params(thamSo).query(String.class).list());
+	}
+
+	/**
+	 * Căn, tòa, diện tích và trạng thái sử dụng, theo mã căn tăng dần.
+	 * @param maToaNha khác rỗng
+	 */
+	public List<CanHoTinhPhi> canHoTinhPhi(Collection<String> maToaNha) {
+		return this.jdbc.sql("""
+				SELECT c.ma_can_ho, g.ma_toa_nha, c.dien_tich, c.trang_thai_su_dung
+				FROM can_ho c JOIN tang g ON g.ma_tang = c.ma_tang
+				WHERE g.ma_toa_nha IN (:toa) ORDER BY c.ma_can_ho""")
+			.param("toa", maToaNha)
+			.query((rs, n) -> new CanHoTinhPhi(rs.getString("ma_can_ho"), rs.getString("ma_toa_nha"),
+					rs.getBigDecimal("dien_tich"), rs.getString("trang_thai_su_dung")))
+			.list();
 	}
 
 	public boolean tonTai(String maCanHo) {

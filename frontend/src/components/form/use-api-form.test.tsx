@@ -92,6 +92,48 @@ describe("useApiForm (AC-5, AC-6)", () => {
     expect(onSubmit).toHaveBeenCalledTimes(2);
   });
 
+  it("chuẩn hóa tên trường dạng mảng bacGia[1].denMuc sang bacGia.1.denMuc và focus đúng ô", async () => {
+    const user = userEvent.setup();
+    const arraySchema = z.object({
+      bacGia: z.array(z.object({ denMuc: z.string() })),
+    });
+    function ArrayForm({ onSubmit }: { onSubmit: () => Promise<unknown> }) {
+      const form = useApiForm({ schema: arraySchema, defaultValues: { bacGia: [{ denMuc: "50" }, { denMuc: "40" }] } });
+      return (
+        <form onSubmit={form.submitWith(onSubmit)} noValidate>
+          <FormAlert error={form.formError} focusKey={form.formErrorKey} />
+          <FormField
+            control={form.control}
+            name="bacGia.0.denMuc"
+            label="Ngưỡng bậc 1"
+            render={(field) => <Input {...field} />}
+          />
+          <FormField
+            control={form.control}
+            name="bacGia.1.denMuc"
+            label="Ngưỡng bậc 2"
+            render={(field) => <Input {...field} />}
+          />
+          <button type="submit">Lưu</button>
+        </form>
+      );
+    }
+    const onSubmit = vi
+      .fn()
+      .mockRejectedValue(
+        validationError([{ field: "bacGia[1].denMuc", message: "Ngưỡng phải lớn hơn ngưỡng của bậc trước" }]),
+      );
+    render(<ArrayForm onSubmit={onSubmit} />);
+
+    await user.click(screen.getByRole("button", { name: "Lưu" }));
+
+    const input2 = screen.getByLabelText("Ngưỡng bậc 2");
+    await waitFor(() => expect(input2).toHaveFocus());
+    expect(input2).toHaveAttribute("aria-invalid", "true");
+    expect(input2).toHaveAccessibleDescription("Ngưỡng phải lớn hơn ngưỡng của bậc trước");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
   it("lỗi không phải ApiError được ném cho error boundary, không nuốt im lặng", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const user = userEvent.setup();

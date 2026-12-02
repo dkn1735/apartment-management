@@ -56,6 +56,19 @@ public class DongHoQuery {
 			.list();
 	}
 
+	/**
+	 * Mã đồng hồ sang loại ({@code 'Điện'}, {@code 'Nước'}), một câu SQL (spec 0024,
+	 * AC-16).
+	 */
+	public Map<String, String> loaiTheoMa(String[] maDongHo) {
+		Map<String, String> ketQua = new LinkedHashMap<>();
+		this.jdbc.sql("SELECT ma_dong_ho, loai_dong_ho FROM dong_ho_tieu_thu WHERE ma_dong_ho = ANY(:ma)")
+			.param("ma", maDongHo)
+			.query((org.springframework.jdbc.core.RowCallbackHandler) rs -> ketQua.put(rs.getString(1),
+					rs.getString(2)));
+		return ketQua;
+	}
+
 	public Optional<DongHoDong> cua(String maDongHo, String ky) {
 		return this.jdbc.sql(DongHoDong.CHON + "WHERE d.ma_dong_ho = :ma")
 			.param("ma", maDongHo)

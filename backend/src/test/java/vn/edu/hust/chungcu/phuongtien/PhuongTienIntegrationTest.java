@@ -110,6 +110,8 @@ class PhuongTienIntegrationTest {
 
 	@AfterEach
 	void tearDown() {
+		this.jdbc.update("DELETE FROM lich_su_trang_thai_phuong_tien WHERE ma_phuong_tien IN "
+				+ "(SELECT ma_phuong_tien FROM phuong_tien WHERE ma_can_ho LIKE 'T%')");
 		this.jdbc.update("DELETE FROM phuong_tien WHERE ma_can_ho LIKE 'T%'");
 		this.jdbc.update("DELETE FROM ho_so_cu_tru WHERE ma_can_ho LIKE 'T%'");
 		this.jdbc.update("DELETE FROM can_ho WHERE ma_tang LIKE 'T%'");
@@ -322,6 +324,12 @@ class PhuongTienIntegrationTest {
 		doi(this.bql, xe, "Đang hoạt động", null).andExpect(status().isConflict())
 			.andExpect(jsonPath("$.errorCode").value("PHUONGTIEN_CHUYEN_TRANG_THAI_KHONG_HOP_LE"));
 		doi(this.bql, "PT99999999", "Đã hủy", "x").andExpect(status().isNotFound());
+		// Spec 0024, AC-17: mỗi lần đăng ký, đổi trạng thái thêm một dòng lịch sử cùng
+		// transaction
+		assertThat(this.jdbc.queryForList("""
+				SELECT trang_thai || '@' || tu_ngay FROM lich_su_trang_thai_phuong_tien
+				WHERE ma_phuong_tien = ? ORDER BY ghi_luc, ma_lich_su""", String.class, xe))
+			.containsExactly("Đang hoạt động@2026-11-16", "Tạm dừng@2026-11-16", "Đã hủy@2026-11-16");
 	}
 
 	// AC-7: tài khoản ngừng hoạt động và trần 10 đơn chờ

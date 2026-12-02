@@ -45,6 +45,11 @@ final class BanGhiLoi {
 		return theoTruong(ChiSoErrorCodes.CHISO_CAN_GHI_CHU, "ghiChu", "Vui lòng ghi chú lý do bất thường");
 	}
 
+	static ApiException daTinhPhi() {
+		return new ApiException(HttpStatus.CONFLICT, ChiSoErrorCodes.CHISO_DA_TINH_PHI,
+				"Số liệu của đồng hồ này đã được dùng để lập thông báo phí, không thể duyệt làm thay đổi lượng tiêu thụ");
+	}
+
 	static ApiException khongChoXacMinh() {
 		return new ApiException(HttpStatus.CONFLICT, ChiSoErrorCodes.CHISO_KHONG_CHO_XAC_MINH,
 				"Bản ghi này không còn chờ xác minh");
