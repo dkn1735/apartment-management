@@ -107,3 +107,15 @@ describe("mã lỗi đồng hồ lỗi và xác minh ngoại lệ", () => {
     expect(messageFor(error(status, ma))).not.toBe(messageFor(error(status, "XYZ")));
   });
 });
+
+// spec 0023, AC-15
+describe("mã lỗi biểu phí dịch vụ", () => {
+  it.each([
+    [422, "BIEUPHI_THANG_DA_QUA"],
+    [409, "BIEUPHI_TRUNG_THANG"],
+    [409, "BIEUPHI_DA_HUY"],
+    [409, "BIEUPHI_DA_KHOA"],
+  ])("%s %s có câu riêng, không rơi về câu chung", (status, ma) => {
+    expect(messageFor(error(status, ma))).not.toBe(messageFor(error(status, "XYZ")));
+  });
+});

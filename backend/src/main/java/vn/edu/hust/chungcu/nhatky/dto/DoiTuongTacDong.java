@@ -68,6 +68,11 @@ public record DoiTuongTacDong(String loai, String ma) {
 		return new DoiTuongTacDong("BanGhiChiSo", maBanGhi);
 	}
 
+	/** Biểu phí {@code BieuPhi:<maBieuPhi>} (spec 0023, AC-11). */
+	public static DoiTuongTacDong bieuPhi(String maBieuPhi) {
+		return new DoiTuongTacDong("BieuPhi", maBieuPhi);
+	}
+
 	@Override
 	public String toString() {
 		return dang(this.loai, this.ma);

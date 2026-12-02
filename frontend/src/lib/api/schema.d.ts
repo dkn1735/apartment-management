@@ -312,6 +312,56 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/service-tariffs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Danh mục biểu phí dịch vụ (API-UC04-01)
+         * @description Luôn đủ bảy khoản: giá đang áp dụng (null khi chưa cấu hình) và các giá sắp áp dụng. BQT và cư dân không thấy người thực hiện, lý do hủy hay bản đã hủy.
+         *
+         *     Vai trò được phép: BAN_QUAN_LY, BAN_QUAN_TRI, KE_TOAN, CU_DAN
+         */
+        get: operations["danhMuc"];
+        put?: never;
+        /**
+         * Ban hành biểu phí dịch vụ (API-UC04-02)
+         * @description Ban hành một phiên bản giá cho một khoản, bắt đầu từ ngày 1 của tháng không sớm hơn tháng hiện tại. Điện và nước nhập theo bậc lũy tiến, các khoản còn lại nhập đơn giá.
+         *
+         *     Vai trò được phép: KE_TOAN
+         */
+        post: operations["banHanh"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/service-tariffs/{tariffId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hủy phiên bản biểu phí
+         * @description Chỉ hủy được bản có tháng hiệu lực từ tháng hiện tại trở đi, kèm lý do. Bản đã hủy hoặc đã áp dụng cho tháng đã qua trả 409.
+         *
+         *     Vai trò được phép: KE_TOAN
+         */
+        post: operations["huy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/residency-records": {
         parameters: {
             query?: never;
@@ -377,7 +427,7 @@ export interface paths {
          *
          *     Vai trò được phép: CU_DAN
          */
-        post: operations["huy"];
+        post: operations["huy_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -894,6 +944,28 @@ export interface paths {
          * @description Vai trò được phép: QUAN_TRI_VIEN, BAN_QUAN_LY, BAN_QUAN_TRI
          */
         get: operations["danhMucLoaiThaoTac"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/service-tariffs/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lịch sử phiên bản biểu phí
+         * @description Mọi phiên bản kể cả đã hủy, mới nhất trước. Lọc theo khoản bằng tên hằng của KhoanBieuPhi.
+         *
+         *     Vai trò được phép: BAN_QUAN_LY, KE_TOAN
+         */
+        get: operations["lichSu"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1629,6 +1701,78 @@ export interface components {
             bienSo?: string | null;
             nhanHieuMauSac?: string | null;
         };
+        Bac: {
+            /** Format: int32 */
+            denMuc?: number | null;
+            /** Format: int64 */
+            donGia: number;
+        };
+        BanHanhBieuPhiRequest: {
+            /** @enum {string} */
+            khoan: "PHI_QUAN_LY" | "GUI_XE_O_TO" | "GUI_XE_MAY" | "GUI_XE_MAY_DIEN" | "GUI_XE_DAP" | "DIEN" | "NUOC";
+            /** @example 2027-01 */
+            thangHieuLuc: string;
+            /**
+             * Format: int64
+             * @description Bắt buộc với khoản kiểu đơn giá
+             */
+            donGia?: number | null;
+            /** @description Bắt buộc với điện và nước, tối đa 10 bậc */
+            bacGia?: components["schemas"]["Bac"][] | null;
+            canCu?: string | null;
+        };
+        ApiResponsePhienBanBieuPhiResponse: {
+            success?: boolean;
+            /** Format: int32 */
+            code?: number;
+            message?: string;
+            data?: components["schemas"]["PhienBanBieuPhiResponse"];
+            /** Format: date-time */
+            timestamp?: string;
+        };
+        BacGiaResponse: {
+            /** Format: int32 */
+            thuTu: number;
+            /** Format: int64 */
+            tuMuc: number;
+            /** Format: int32 */
+            denMuc?: number | null;
+            /** Format: int64 */
+            donGia: number;
+        };
+        PhienBanBieuPhiResponse: {
+            maBieuPhi: string;
+            /** @enum {string} */
+            khoan: "PHI_QUAN_LY" | "GUI_XE_O_TO" | "GUI_XE_MAY" | "GUI_XE_MAY_DIEN" | "GUI_XE_DAP" | "DIEN" | "NUOC";
+            tenBieuPhi: string;
+            donViTinh: string;
+            /** @example 2026-12 */
+            thangHieuLuc: string;
+            /** Format: date */
+            ngayHieuLuc: string;
+            /**
+             * Format: int64
+             * @description Đơn giá đồng; null với điện và nước
+             */
+            donGia?: number | null;
+            /** @description Rỗng với khoản kiểu đơn giá */
+            bacGia: components["schemas"]["BacGiaResponse"][];
+            canCu?: string | null;
+            /** @enum {string} */
+            trangThai: "Đang áp dụng" | "Sắp áp dụng" | "Hết hiệu lực" | "Đã hủy";
+            /** Format: date-time */
+            banHanhLuc: string;
+            coTheHuy: boolean;
+            maKeToanBanHanh?: string | null;
+            hoTenNguoiBanHanh?: string | null;
+            lyDoHuy?: string | null;
+            /** Format: date-time */
+            huyLuc?: string | null;
+            hoTenNguoiHuy?: string | null;
+        };
+        HuyBieuPhiRequest: {
+            lyDo: string;
+        };
         ThemHoSoCuTruRequest: {
             /** @example A-0102 */
             maCanHo: string;
@@ -2037,6 +2181,56 @@ export interface components {
         LoaiThaoTacResponse: {
             ma: string;
             nhan: string;
+        };
+        ApiResponseDanhMucBieuPhiResponse: {
+            success?: boolean;
+            /** Format: int32 */
+            code?: number;
+            message?: string;
+            data?: components["schemas"]["DanhMucBieuPhiResponse"];
+            /** Format: date-time */
+            timestamp?: string;
+        };
+        DanhMucBieuPhiResponse: {
+            /** Format: date */
+            ngayTraCuu: string;
+            /** @example 2026-12 */
+            thangHienTai: string;
+            khoan: components["schemas"]["KhoanBieuPhiResponse"][];
+        };
+        KhoanBieuPhiResponse: {
+            /** @enum {string} */
+            khoan: "PHI_QUAN_LY" | "GUI_XE_O_TO" | "GUI_XE_MAY" | "GUI_XE_MAY_DIEN" | "GUI_XE_DAP" | "DIEN" | "NUOC";
+            loaiDichVu: string;
+            loaiPhuongTien?: string | null;
+            tenKhoan: string;
+            donViTinh: string;
+            /** @enum {string} */
+            kieuGia: "DON_GIA" | "BAC_GIA";
+            /** @description Null khi khoản chưa cấu hình */
+            dangApDung?: components["schemas"]["PhienBanBieuPhiResponse"] | null;
+            /** @description Sắp theo ngày hiệu lực tăng dần, không bao giờ null */
+            sapApDung: components["schemas"]["PhienBanBieuPhiResponse"][];
+        };
+        ApiResponsePageResponsePhienBanBieuPhiResponse: {
+            success?: boolean;
+            /** Format: int32 */
+            code?: number;
+            message?: string;
+            data?: components["schemas"]["PageResponsePhienBanBieuPhiResponse"];
+            /** Format: date-time */
+            timestamp?: string;
+        };
+        PageResponsePhienBanBieuPhiResponse: {
+            items: components["schemas"]["PhienBanBieuPhiResponse"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalItems: number;
+            /** Format: int32 */
+            totalPages: number;
         };
         ApiResponsePageResponseHoSoCuTruResponse: {
             success?: boolean;
@@ -3231,6 +3425,130 @@ export interface operations {
             };
         };
     };
+    danhMuc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseDanhMucBieuPhiResponse"];
+                };
+            };
+            /** @description Không đủ quyền (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Lỗi theo vỏ bọc chung */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    banHanh: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["BanHanhBieuPhiRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponsePhienBanBieuPhiResponse"];
+                };
+            };
+            /** @description Không đủ quyền (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Lỗi theo vỏ bọc chung */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    huy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tariffId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["HuyBieuPhiRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponsePhienBanBieuPhiResponse"];
+                };
+            };
+            /** @description Không đủ quyền (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Lỗi theo vỏ bọc chung */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     danhSach: {
         parameters: {
             query?: {
@@ -3374,7 +3692,7 @@ export interface operations {
             };
         };
     };
-    huy: {
+    huy_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -4581,6 +4899,48 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseListLoaiThaoTacResponse"];
+                };
+            };
+            /** @description Không đủ quyền (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Lỗi theo vỏ bọc chung */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    lichSu: {
+        parameters: {
+            query?: {
+                khoan?: string;
+                page?: string;
+                size?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponsePageResponsePhienBanBieuPhiResponse"];
                 };
             };
             /** @description Không đủ quyền (FORBIDDEN) */

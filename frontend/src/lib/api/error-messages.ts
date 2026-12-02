@@ -97,6 +97,11 @@ export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
   CHISO_CAN_ANH_MINH_CHUNG: "Bản ghi cần xác minh phải có ảnh chụp đồng hồ.",
   TEP_LOAI_KHONG_HO_TRO: "Chỉ nhận ảnh JPEG, PNG hoặc WebP.",
   TEP_KHONG_GAN_DUOC: "Ảnh đã hết hạn hoặc không dùng được, vui lòng tải lại ảnh.",
+  // Spec 0023: biểu phí dịch vụ
+  BIEUPHI_THANG_DA_QUA: "Tháng hiệu lực phải từ tháng hiện tại trở đi.",
+  BIEUPHI_TRUNG_THANG: "Khoản phí này đã có biểu phí bắt đầu từ tháng đã chọn. Hãy hủy bản đó trước nếu muốn thay.",
+  BIEUPHI_DA_HUY: "Biểu phí này đã bị hủy trước đó.",
+  BIEUPHI_DA_KHOA: "Biểu phí đã áp dụng cho tháng đã qua nên không thể hủy.",
 };
 
 /** Câu khi bị khóa tạm, có số phút làm tròn lên từ `Retry-After` (spec 0009, AC-13); thiếu thì câu mặc định. */

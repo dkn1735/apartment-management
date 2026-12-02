@@ -42,15 +42,25 @@ export function useApiForm<TSchema extends z.ZodType<FieldValues, FieldValues>>(
   }
 
   function applyApiError(error: ApiError, formElement: HTMLFormElement | null) {
-    // Tên các ô theo đúng thứ tự xuất hiện trong form
+    // Tên các ô theo đúng thứ tự xuất hiện trong form; chuẩn hóa tên mảng dạng bacGia[0].denMuc -> bacGia.0.denMuc
+    const chuanHoaTenTruong = (ten: string) => ten.replace(/\[(\d+)\]/g, ".$1");
     const fieldOrder = formElement
       ? Array.from(formElement.querySelectorAll(`[${FIELD_NAME_ATTR}]`), (node) => node.getAttribute(FIELD_NAME_ATTR))
       : [];
-    const matched = error.errors.filter((item) => item.field && fieldOrder.includes(item.field));
-    const unmatched = error.errors.filter((item) => !matched.includes(item));
+    const normalizedErrors = error.errors.map((item) => ({
+      ...item,
+      normalizedField: item.field ? chuanHoaTenTruong(item.field) : "",
+    }));
+    const matched = normalizedErrors.filter(
+      (item) => item.normalizedField && fieldOrder.includes(item.normalizedField),
+    );
+    const unmatched = error.errors.filter((item) => {
+      const normalized = item.field ? chuanHoaTenTruong(item.field) : "";
+      return !matched.some((m) => m.normalizedField === normalized && m.message === item.message);
+    });
 
     for (const item of matched) {
-      form.setError(item.field as Path<Input>, { type: "server", message: item.message });
+      form.setError(item.normalizedField as Path<Input>, { type: "server", message: item.message });
     }
 
     const hasGeneralError = matched.length === 0 || unmatched.length > 0;
@@ -67,7 +77,7 @@ export function useApiForm<TSchema extends z.ZodType<FieldValues, FieldValues>>(
       );
     }
 
-    const first = fieldOrder.find((name) => matched.some((item) => item.field === name));
+    const first = fieldOrder.find((name) => matched.some((item) => item.normalizedField === name));
     if (first) {
       form.setFocus(first as Path<Input>);
     } else {
