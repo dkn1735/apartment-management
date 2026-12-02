@@ -1,4 +1,4 @@
-import { CheckCircle2, XCircle } from "lucide-react";
+import { CheckCircle2, ReceiptText, XCircle } from "lucide-react";
 import Link from "next/link";
 import { dataTableColumns, type DataTableColumn } from "@/components/data/data-table-columns";
 import { StatusBadge } from "@/components/data/status-badge";
@@ -89,9 +89,12 @@ export function taoCotGiaoDichDoiSoat({ onXacNhan, onHuy }: TaoCotProps): DataTa
         const gd = ctx.row.original;
         const choXacMinh = gd.trangThaiGiaoDich === "Đang xác minh";
         const coTheXacNhan = choXacMinh && (gd.ketQuaDoiSoat === "Khớp" || gd.ketQuaDoiSoat === "Chênh lệch");
-        const coTheHuy = gd.phuongThuc === "Tiền mặt" && (choXacMinh || gd.trangThaiGiaoDich === "Thành công");
+        const coTheHuy =
+          (gd.phuongThuc === "Tiền mặt" || gd.phuongThuc === "Trực tuyến (Cổng thanh toán)") &&
+          (choXacMinh || gd.trangThaiGiaoDich === "Thành công");
+        const coBienNhan = gd.trangThaiGiaoDich === "Thành công";
 
-        if (!coTheXacNhan && !coTheHuy) {
+        if (!coTheXacNhan && !coTheHuy && !coBienNhan) {
           return EMPTY_VALUE;
         }
 
@@ -104,6 +107,15 @@ export function taoCotGiaoDichDoiSoat({ onXacNhan, onHuy }: TaoCotProps): DataTa
                 ariaLabel={`Xác nhận ${gd.maGiaoDich}`}
                 tone="success"
                 onClick={() => onXacNhan(gd)}
+              />
+            )}
+            {coBienNhan && (
+              <TableActionButton
+                icon={ReceiptText}
+                tooltip="Biên nhận"
+                ariaLabel={`Biên nhận ${gd.maGiaoDich}`}
+                tone="primary"
+                href={`/bien-nhan/${encodeURIComponent(gd.maGiaoDich)}`}
               />
             )}
             {coTheHuy && (

@@ -1522,8 +1522,8 @@
     "/api/v1/reconciliation/{transactionId}/cancel" : {
       "post" : {
         "tags" : [ "Thanh toán" ],
-        "summary" : "Hủy giao dịch thanh toán tiền mặt",
-        "description" : "Hủy một giao dịch tiền mặt kèm lý do, kể cả sau khi đã gạch nợ (dư nợ tăng lại).\n\nVai trò được phép: KE_TOAN",
+        "summary" : "Hủy giao dịch thanh toán tiền mặt hoặc cổng",
+        "description" : "Hủy một giao dịch tiền mặt hoặc cổng thanh toán kèm lý do, kể cả sau khi đã gạch nợ (dư nợ tăng lại). Hủy giao dịch cổng không gọi cổng; hoàn tiền làm tay trên trang merchant.\n\nVai trò được phép: KE_TOAN",
         "operationId" : "huy_2",
         "parameters" : [ {
           "name" : "transactionId",
@@ -1598,6 +1598,112 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/ApiResponseKetQuaChayDoiSoat"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Không đủ quyền (FORBIDDEN)",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default" : {
+            "description" : "Lỗi theo vỏ bọc chung",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/payments/simulator/{maYeuCau}" : {
+      "post" : {
+        "tags" : [ "Thanh toán" ],
+        "summary" : "Mô phỏng kết quả của cổng thanh toán (chỉ cổng giả lập)",
+        "description" : "Dựng IPN đúng định dạng VNPAY, ký bằng khóa giả lập rồi xử lý như IPN thật.\n\nVai trò được phép: CU_DAN",
+        "operationId" : "moPhong",
+        "parameters" : [ {
+          "name" : "maYeuCau",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/GiaLapRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseKetQuaGiaLap"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Không đủ quyền (FORBIDDEN)",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default" : {
+            "description" : "Lỗi theo vỏ bọc chung",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/payments/create-intent" : {
+      "post" : {
+        "tags" : [ "Thanh toán" ],
+        "summary" : "Khởi tạo giao dịch thanh toán cổng điện tử (API-UC05-02)",
+        "description" : "Tạo yêu cầu giữ chỗ 15 phút cho đủ số còn lại của một kỳ. Kỳ đã có yêu cầu còn mở thì trả 200 với yêu cầu đó.\n\nVai trò được phép: CU_DAN",
+        "operationId" : "taoYeuCau",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TaoYeuCauRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseYeuCauThanhToan"
                 }
               }
             }
@@ -3557,6 +3663,46 @@
         }
       }
     },
+    "/api/v1/resident/billing-notices/unpaid" : {
+      "get" : {
+        "tags" : [ "Thanh toán" ],
+        "summary" : "Xem danh sách phí cần thanh toán (API-UC05-01)",
+        "description" : "Các kỳ đã phát hành còn nợ của căn cư dân đang ở, kèm số có thể trả và yêu cầu cổng còn mở. Không phân trang.\n\nVai trò được phép: CU_DAN",
+        "operationId" : "phiCanTra",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponsePhiCanTra"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Không đủ quyền (FORBIDDEN)",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default" : {
+            "description" : "Lỗi theo vỏ bọc chung",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/residency-records/resident-options" : {
       "get" : {
         "tags" : [ "Cư trú" ],
@@ -3832,6 +3978,132 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/ApiResponseTongGiaoDichDoiSoat"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Không đủ quyền (FORBIDDEN)",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default" : {
+            "description" : "Lỗi theo vỏ bọc chung",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/payments/{transactionId}/receipt" : {
+      "get" : {
+        "tags" : [ "Thanh toán" ],
+        "summary" : "Lấy biên nhận điện tử (API-UC05-05)",
+        "description" : "transactionId là mã giao dịch GD. Nội dung đọc lại từ bản đã lưu; hopLe là kết quả kiểm lại mã kiểm tra.\n\nVai trò được phép: KE_TOAN, CU_DAN",
+        "operationId" : "bienNhan",
+        "parameters" : [ {
+          "name" : "transactionId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseBienNhan"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Không đủ quyền (FORBIDDEN)",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default" : {
+            "description" : "Lỗi theo vỏ bọc chung",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/payments/webhook" : {
+      "get" : {
+        "tags" : [ "Thanh toán" ],
+        "summary" : "Webhook nhận kết quả từ cổng thanh toán (API-UC05-03)",
+        "description" : "IPN của VNPAY gọi bằng GET với các tham số vnp_* trên query. Xác thực bằng chữ ký HMAC SHA512. Luôn trả 200 với RspCode: 00, 01, 02, 04, 97 hoặc 99.\n\nCông khai, không cần đăng nhập",
+        "operationId" : "nhan",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PhanHoiIpn"
+                }
+              }
+            }
+          },
+          "default" : {
+            "description" : "Lỗi theo vỏ bọc chung",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/payments/status/{transactionId}" : {
+      "get" : {
+        "tags" : [ "Thanh toán" ],
+        "summary" : "Tra cứu trạng thái xử lý giao dịch (API-UC05-04)",
+        "description" : "transactionId là mã yêu cầu TT. Chỉ đọc dữ liệu đã ghi, không gọi cổng.\n\nVai trò được phép: KE_TOAN, CU_DAN",
+        "operationId" : "trangThai",
+        "parameters" : [ {
+          "name" : "transactionId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseTrangThaiYeuCau"
                 }
               }
             }
@@ -6497,6 +6769,112 @@
         },
         "required" : [ "chayLuc", "chenhLech", "khongTimThay", "khop", "soGiaoDich" ]
       },
+      "GiaLapRequest" : {
+        "type" : "object",
+        "properties" : {
+          "ketQua" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "ketQua" ]
+      },
+      "ApiResponseKetQuaGiaLap" : {
+        "type" : "object",
+        "properties" : {
+          "success" : {
+            "type" : "boolean"
+          },
+          "code" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/KetQuaGiaLap"
+          },
+          "timestamp" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "KetQuaGiaLap" : {
+        "type" : "object",
+        "properties" : {
+          "rspCode" : {
+            "type" : "string"
+          },
+          "urlQuayVe" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "rspCode", "urlQuayVe" ]
+      },
+      "TaoYeuCauRequest" : {
+        "type" : "object",
+        "properties" : {
+          "maThongBaoPhi" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "maThongBaoPhi" ]
+      },
+      "ApiResponseYeuCauThanhToan" : {
+        "type" : "object",
+        "properties" : {
+          "success" : {
+            "type" : "boolean"
+          },
+          "code" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/YeuCauThanhToan"
+          },
+          "timestamp" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "YeuCauThanhToan" : {
+        "type" : "object",
+        "properties" : {
+          "maYeuCau" : {
+            "type" : "string"
+          },
+          "maThongBaoPhi" : {
+            "type" : "string"
+          },
+          "kyTinhPhi" : {
+            "type" : "string"
+          },
+          "soTien" : {
+            "type" : "number"
+          },
+          "taoLuc" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "hetHanLuc" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "urlThanhToan" : {
+            "type" : "string"
+          },
+          "trangThai" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "hetHanLuc", "kyTinhPhi", "maThongBaoPhi", "maYeuCau", "soTien", "taoLuc", "trangThai", "urlThanhToan" ]
+      },
       "DongPhieuRequest" : {
         "type" : "object",
         "properties" : {
@@ -7887,6 +8265,106 @@
         },
         "required" : [ "items", "page", "size", "totalItems", "totalPages" ]
       },
+      "ApiResponsePhiCanTra" : {
+        "type" : "object",
+        "properties" : {
+          "success" : {
+            "type" : "boolean"
+          },
+          "code" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/PhiCanTra"
+          },
+          "timestamp" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "PhiCanTra" : {
+        "type" : "object",
+        "properties" : {
+          "tongDuNo" : {
+            "type" : "number"
+          },
+          "thongBao" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ThongBaoCanTra"
+            }
+          }
+        },
+        "required" : [ "thongBao", "tongDuNo" ]
+      },
+      "ThongBaoCanTra" : {
+        "type" : "object",
+        "properties" : {
+          "maThongBaoPhi" : {
+            "type" : "string"
+          },
+          "maCanHo" : {
+            "type" : "string"
+          },
+          "kyTinhPhi" : {
+            "type" : "string"
+          },
+          "hanThanhToan" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "tongTienPhaiThu" : {
+            "type" : "number"
+          },
+          "soTienDaThu" : {
+            "type" : "number"
+          },
+          "duNoConLai" : {
+            "type" : "number"
+          },
+          "soGiaoDichCho" : {
+            "type" : "number"
+          },
+          "coTheTra" : {
+            "type" : "number"
+          },
+          "trangThaiThanhToan" : {
+            "type" : "string"
+          },
+          "yeuCauDangMo" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/YeuCauDangMo"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "coTheTra", "duNoConLai", "hanThanhToan", "kyTinhPhi", "maCanHo", "maThongBaoPhi", "soGiaoDichCho", "soTienDaThu", "tongTienPhaiThu", "trangThaiThanhToan" ]
+      },
+      "YeuCauDangMo" : {
+        "type" : "object",
+        "properties" : {
+          "maYeuCau" : {
+            "type" : "string"
+          },
+          "soTien" : {
+            "type" : "number"
+          },
+          "hetHanLuc" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "urlThanhToan" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "hetHanLuc", "maYeuCau", "soTien", "urlThanhToan" ]
+      },
       "ApiResponsePageResponseHoSoCuTruResponse" : {
         "type" : "object",
         "properties" : {
@@ -8080,6 +8558,188 @@
           }
         },
         "required" : [ "soGiaoDich", "tongTien" ]
+      },
+      "ApiResponseBienNhan" : {
+        "type" : "object",
+        "properties" : {
+          "success" : {
+            "type" : "boolean"
+          },
+          "code" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/BienNhan"
+          },
+          "timestamp" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "BienNhan" : {
+        "type" : "object",
+        "properties" : {
+          "maBienNhan" : {
+            "type" : "string"
+          },
+          "ngayCap" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "noiDung" : {
+            "$ref" : "#/components/schemas/NoiDungBienNhan"
+          },
+          "maKiemTra" : {
+            "type" : "string"
+          },
+          "hopLe" : {
+            "type" : "boolean"
+          },
+          "trangThaiGiaoDich" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "hopLe", "maBienNhan", "maKiemTra", "ngayCap", "noiDung", "trangThaiGiaoDich" ]
+      },
+      "NoiDungBienNhan" : {
+        "type" : "object",
+        "properties" : {
+          "maBienNhan" : {
+            "type" : "string"
+          },
+          "maGiaoDich" : {
+            "type" : "string"
+          },
+          "maThongBaoPhi" : {
+            "type" : [ "string", "null" ]
+          },
+          "kyTinhPhi" : {
+            "type" : [ "string", "null" ]
+          },
+          "maCanHo" : {
+            "type" : [ "string", "null" ]
+          },
+          "maToaNha" : {
+            "type" : [ "string", "null" ]
+          },
+          "maCuDan" : {
+            "type" : "string"
+          },
+          "hoTenNguoiNop" : {
+            "type" : [ "string", "null" ]
+          },
+          "phuongThuc" : {
+            "type" : "string"
+          },
+          "thamChieu" : {
+            "type" : "string"
+          },
+          "soTien" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "soTienDaThuSau" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "duNoConLaiSau" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "maKeToanXacNhan" : {
+            "type" : "string"
+          },
+          "hoTenKeToanXacNhan" : {
+            "type" : [ "string", "null" ]
+          },
+          "ngayCap" : {
+            "type" : "string",
+            "example" : "2026-12-02T03:04:05Z"
+          }
+        },
+        "required" : [ "duNoConLaiSau", "maBienNhan", "maCuDan", "maGiaoDich", "maKeToanXacNhan", "ngayCap", "phuongThuc", "soTien", "soTienDaThuSau", "thamChieu" ]
+      },
+      "PhanHoiIpn" : {
+        "type" : "object",
+        "properties" : {
+          "RspCode" : {
+            "type" : "string",
+            "example" : "00"
+          },
+          "Message" : {
+            "type" : "string",
+            "example" : "Confirm Success"
+          }
+        },
+        "required" : [ "Message", "RspCode" ]
+      },
+      "ApiResponseTrangThaiYeuCau" : {
+        "type" : "object",
+        "properties" : {
+          "success" : {
+            "type" : "boolean"
+          },
+          "code" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/TrangThaiYeuCau"
+          },
+          "timestamp" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "TrangThaiYeuCau" : {
+        "type" : "object",
+        "properties" : {
+          "maYeuCau" : {
+            "type" : "string"
+          },
+          "maThongBaoPhi" : {
+            "type" : "string"
+          },
+          "kyTinhPhi" : {
+            "type" : "string"
+          },
+          "maCanHo" : {
+            "type" : "string"
+          },
+          "soTien" : {
+            "type" : "number"
+          },
+          "taoLuc" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "hetHanLuc" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "trangThai" : {
+            "type" : "string"
+          },
+          "maGiaoDich" : {
+            "type" : [ "string", "null" ]
+          },
+          "trangThaiGiaoDich" : {
+            "type" : [ "string", "null" ]
+          },
+          "coBienNhan" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "coBienNhan", "hetHanLuc", "kyTinhPhi", "maCanHo", "maThongBaoPhi", "maYeuCau", "soTien", "taoLuc", "trangThai" ]
       },
       "ApiResponseChuanBiLapPhieu" : {
         "type" : "object",

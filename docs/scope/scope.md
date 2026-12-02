@@ -1,6 +1,6 @@
 # Scope: Hệ thống Quản lý Chung cư
 
-Hệ thống quản lý vận hành chung cư cho ban quản lý (BQL), kỹ thuật, kế toán, ban quản trị (BQT) và cư dân: căn hộ, cư trú, điện nước, phí, thanh toán, sự cố, bảo trì, tiện ích, thông báo, khảo sát và báo cáo. Đồ án IT3930 của nhóm 2 người, backend Java Spring Boot, frontend NextJS, cơ sở dữ liệu PostgreSQL. Đợt này làm nền tảng và phân hệ Xác thực & Bảo mật trước, rồi tới UC01 Căn hộ & Tòa nhà, UC02 Cư trú & Nhân khẩu, UC03 Chỉ số tiêu thụ và UC04 Tài chính & Công nợ (chỉ đối soát tiền mặt); 8 phân hệ nghiệp vụ còn lại nằm ở mục Deferred.
+Hệ thống quản lý vận hành chung cư cho ban quản lý (BQL), kỹ thuật, kế toán, ban quản trị (BQT) và cư dân: căn hộ, cư trú, điện nước, phí, thanh toán, sự cố, bảo trì, tiện ích, thông báo, khảo sát và báo cáo. Đồ án IT3930 của nhóm 2 người, backend Java Spring Boot, frontend NextJS, cơ sở dữ liệu PostgreSQL. Đợt này làm nền tảng và phân hệ Xác thực & Bảo mật trước, rồi tới UC01 Căn hộ & Tòa nhà, UC02 Cư trú & Nhân khẩu, UC03 Chỉ số tiêu thụ và UC04 Tài chính & Công nợ (chỉ đối soát tiền mặt) và UC05 Thanh toán trực tuyến; 7 phân hệ nghiệp vụ còn lại nằm ở mục Deferred.
 
 **Build approach:** Tracer Bullet (mỗi lát cắt chạy thật xuyên suốt DB, API và giao diện; lát sau làm dày thêm một đoạn của đường đã chạy).
 **Workflow:** Beta (sau `/develop` chạy `/check verify`, rồi `/test`). Đây là mức kỹ lưỡng mặc định của dự án. Từ tính năng 17 trở đi, mỗi tính năng đi theo năm bước: `/architect` một spec cho cả backend lẫn frontend, `/develop <feature> backend`, `/check verify <feature> backend` (chỉ API và database), `/develop <feature> frontend`, rồi `/check verify <feature>` cho cả hai phần; sau đó `/test` như cũ. Nhánh git theo phân hệ (`feat/<phân hệ>`, ví dụ `feat/cutru`), mỗi tính năng nhỏ trong phân hệ là một commit khi xong cả backend lẫn frontend. `/architect` là điểm dừng đầu tiên nên ghé khi một tính năng còn quyết định chưa chốt, nhưng bạn có thể bỏ qua nếu đã biết cách làm. Tính năng nào cũng có thể mang tag riêng (ví dụ `· GA`) để làm kỹ hơn hoặc nhẹ hơn.
@@ -43,6 +43,7 @@ Tài liệu nguồn: `sql/database_schema_quan_ly_chung_cu.sql` (38 bảng) và 
 | 28  | Tra cứu thông báo phí                | Slice 24   | done        |
 | 29  | Phát hành thông báo phí hàng loạt    | Slice 25   | done        |
 | 30  | Thu tiền mặt, đối soát & gạch nợ     | Slice 26   | in-progress |
+| 31  | Thanh toán trực tuyến (UC05)         | Slice 27   | done        |
 
 ## Foundations
 
@@ -596,11 +597,37 @@ spec [0027](../specs/0027-thu-tien-doi-soat-gach-no/index.md)
 - [x] Review it (fresh model): `/check review thu tiền mặt, đối soát & gạch nợ`
 - [x] Document it: `/document thu tiền mặt, đối soát & gạch nợ`
 
+## Slice 27: Thanh toán trực tuyến
+
+### 31. Thanh toán trực tuyến (UC05) · done · GA
+
+Cư dân xem phí của mình và trả trực tuyến qua cổng thanh toán (5 API, trong đó `API-UC05-01` là "Phí của tôi" và `API-UC05-03` là webhook của cổng, công khai nhưng phải kiểm chữ ký). Giao dịch cổng được chèn vào bảng giao dịch của tính năng 30 ở trạng thái `Đang xác minh`, rồi đi qua đúng đường đối soát, xác nhận và gạch nợ đã có. Cần chốt chọn cổng và môi trường thử, cách kiểm chữ ký và chống nhận webhook lặp, giao dịch thất bại hoặc hết hạn, trả quá số phải thu (tính năng 30 chỉ chặn cho tiền mặt), hủy hoặc hoàn giao dịch cổng, gán lại thông báo cho giao dịch `Không tìm thấy hóa đơn`, và biên nhận điện tử cho cả hai nguồn. Đây là thao tác tiền và có webhook từ bên ngoài, nên làm kỹ.
+**Done when:** cư dân thấy phí của mình trên `/phi-cua-toi` và bắt đầu thanh toán được; webhook hợp lệ tạo đúng một giao dịch cổng, webhook sai chữ ký bị từ chối và webhook lặp không tạo thêm; đối soát và xác nhận gạch nợ đúng, không gạch hai lần; giao dịch thất bại không đổi số đã thu; cư dân nhận biên nhận; mọi bước có nhật ký kiểm toán.
+
+spec [0028](../specs/0028-thanh-toan-truc-tuyen/index.md) · cần tính năng 30 xong trước
+
+- [x] Design it (spec): `/architect thanh toán trực tuyến (UC05)`
+- [x] Build backend: `/develop thanh toán trực tuyến (UC05) backend` (code in `backend/src/main/java/vn/edu/hust/chungcu/thanhtoan`)
+  - [x] Nền: `V30`, gói `thanhtoan.cong` (cấu hình, ký VNPAY, cổng giả lập) (AC-5, AC-7, AC-18)
+  - [x] Đường mỏng: tạo yêu cầu, webhook IPN, giả lập, giao dịch cổng đi qua đối soát và xác nhận của 0027 (AC-2, AC-3, AC-6 đến AC-10, AC-17)
+  - [x] Làm dày: giữ chỗ trong `tongDangCho`, hết hạn, IPN lặp, trễ, sai số tiền, `VnpayCong`, phí cần trả, trạng thái (AC-1, AC-4, AC-5, AC-9, AC-11)
+  - [x] Biên nhận, email, hủy giao dịch cổng, nhật ký, seed, coverage và OpenAPI (AC-12 đến AC-16, AC-18)
+  - [x] IP người gọi lấy từ kết nối, không tin `X-Forwarded-For` (spec [0029](../specs/0029-ip-nguoi-goi.md), commit `fix(common)`; sửa dòng `vnp_IpAddr` mà `/check verify` báo lỗi)
+  - [x] Seed `TT90000001` gắn kỳ 2026-04 của `A-0101` thay vì `A-0201` (spec 0028 AC-18 đã sửa, commit `fix(thanhtoan)`; sửa dòng seed mà `/check verify` báo lỗi)
+- [x] Verify backend: `/check verify thanh toán trực tuyến (UC05) backend`
+- [x] Build frontend: `/develop thanh toán trực tuyến (UC05) frontend` (code in `frontend/src/lib/thanh-toan-truc-tuyen.ts`, `frontend/src/app/(app)/phi-cua-toi/`, `frontend/src/app/(app)/thanh-toan/gia-lap/`, `frontend/src/app/(app)/bien-nhan/`, `frontend/src/app/(app)/doi-soat/`)
+  - [x] Khối "Cần thanh toán" trên `/phi-cua-toi`, trang giả lập, trang kết quả (AC-19, AC-20, AC-21, AC-23)
+  - [x] Trang biên nhận, link biên nhận và nút hủy cổng ở `/doi-soat` (AC-22, AC-23)
+- [x] Verify it: `/check verify thanh toán trực tuyến (UC05)`
+- [x] Test it: `/test thanh toán trực tuyến (UC05)`
+- [x] Review it (fresh model): `/check review thanh toán trực tuyến (UC05)`
+- [x] Document it: `/document thanh toán trực tuyến (UC05)`
+
 ## Deferred
 
 Ngoài phạm vi đợt này, ghi lại để kế hoạch trung thực. Mỗi phân hệ sẽ được chia thành các tính năng nhỏ khi bạn chạy lại `/scope` tới lượt nó.
 
-- **Giới hạn đăng nhập theo IP**: chống dò rải trên nhiều tài khoản và giảm việc cố tình khóa tài khoản người khác; cần chốt có tin `X-Forwarded-For` sau proxy hay không · needs a decision · from spec 0009
+- **Giới hạn đăng nhập theo IP**: chống dò rải trên nhiều tài khoản và giảm việc cố tình khóa tài khoản người khác; IP hiện là IP kết nối, xem 0029, cần reverse proxy (Option 2) · needs a decision · from spec 0009
 - **Mở, chốt và ghi bù kỳ chỉ số**: kỳ hiện tính theo tháng đang chạy, nên tháng bị lỡ không ghi bù được; làm khi cần khóa sổ kỳ hoặc ghi muộn (ngoài 81 API) · needs a decision · from UC03
 - **Cư dân xem lịch sử tiêu thụ**: cư dân xem chỉ số và lượng điện, nước của căn mình qua các kỳ (ngoài 81 API) · needs a decision · from UC03
 - **Điều chỉnh hoặc thu hồi thông báo phí đã phát hành**: sửa sai sót sau phát hành khi chưa có giao dịch, kèm email đính chính (ngoài 81 API); tính năng 30 đã để lại luật nối (chỉ thu hồi thông báo không có giao dịch nào ngoài 'Đã hủy') · needs a decision · from spec 0026, spec 0027
@@ -609,8 +636,9 @@ Ngoài phạm vi đợt này, ghi lại để kế hoạch trung thực. Mỗi p
 - **BQL xem ảnh cũ đã thay của bản ghi chỉ số**: hiện ảnh cũ chỉ còn trên đĩa và trong nhật ký (ngoài 81 API) · needs a decision · from spec 0021
 - **Xuất tổng hợp chỉ số ra tệp**: kế toán tải tổng hợp của kỳ và tòa ra CSV (ngoài 81 API) · needs a decision · from spec 0020
 - **Lượng đồng hồ khu vực chung**: kế toán xem lượng của đồng hồ khu vực dùng chung để đối chiếu tổng tòa hoặc phân bổ (ngoài 81 API) · needs a decision · from spec 0020
+- **Gán lại thông báo cho giao dịch 'Không tìm thấy hóa đơn'**: kế toán gắn một thông báo thu được cho giao dịch chuyển khoản chờ không có thông báo, rồi chạy đối soát lại; giao dịch cổng luôn có thông báo nên không cần · needs a decision · from spec 0028
+- **Truy vấn chủ động VNPAY khi mất IPN**: gọi `querydr` cho yêu cầu quá hạn chưa có kết quả, để không phải đối chiếu sao kê bằng tay; kèm cân nhắc giới hạn tần suất webhook · needs a decision · from spec 0028
 - **Khóa sổ thu tiền theo ngày**: không cho hủy giao dịch đã gạch nợ sau khi chốt quỹ cuối ngày; hiện hủy được bất kỳ lúc nào, chỉ có nhật ký làm chốt chặn · needs a decision · from spec 0027
-- **UC05 Thanh toán trực tuyến**: cổng thanh toán, webhook, biên nhận (5 API); giao dịch trực tuyến cắm vào bảng đối soát của tính năng 30 · needs a decision · GA
 - **UC06 Service Desk**: ticket cư dân, tệp đính kèm (4 API) · needs a decision
 - **UC07 Điều phối & nghiệm thu SLA**: giao việc, tạm hoãn, đánh giá (7 API) · needs a decision
 - **UC08 Bảo trì & thiết bị kỹ thuật**: kế hoạch, checklist, phiếu công việc (7 API) · needs a decision

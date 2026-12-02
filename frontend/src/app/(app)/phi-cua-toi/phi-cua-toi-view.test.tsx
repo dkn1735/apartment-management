@@ -1,5 +1,5 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/lib/api/api";
 import type { PageResponse } from "@/lib/api/page";
@@ -87,6 +87,7 @@ describe("PhiCuaToiView (spec 0025, AC-18, AC-20)", () => {
     hoSoState.isPending = false;
     hoSoState.maCanHo = ["A-0101"];
     get.mockImplementation((url: string) => {
+      if (url === "/api/v1/resident/billing-notices/unpaid") return Promise.resolve({ tongDuNo: 0, thongBao: [] });
       if (url === "/api/v1/billing-notices/summary") return Promise.resolve(TONG_HOP_MAU);
       if (url === "/api/v1/billing-notices") return Promise.resolve(DANH_SACH_MAU);
       return Promise.reject(new Error(`Unexpected GET ${url}`));
@@ -105,6 +106,7 @@ describe("PhiCuaToiView (spec 0025, AC-18, AC-20)", () => {
 
   it("cư dân có căn hộ nhưng chưa có thông báo hiện Chưa có thông báo phí nào", async () => {
     get.mockImplementation((url: string) => {
+      if (url === "/api/v1/resident/billing-notices/unpaid") return Promise.resolve({ tongDuNo: 0, thongBao: [] });
       if (url === "/api/v1/billing-notices/summary")
         return Promise.resolve({ soThongBao: 0, tongPhaiThu: 0, tongDaThu: 0, tongDuNo: 0 });
       if (url === "/api/v1/billing-notices")
@@ -168,16 +170,17 @@ describe("PhiCuaToiView (spec 0025, AC-18, AC-20)", () => {
     expect(document.getElementById(descId!)).toHaveTextContent("Trạng thái thanh toán không hợp lệ");
   });
 
-  it("mở trực tiếp URL có kỳ sai định dạng báo lỗi ô kỳ, không gọi API và không treo skeleton", () => {
+  it("mở trực tiếp URL có kỳ sai định dạng báo lỗi ô kỳ, không gọi API danh sách và không treo skeleton", async () => {
     routerState.search = "ky=abc";
     const { container } = renderView();
 
     const kyInput = screen.getByLabelText("Kỳ tính phí");
     expect(screen.getByText("Nhập kỳ dạng YYYY-MM, ví dụ 2026-11")).toBeInTheDocument();
     expect(kyInput).toHaveAttribute("aria-invalid", "true");
-    expect(get).not.toHaveBeenCalled();
+    expect(get).not.toHaveBeenCalledWith("/api/v1/billing-notices", expect.anything());
+    expect(get).not.toHaveBeenCalledWith("/api/v1/billing-notices/summary", expect.anything());
     expect(screen.queryByText("Đang tải số tổng")).not.toBeInTheDocument();
     expect(screen.queryByText("Đang tải")).not.toBeInTheDocument();
-    expect(container.querySelector('[aria-busy="true"]')).toBeNull();
+    await waitFor(() => expect(container.querySelector('[aria-busy="true"]')).toBeNull());
   });
 });

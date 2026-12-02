@@ -91,9 +91,9 @@ describe("nhomMenu (spec 0006, AC-10)", () => {
     expect(hrefs).not.toContain("/c");
   });
 
-  it("ma trận có 27 dòng, href không trùng", () => {
-    expect(MUC_CHUC_NANG).toHaveLength(27);
-    expect(new Set(MUC_CHUC_NANG.map((m) => m.href)).size).toBe(27);
+  it("ma trận có 30 dòng, href không trùng", () => {
+    expect(MUC_CHUC_NANG).toHaveLength(30);
+    expect(new Set(MUC_CHUC_NANG.map((m) => m.href)).size).toBe(30);
   });
 });
 
@@ -118,6 +118,9 @@ describe("mucCuaDuongDan, duocVao (AC-11)", () => {
     ["/thong-bao-phi/TBP00000001", "/thong-bao-phi"],
     ["/phi-cua-toi", "/phi-cua-toi"],
     ["/phi-cua-toi/TBP00000001", "/phi-cua-toi"],
+    ["/phi-cua-toi/ket-qua-thanh-toan", "/phi-cua-toi/ket-qua-thanh-toan"],
+    ["/thanh-toan/gia-lap", "/thanh-toan/gia-lap"],
+    ["/bien-nhan/GD00000001", "/bien-nhan"],
     ["/doi-soat", "/doi-soat"],
     ["/doi-soat/lap-phieu", "/doi-soat"],
     ["/doi-soat/phieu/PT00000001", "/doi-soat"],
@@ -178,6 +181,20 @@ describe("mucCuaDuongDan, duocVao (AC-11)", () => {
     expect(duocVao(phiCuaToi, ["CU_DAN"])).toBe(true);
     expect(duocVao(phiCuaToi, ["KE_TOAN"])).toBe(false);
     expect(duocVao(phiCuaToi, ["BAN_QUAN_TRI"])).toBe(false);
+
+    const ketQuaThanhToan = mucCuaDuongDan("/phi-cua-toi/ket-qua-thanh-toan")!;
+    expect(duocVao(ketQuaThanhToan, ["CU_DAN"])).toBe(true);
+    expect(duocVao(ketQuaThanhToan, ["KE_TOAN"])).toBe(false);
+
+    const giaLap = mucCuaDuongDan("/thanh-toan/gia-lap")!;
+    expect(duocVao(giaLap, ["CU_DAN"])).toBe(true);
+    expect(duocVao(giaLap, ["KE_TOAN"])).toBe(false);
+
+    const bienNhan = mucCuaDuongDan("/bien-nhan/GD00000001")!;
+    expect(duocVao(bienNhan, ["CU_DAN"])).toBe(true);
+    expect(duocVao(bienNhan, ["KE_TOAN"])).toBe(true);
+    expect(duocVao(bienNhan, ["BAN_QUAN_LY"])).toBe(false);
+    expect(duocVao(bienNhan, ["BAN_QUAN_TRI"])).toBe(false);
 
     const doiSoat = mucCuaDuongDan("/doi-soat")!;
     expect(duocVao(doiSoat, ["KE_TOAN"])).toBe(true);

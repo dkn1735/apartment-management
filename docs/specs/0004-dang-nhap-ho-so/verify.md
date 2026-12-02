@@ -43,7 +43,7 @@ Chuẩn bị: `docker compose up -d`; backend với `SPRING_PROFILES_ACTIVE=dev,
 - [x] `phamVi.maToaNha` lấy toàn bộ `toa_nha` cho nhân viên: thêm một tòa `B` bằng SQL → `/profile` của `0900000002` có `["A","B"]`; của `0900000007` vẫn rỗng → AC-8
 - [x] Vai trò đọc từ DB chứ không từ token: xóa dòng `thanh_vien_ban_quan_tri` của tài khoản thử sau khi đăng nhập → `/profile` bỏ `BAN_QUAN_TRI` ngay, claim `vaiTro` trong token cũ vẫn còn tới khi hết hạn → AC-8
 - [x] `user_agent` dài 600 ký tự → lưu đúng 500; không gửi `User-Agent` → `null` → AC-6
-- [x] `dia_chi_ip` qua Next.js là IP trình duyệt (từ `X-Forwarded-For`), gọi thẳng cổng 8080 là IP người gọi → AC-6
+- [x] `dia_chi_ip` là IP kết nối theo spec 0029: gửi `X-Forwarded-For` giả qua Next.js vẫn ghi IP kết nối → AC-6
 - [x] Hash `{noop}ChungCu@2026` đặt bằng SQL cho tài khoản thử → đăng nhập bằng `ChungCu@2026` trả 401 → AC-3
 - [x] Tài khoản không tồn tại và sai mật khẩu: cùng mã, cùng câu, thời gian phản hồi xấp xỉ nhau (trừ tài khoản seed còn hash cost 10, đã ghi ở Consequences) → AC-3
 

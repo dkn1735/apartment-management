@@ -21,7 +21,7 @@ export type HuyGiaoDichRequest = components["schemas"]["HuyGiaoDichRequest"];
 
 export const TRANG_THAI_GIAO_DICH = ["Đang xác minh", "Thành công", "Thất bại", "Đã hủy"] as const;
 export const KET_QUA_DOI_SOAT = ["Chờ đối soát", "Khớp", "Chênh lệch", "Không tìm thấy hóa đơn"] as const;
-export const PHUONG_THUC_THANH_TOAN = ["Tiền mặt", "Chuyển khoản"] as const;
+export const PHUONG_THUC_THANH_TOAN = ["Tiền mặt", "Trực tuyến (Cổng thanh toán)", "Chuyển khoản"] as const;
 
 export const SO_PHIEU_REGEX = /^PT[0-9]{8}$/;
 

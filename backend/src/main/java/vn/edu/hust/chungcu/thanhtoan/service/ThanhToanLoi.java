@@ -81,7 +81,12 @@ final class ThanhToanLoi {
 	}
 
 	static ApiException khongPhaiTienMat() {
-		return loi422(ThanhToanErrorCodes.THANHTOAN_KHONG_PHAI_TIEN_MAT, "Chỉ hủy được giao dịch tiền mặt");
+		return loi422(ThanhToanErrorCodes.THANHTOAN_KHONG_PHAI_TIEN_MAT,
+				"Chỉ hủy được giao dịch tiền mặt hoặc cổng thanh toán");
+	}
+
+	static ApiException khongConNo() {
+		return loi422(ThanhToanErrorCodes.THANHTOAN_KHONG_CON_NO, "Kỳ phí này không còn khoản nào cần thanh toán");
 	}
 
 	/**

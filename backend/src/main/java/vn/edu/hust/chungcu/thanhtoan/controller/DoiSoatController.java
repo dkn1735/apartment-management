@@ -89,8 +89,9 @@ public class DoiSoatController {
 				"Xác nhận đối soát và gạch nợ công nợ thành công");
 	}
 
-	@Operation(summary = "Hủy giao dịch thanh toán tiền mặt",
-			description = "Hủy một giao dịch tiền mặt kèm lý do, kể cả sau khi đã gạch nợ (dư nợ tăng lại).",
+	@Operation(summary = "Hủy giao dịch thanh toán tiền mặt hoặc cổng",
+			description = "Hủy một giao dịch tiền mặt hoặc cổng thanh toán kèm lý do, kể cả sau khi đã gạch nợ (dư nợ "
+					+ "tăng lại). Hủy giao dịch cổng không gọi cổng; hoàn tiền làm tay trên trang merchant.",
 			requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(content = @Content(
 					mediaType = "application/json", schema = @Schema(implementation = HuyGiaoDichRequest.class))))
 	@ChoPhep(KE_TOAN)

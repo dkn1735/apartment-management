@@ -164,12 +164,13 @@ class ThuTienDoiSoatIntegrationTest extends ThanhToanTestBase {
 	@Test
 	void doiSoatPhanLoaiDuLieuMau() throws Exception {
 		JsonNode kq = data(chayDoiSoat(java.util.Map.of()));
-		assertThat(kq.get("soGiaoDich").asInt()).isEqualTo(3);
+		assertThat(kq.get("soGiaoDich").asInt()).isEqualTo(4);
 		assertThat(kq.get("khop").asInt()).isEqualTo(1);
-		assertThat(kq.get("chenhLech").asInt()).isEqualTo(1);
+		assertThat(kq.get("chenhLech").asInt()).isEqualTo(2);
 		assertThat(kq.get("khongTimThay").asInt()).isEqualTo(1);
 		assertThat(ketQuaCuaThamChieu("SEED-GD-005")).isEqualTo("Không tìm thấy hóa đơn");
 		assertThat(ketQuaCuaThamChieu("PT90000003")).isEqualTo("Chênh lệch");
+		assertThat(ketQuaCuaThamChieu("TT90000001")).isEqualTo("Chênh lệch");
 		assertThat(ketQuaCuaThamChieu("SEED-GD-004")).isEqualTo("Khớp");
 		String khongHoaDon = this.jdbc.queryForObject(
 				"SELECT ma_giao_dich FROM giao_dich_thanh_toan WHERE ma_tham_chieu_hoa_don = 'SEED-GD-005'",
@@ -179,7 +180,28 @@ class ThuTienDoiSoatIntegrationTest extends ThanhToanTestBase {
 		// AC-7: chạy lại không đổi gì
 		JsonNode lai = data(chayDoiSoat(java.util.Map.of()));
 		assertThat(lai.get("khop").asInt()).isEqualTo(1);
-		assertThat(lai.get("chenhLech").asInt()).isEqualTo(1);
+		assertThat(lai.get("chenhLech").asInt()).isEqualTo(2);
+	}
+
+	// Spec 0028, AC-18: dữ liệu mẫu có yêu cầu cổng TT90000001 gắn kỳ 2026-04 của A-0101
+	@Test
+	void duLieuMauCoYeuCauCongTrenCanA0101() {
+		java.util.Map<String, Object> yc = this.jdbc.queryForMap("""
+				SELECT y.trang_thai, y.so_tien, t.ma_can_ho, t.ky_tinh_phi, g.trang_thai_giao_dich,
+				       g.so_tien_giao_dich, n.so_dien_thoai
+				FROM yeu_cau_thanh_toan_cong y
+				JOIN thong_bao_phi t ON t.ma_thong_bao_phi = y.ma_thong_bao_phi
+				JOIN giao_dich_thanh_toan g ON g.ma_giao_dich = y.ma_giao_dich
+				JOIN cu_dan c ON c.ma_cu_dan = g.ma_cu_dan
+				JOIN nguoi_dung_he_thong n ON n.ma_nguoi_dung = c.ma_nguoi_dung
+				WHERE y.ma_yeu_cau = 'TT90000001'""");
+		assertThat(yc.get("trang_thai")).isEqualTo("Đã thanh toán");
+		assertThat(yc.get("ma_can_ho")).isEqualTo("A-0101");
+		assertThat(yc.get("ky_tinh_phi")).isEqualTo("2026-04");
+		assertThat(yc.get("trang_thai_giao_dich")).isEqualTo("Đang xác minh");
+		assertThat(((java.math.BigDecimal) yc.get("so_tien"))).isEqualByComparingTo("204000");
+		assertThat(((java.math.BigDecimal) yc.get("so_tien_giao_dich"))).isEqualByComparingTo("204000");
+		assertThat(yc.get("so_dien_thoai")).isEqualTo("0900000006");
 	}
 
 	// AC-12, AC-18: hủy sau gạch nợ, hủy lần hai, hủy chuyển khoản

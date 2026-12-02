@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { TriangleAlert } from "lucide-react";
+import { Info, TriangleAlert } from "lucide-react";
 import { z } from "zod";
 import { FormAlert } from "@/components/form/form-alert";
 import { notifySuccess } from "@/components/feedback/notify";
@@ -46,6 +46,7 @@ function HuyGiaoDichDialogNoiDung({
 }) {
   const queryClient = useQueryClient();
   const daGachNo = giaoDich.trangThaiGiaoDich === "Thành công";
+  const laCongThanhToan = giaoDich.phuongThuc === "Trực tuyến (Cổng thanh toán)";
 
   const form = useApiForm({
     schema,
@@ -72,6 +73,17 @@ function HuyGiaoDichDialogNoiDung({
             Giao dịch số tiền {formatTien(giaoDich.soTien)} sẽ chuyển sang trạng thái Đã hủy và giữ lại vết kiểm toán.
           </DialogDescription>
         </DialogHeader>
+
+        {laCongThanhToan && (
+          <Alert tone="info">
+            <Info aria-hidden="true" />
+            <AlertTitle>Giao dịch cổng thanh toán</AlertTitle>
+            <AlertDescription>
+              Thao tác hủy không tự động hoàn tiền qua cổng. Vui lòng hoàn tiền thủ công trên trang merchant VNPAY và
+              ghi rõ thông tin vào lý do hủy.
+            </AlertDescription>
+          </Alert>
+        )}
 
         {daGachNo && (
           <Alert tone="warning">

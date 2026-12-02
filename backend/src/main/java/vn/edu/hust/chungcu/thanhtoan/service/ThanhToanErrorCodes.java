@@ -1,6 +1,6 @@
 package vn.edu.hust.chungcu.thanhtoan.service;
 
-/** Mã lỗi riêng của phân hệ thanh toán (spec 0027). */
+/** Mã lỗi riêng của phân hệ thanh toán (spec 0027, 0028). */
 public final class ThanhToanErrorCodes {
 
 	public static final String THANHTOAN_KHAC_CAN_HO = "THANHTOAN_KHAC_CAN_HO";
@@ -22,6 +22,9 @@ public final class ThanhToanErrorCodes {
 	public static final String THANHTOAN_KHONG_TIM_THAY_HOA_DON = "THANHTOAN_KHONG_TIM_THAY_HOA_DON";
 
 	public static final String THANHTOAN_KHONG_PHAI_TIEN_MAT = "THANHTOAN_KHONG_PHAI_TIEN_MAT";
+
+	/** Kỳ phí không còn khoản nào cư dân có thể trả trực tuyến (spec 0028, AC-2). */
+	public static final String THANHTOAN_KHONG_CON_NO = "THANHTOAN_KHONG_CON_NO";
 
 	private ThanhToanErrorCodes() {
 	}

@@ -228,4 +228,26 @@ describe("DoiSoatView (spec 0027, AC-20, AC-21, AC-24)", () => {
     );
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
+
+  it("dòng cổng thanh toán có nút Hủy (nhắc hoàn tiền thủ công) và dòng Thành công có link Biên nhận (spec 0028 AC-22)", async () => {
+    const gdCongThanhCong: GiaoDichDoiSoat = {
+      ...GD_THANH_CONG,
+      maGiaoDich: "GD00000005",
+      soPhieu: null,
+      thamChieu: "TT00000001",
+      phuongThuc: "Trực tuyến (Cổng thanh toán)",
+    };
+    searchParamsState.current = new URLSearchParams("trangThaiGiaoDich=Thành+công");
+    mockMacDinh([gdCongThanhCong]);
+    const user = userEvent.setup();
+    renderView();
+
+    const linkBienNhan = await screen.findByRole("link", { name: "Biên nhận GD00000005" });
+    expect(linkBienNhan).toHaveAttribute("href", "/bien-nhan/GD00000005");
+
+    await user.click(screen.getByRole("button", { name: "Hủy GD00000005" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText(/Giao dịch cổng thanh toán/i)).toBeInTheDocument();
+    expect(within(dialog).getByText(/hoàn tiền thủ công trên trang merchant VNPAY/i)).toBeInTheDocument();
+  });
 });

@@ -61,7 +61,7 @@ public class ChuanBiLapPhieuService {
 			.toList();
 		List<CongNo> con = this.congNo.conNoCuaCan(maCanHo, t.homNay());
 		Map<String, BigDecimal> cho = this.ghi
-			.tongDangCho(con.stream().map(CongNo::maThongBaoPhi).toArray(String[]::new));
+			.tongDangCho(con.stream().map(CongNo::maThongBaoPhi).toArray(String[]::new), t.bayGio());
 		List<ThongBaoCanThu> thongBao = con.stream().map(c -> {
 			BigDecimal dangCho = cho.getOrDefault(c.maThongBaoPhi(), BigDecimal.ZERO);
 			return new ThongBaoCanThu(c.maThongBaoPhi(), c.kyTinhPhi(), c.hanThanhToan(),

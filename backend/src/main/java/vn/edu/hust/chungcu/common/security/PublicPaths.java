@@ -38,8 +38,9 @@ public final class PublicPaths {
 			new DuongCongKhai(HttpMethod.POST, "/api/v1/auth/password-reset/request"),
 			new DuongCongKhai(HttpMethod.POST, "/api/v1/auth/password-reset/check"),
 			new DuongCongKhai(HttpMethod.POST, "/api/v1/auth/password-reset/confirm"),
-			new DuongCongKhai(null, "/error"), new DuongCongKhai(null, "/actuator/health"),
-			new DuongCongKhai(null, "/actuator/health/**"));
+			// IPN của cổng thanh toán; xác thực bằng chữ ký HMAC (spec 0028, AC-6)
+			new DuongCongKhai(HttpMethod.GET, "/api/v1/payments/webhook"), new DuongCongKhai(null, "/error"),
+			new DuongCongKhai(null, "/actuator/health"), new DuongCongKhai(null, "/actuator/health/**"));
 
 	/** Luôn công khai. */
 	public static final RequestMatcher ALWAYS = new OrRequestMatcher(

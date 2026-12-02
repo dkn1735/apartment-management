@@ -21,7 +21,7 @@ import vn.edu.hust.chungcu.thongbaophi.service.CongNoThongBaoPhiService;
 /**
  * Xác nhận một giao dịch và gạch nợ (spec 0027, AC-8 tới AC-11). Đọc không khóa để biết
  * thông báo, khóa thông báo, đọc lại giao dịch dưới khóa, phân loại lại, UPDATE có điều
- * kiện trạng thái rồi tính lại số đã thu.
+ * kiện trạng thái, tính lại số đã thu rồi cấp biên nhận điện tử (spec 0028, AC-12).
  */
 @Service
 public class XacNhanService {
@@ -34,6 +34,8 @@ public class XacNhanService {
 
 	private final GachNo gachNo;
 
+	private final CapBienNhanService capBienNhan;
+
 	private final KetQuaGiaoDich ketQua;
 
 	private final NhatKyService nhatKy;
@@ -45,12 +47,13 @@ public class XacNhanService {
 	private final TransactionTemplate giaoDich;
 
 	XacNhanService(CuTruDinhDanhService dinhDanh, GiaoDichGhi ghi, CongNoThongBaoPhiService congNo, GachNo gachNo,
-			KetQuaGiaoDich ketQua, NhatKyService nhatKy, JsonMapper json, Clock clock,
+			CapBienNhanService capBienNhan, KetQuaGiaoDich ketQua, NhatKyService nhatKy, JsonMapper json, Clock clock,
 			PlatformTransactionManager transactionManager) {
 		this.dinhDanh = dinhDanh;
 		this.ghi = ghi;
 		this.congNo = congNo;
 		this.gachNo = gachNo;
+		this.capBienNhan = capBienNhan;
 		this.ketQua = ketQua;
 		this.nhatKy = nhatKy;
 		this.json = json;
@@ -94,10 +97,12 @@ public class XacNhanService {
 			throw ThanhToanLoi.daXuLy();
 		}
 		CongNo sau = this.gachNo.tinhLai(tbp, t);
+		String maBienNhan = this.capBienNhan.cap(gd, cn, sau, maKeToan, t.bayGio());
 		this.nhatKy.ghi(new SuKienNhatKy(LoaiThaoTac.THANHTOAN_XAC_NHAN_GACH_NO, phamVi.maNguoiDung(),
 				DoiTuongTacDong.giaoDichThanhToan(ma),
 				new ChiTietNhatKyThanhToan.XacNhan(tbp, nhap.ketQuaDaXem(), lai, gd.soTien().longValueExact(),
-						cn.soTienDaThu().longValueExact(), sau.soTienDaThu().longValueExact(), nhap.ghiChu())));
+						cn.soTienDaThu().longValueExact(), sau.soTienDaThu().longValueExact(), nhap.ghiChu(),
+						maBienNhan)));
 		return this.ketQua.dung(ma, sau);
 	}
 

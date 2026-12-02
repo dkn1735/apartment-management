@@ -46,7 +46,8 @@ public enum LoaiThaoTac {
 	THONGBAOPHI_GUI_LAI("Gửi lại thông báo phí"),
 
 	THANHTOAN_THU_TIEN_MAT("Lập phiếu thu tiền mặt"), THANHTOAN_CHAY_DOI_SOAT("Chạy đối soát thanh toán"),
-	THANHTOAN_XAC_NHAN_GACH_NO("Xác nhận đối soát và gạch nợ"), THANHTOAN_HUY_GIAO_DICH("Hủy giao dịch thanh toán");
+	THANHTOAN_XAC_NHAN_GACH_NO("Xác nhận đối soát và gạch nợ"), THANHTOAN_HUY_GIAO_DICH("Hủy giao dịch thanh toán"),
+	THANHTOAN_TAO_YEU_CAU("Tạo yêu cầu thanh toán trực tuyến"), THANHTOAN_NHAN_IPN("Nhận kết quả từ cổng thanh toán");
 
 	private final String nhan;
 

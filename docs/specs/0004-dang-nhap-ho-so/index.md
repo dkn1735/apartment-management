@@ -180,7 +180,7 @@ Không có máy trạng thái mới. Lát này chỉ đọc `trang_thai_tai_khoa
 | Đăng nhập | `sid`, `ma_ho_phien` | `UUID.randomUUID()` |
 | Đăng nhập | `jti` | `UUID.randomUUID()` |
 | Đăng nhập | refresh token, `token_hash` | `SecureRandom` 32 byte; SHA-256 hex của chuỗi base64url |
-| Đăng nhập | `dia_chi_ip` | `HttpServletRequest.getRemoteAddr()` (đã qua `forward-headers-strategy: framework`, nên là IP trình duyệt mà Next.js chuyển tiếp) |
+| Đăng nhập | `dia_chi_ip` | `HttpServletRequest.getRemoteAddr()` (IP kết nối theo spec 0029, thường là IP của Next.js; không đọc `X-Forwarded-For`) |
 | Đăng nhập | `user_agent` | header `User-Agent`, cắt 500 ký tự, rỗng thì `null` |
 | Đăng nhập | hash mới khi nâng | `PasswordEncoder.encode(matKhau)` với cost `app.security.bcrypt-cost` |
 | Đăng nhập | cờ `Secure` của cookie | `app.security.cookie-secure` (env `COOKIE_SECURE`, mặc định `true`) |
@@ -275,7 +275,7 @@ Tracer Bullet: lát 1 dựng một đường mỏng chạy thật từ trang đ�
 - Phạm vi tòa của nhân viên là giả định (mọi tòa), sai khi khu có nhiều ban quản lý tách biệt.
 - Trên dữ liệu seed (hash cost 10 chưa được nâng), thời gian phản hồi vẫn lộ tài khoản có tồn tại hay không.
 - Chưa có đăng xuất cho tới tính năng 6.
-- `dia_chi_ip` lấy qua `X-Forwarded-For` mà backend tin từ mọi nguồn, nên giả được nếu gọi thẳng cổng 8080; cột này chỉ để tham khảo, không dùng cho quyết định bảo mật nào.
+- `dia_chi_ip` là IP kết nối theo spec 0029 (thường là IP của Next.js), không giả được qua `X-Forwarded-For`; cột này chỉ để tham khảo, không dùng cho quyết định bảo mật nào.
 - Không giới hạn tốc độ nên spam `/login` đúng mật khẩu làm `phien_dang_nhap` phình to và tốn CPU bcrypt; xử lý cùng tính năng 6 (dọn dòng) và 12 (giới hạn).
 - Lệch file đặc tả: `vaiTro` là mã chứ không phải nhãn như ví dụ trong xlsx, và thêm `chiTietVaiTro`.
 

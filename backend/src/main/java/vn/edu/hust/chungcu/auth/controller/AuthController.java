@@ -156,8 +156,8 @@ public class AuthController {
 		}
 	}
 
-	// getRemoteAddr đã qua forward-headers-strategy, nên là IP trình duyệt mà Next.js
-	// chuyển tiếp
+	// getRemoteAddr là IP kết nối (spec 0029), thường là IP của Next.js, không đọc
+	// X-Forwarded-For
 	private static ThongTinThietBi thietBi(HttpServletRequest http) {
 		return new ThongTinThietBi(http.getRemoteAddr(), http.getHeader(HttpHeaders.USER_AGENT));
 	}

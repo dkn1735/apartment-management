@@ -38,6 +38,10 @@ services:
       APP_PUBLIC_URL: ${APP_PUBLIC_URL:?Thiếu APP_PUBLIC_URL trong .env}
       # Nội dung tệp tải lên (spec 0021); không nằm trong backup database
       APP_TEP_THU_MUC: /var/lib/chungcu/tep
+      # Thanh toán trực tuyến (spec 0028): bản demo dùng cổng giả lập, không trừ tiền thật
+      APP_THANH_TOAN_CONG: gia-lap
+      # Khóa HMAC biên nhận điện tử, ít nhất 32 ký tự; đổi khóa làm biên nhận cũ báo không khớp
+      APP_BIEN_NHAN_KHOA: ${APP_BIEN_NHAN_KHOA:?Thiếu APP_BIEN_NHAN_KHOA trong .env}
     volumes:
       - tep-data-prod:/var/lib/chungcu/tep
     depends_on:

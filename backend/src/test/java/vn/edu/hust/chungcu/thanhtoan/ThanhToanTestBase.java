@@ -87,13 +87,17 @@ abstract class ThanhToanTestBase {
 
 	/** Dọn thông báo thử và trả dòng chờ của dữ liệu mẫu về trạng thái ban đầu. */
 	void don() {
+		String thu = "(SELECT ma_thong_bao_phi FROM thong_bao_phi WHERE ky_tinh_phi LIKE '2031-%')";
+		this.jdbc.update("DELETE FROM bien_nhan_dien_tu WHERE ma_giao_dich IN "
+				+ "(SELECT ma_giao_dich FROM giao_dich_thanh_toan WHERE ma_thong_bao_phi IN " + thu + ")");
+		this.jdbc.update("DELETE FROM yeu_cau_thanh_toan_cong WHERE ma_thong_bao_phi IN " + thu);
 		this.jdbc.update("""
 				DELETE FROM giao_dich_thanh_toan WHERE ma_thong_bao_phi IN
 				(SELECT ma_thong_bao_phi FROM thong_bao_phi WHERE ky_tinh_phi LIKE '2031-%')""");
 		this.jdbc.update("DELETE FROM thong_bao_phi WHERE ky_tinh_phi LIKE '2031-%'");
 		this.jdbc.update("""
 				UPDATE giao_dich_thanh_toan SET ket_qua_doi_soat = 'Chờ đối soát', phan_loai_luc = NULL
-				WHERE ma_tham_chieu_hoa_don IN ('SEED-GD-004', 'SEED-GD-005', 'PT90000003')""");
+				WHERE ma_tham_chieu_hoa_don IN ('SEED-GD-004', 'SEED-GD-005', 'PT90000003', 'TT90000001')""");
 	}
 
 	/** Thông báo đã phát hành 604.000 đ của kỳ thử kế tiếp, chưa thu gì. */

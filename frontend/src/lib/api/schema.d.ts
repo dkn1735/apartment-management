@@ -510,8 +510,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Hủy giao dịch thanh toán tiền mặt
-         * @description Hủy một giao dịch tiền mặt kèm lý do, kể cả sau khi đã gạch nợ (dư nợ tăng lại).
+         * Hủy giao dịch thanh toán tiền mặt hoặc cổng
+         * @description Hủy một giao dịch tiền mặt hoặc cổng thanh toán kèm lý do, kể cả sau khi đã gạch nợ (dư nợ tăng lại). Hủy giao dịch cổng không gọi cổng; hoàn tiền làm tay trên trang merchant.
          *
          *     Vai trò được phép: KE_TOAN
          */
@@ -538,6 +538,50 @@ export interface paths {
          *     Vai trò được phép: KE_TOAN
          */
         post: operations["chay"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/simulator/{maYeuCau}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mô phỏng kết quả của cổng thanh toán (chỉ cổng giả lập)
+         * @description Dựng IPN đúng định dạng VNPAY, ký bằng khóa giả lập rồi xử lý như IPN thật.
+         *
+         *     Vai trò được phép: CU_DAN
+         */
+        post: operations["moPhong"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/create-intent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Khởi tạo giao dịch thanh toán cổng điện tử (API-UC05-02)
+         * @description Tạo yêu cầu giữ chỗ 15 phút cho đủ số còn lại của một kỳ. Kỳ đã có yêu cầu còn mở thì trả 200 với yêu cầu đó.
+         *
+         *     Vai trò được phép: CU_DAN
+         */
+        post: operations["taoYeuCau"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1150,6 +1194,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/resident/billing-notices/unpaid": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Xem danh sách phí cần thanh toán (API-UC05-01)
+         * @description Các kỳ đã phát hành còn nợ của căn cư dân đang ở, kèm số có thể trả và yêu cầu cổng còn mở. Không phân trang.
+         *
+         *     Vai trò được phép: CU_DAN
+         */
+        get: operations["phiCanTra"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/residency-records/resident-options": {
         parameters: {
             query?: never;
@@ -1208,6 +1274,72 @@ export interface paths {
          *     Vai trò được phép: KE_TOAN
          */
         get: operations["tongHop"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/{transactionId}/receipt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lấy biên nhận điện tử (API-UC05-05)
+         * @description transactionId là mã giao dịch GD. Nội dung đọc lại từ bản đã lưu; hopLe là kết quả kiểm lại mã kiểm tra.
+         *
+         *     Vai trò được phép: KE_TOAN, CU_DAN
+         */
+        get: operations["bienNhan"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/webhook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Webhook nhận kết quả từ cổng thanh toán (API-UC05-03)
+         * @description IPN của VNPAY gọi bằng GET với các tham số vnp_* trên query. Xác thực bằng chữ ký HMAC SHA512. Luôn trả 200 với RspCode: 00, 01, 02, 04, 97 hoặc 99.
+         *
+         *     Công khai, không cần đăng nhập
+         */
+        get: operations["nhan"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/status/{transactionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tra cứu trạng thái xử lý giao dịch (API-UC05-04)
+         * @description transactionId là mã yêu cầu TT. Chỉ đọc dữ liệu đã ghi, không gọi cổng.
+         *
+         *     Vai trò được phép: KE_TOAN, CU_DAN
+         */
+        get: operations["trangThai"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2279,6 +2411,46 @@ export interface components {
             /** Format: date-time */
             chayLuc: string;
         };
+        GiaLapRequest: {
+            ketQua: string;
+        };
+        ApiResponseKetQuaGiaLap: {
+            success?: boolean;
+            /** Format: int32 */
+            code?: number;
+            message?: string;
+            data?: components["schemas"]["KetQuaGiaLap"];
+            /** Format: date-time */
+            timestamp?: string;
+        };
+        KetQuaGiaLap: {
+            rspCode: string;
+            urlQuayVe: string;
+        };
+        TaoYeuCauRequest: {
+            maThongBaoPhi: string;
+        };
+        ApiResponseYeuCauThanhToan: {
+            success?: boolean;
+            /** Format: int32 */
+            code?: number;
+            message?: string;
+            data?: components["schemas"]["YeuCauThanhToan"];
+            /** Format: date-time */
+            timestamp?: string;
+        };
+        YeuCauThanhToan: {
+            maYeuCau: string;
+            maThongBaoPhi: string;
+            kyTinhPhi: string;
+            soTien: number;
+            /** Format: date-time */
+            taoLuc: string;
+            /** Format: date-time */
+            hetHanLuc: string;
+            urlThanhToan: string;
+            trangThai: string;
+        };
         DongPhieuRequest: {
             maThongBaoPhi: string;
             /** Format: int64 */
@@ -2866,6 +3038,40 @@ export interface components {
             /** Format: int32 */
             totalPages: number;
         };
+        ApiResponsePhiCanTra: {
+            success?: boolean;
+            /** Format: int32 */
+            code?: number;
+            message?: string;
+            data?: components["schemas"]["PhiCanTra"];
+            /** Format: date-time */
+            timestamp?: string;
+        };
+        PhiCanTra: {
+            tongDuNo: number;
+            thongBao: components["schemas"]["ThongBaoCanTra"][];
+        };
+        ThongBaoCanTra: {
+            maThongBaoPhi: string;
+            maCanHo: string;
+            kyTinhPhi: string;
+            /** Format: date */
+            hanThanhToan: string;
+            tongTienPhaiThu: number;
+            soTienDaThu: number;
+            duNoConLai: number;
+            soGiaoDichCho: number;
+            coTheTra: number;
+            trangThaiThanhToan: string;
+            yeuCauDangMo?: components["schemas"]["YeuCauDangMo"] | null;
+        };
+        YeuCauDangMo: {
+            maYeuCau: string;
+            soTien: number;
+            /** Format: date-time */
+            hetHanLuc: string;
+            urlThanhToan: string;
+        };
         ApiResponsePageResponseHoSoCuTruResponse: {
             success?: boolean;
             /** Format: int32 */
@@ -2944,6 +3150,76 @@ export interface components {
             /** Format: int64 */
             soGiaoDich: number;
             tongTien: number;
+        };
+        ApiResponseBienNhan: {
+            success?: boolean;
+            /** Format: int32 */
+            code?: number;
+            message?: string;
+            data?: components["schemas"]["BienNhan"];
+            /** Format: date-time */
+            timestamp?: string;
+        };
+        BienNhan: {
+            maBienNhan: string;
+            /** Format: date-time */
+            ngayCap: string;
+            noiDung: components["schemas"]["NoiDungBienNhan"];
+            maKiemTra: string;
+            hopLe: boolean;
+            trangThaiGiaoDich: string;
+        };
+        NoiDungBienNhan: {
+            maBienNhan: string;
+            maGiaoDich: string;
+            maThongBaoPhi?: string | null;
+            kyTinhPhi?: string | null;
+            maCanHo?: string | null;
+            maToaNha?: string | null;
+            maCuDan: string;
+            hoTenNguoiNop?: string | null;
+            phuongThuc: string;
+            thamChieu: string;
+            /** Format: int64 */
+            soTien: number;
+            /** Format: int64 */
+            soTienDaThuSau: number;
+            /** Format: int64 */
+            duNoConLaiSau: number;
+            maKeToanXacNhan: string;
+            hoTenKeToanXacNhan?: string | null;
+            /** @example 2026-12-02T03:04:05Z */
+            ngayCap: string;
+        };
+        PhanHoiIpn: {
+            /** @example 00 */
+            RspCode: string;
+            /** @example Confirm Success */
+            Message: string;
+        };
+        ApiResponseTrangThaiYeuCau: {
+            success?: boolean;
+            /** Format: int32 */
+            code?: number;
+            message?: string;
+            data?: components["schemas"]["TrangThaiYeuCau"];
+            /** Format: date-time */
+            timestamp?: string;
+        };
+        TrangThaiYeuCau: {
+            maYeuCau: string;
+            maThongBaoPhi: string;
+            kyTinhPhi: string;
+            maCanHo: string;
+            soTien: number;
+            /** Format: date-time */
+            taoLuc: string;
+            /** Format: date-time */
+            hetHanLuc: string;
+            trangThai: string;
+            maGiaoDich?: string | null;
+            trangThaiGiaoDich?: string | null;
+            coBienNhan: boolean;
         };
         ApiResponseChuanBiLapPhieu: {
             success?: boolean;
@@ -4865,6 +5141,92 @@ export interface operations {
             };
         };
     };
+    moPhong: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                maYeuCau: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["GiaLapRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseKetQuaGiaLap"];
+                };
+            };
+            /** @description Không đủ quyền (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Lỗi theo vỏ bọc chung */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    taoYeuCau: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["TaoYeuCauRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseYeuCauThanhToan"];
+                };
+            };
+            /** @description Không đủ quyền (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Lỗi theo vỏ bọc chung */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     lap: {
         parameters: {
             query?: never;
@@ -6222,6 +6584,44 @@ export interface operations {
             };
         };
     };
+    phiCanTra: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponsePhiCanTra"];
+                };
+            };
+            /** @description Không đủ quyền (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Lỗi theo vỏ bọc chung */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     timCuDan: {
         parameters: {
             query?: {
@@ -6344,6 +6744,115 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseTongGiaoDichDoiSoat"];
+                };
+            };
+            /** @description Không đủ quyền (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Lỗi theo vỏ bọc chung */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    bienNhan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                transactionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseBienNhan"];
+                };
+            };
+            /** @description Không đủ quyền (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Lỗi theo vỏ bọc chung */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    nhan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PhanHoiIpn"];
+                };
+            };
+            /** @description Lỗi theo vỏ bọc chung */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    trangThai: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                transactionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseTrangThaiYeuCau"];
                 };
             };
             /** @description Không đủ quyền (FORBIDDEN) */

@@ -39,6 +39,7 @@ import {
   type ThongBaoPhiTomTat,
   type TongHopThongBaoPhi,
 } from "@/lib/thong-bao-phi";
+import { KhoiCanThanhToan } from "./khoi-can-thanh-toan";
 
 const TAT_CA = "TAT_CA";
 const LOI_DINH_DANG_KY = "Nhập kỳ dạng YYYY-MM, ví dụ 2026-11";
@@ -225,6 +226,8 @@ export function PhiCuaToiView() {
       <PageHeader title="Phí của tôi" description="Thông báo phí và dư nợ của căn hộ bạn đang cư trú." />
 
       <div className="flex flex-col gap-6">
+        <KhoiCanThanhToan enabled={coCanHo} />
+
         <Card>
           <CardContent className="pt-6">
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

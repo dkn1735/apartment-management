@@ -245,6 +245,6 @@ Tracer Bullet: lát đầu chạy thật một đường mảnh từ DB tới tr
 
 ## Follow-up
 
-- [ ] Giới hạn theo IP cho `POST /auth/login` (chống dò rải trên nhiều tài khoản và giảm từ chối dịch vụ theo tài khoản). Cần quyết định trước việc tin `X-Forwarded-For` sau proxy ở bản demo; nên qua `/architect`.
+- [ ] Giới hạn theo IP cho `POST /auth/login` (chống dò rải trên nhiều tài khoản và giảm từ chối dịch vụ theo tài khoản). IP hiện là IP kết nối (xem 0029, cần reverse proxy, Option 2); nên qua `/architect`.
 - [ ] Spec 0004 AC-6 có câu đã bị AC-4 ở đây thay thế; `/sync` nên đánh dấu spec 0004 là đã được làm mới một phần.
 - [ ] Tính năng 13 (quên mật khẩu qua email) nên quyết định xem đặt lại mật khẩu qua email có xóa khóa tạm không, cho khớp AC-10.

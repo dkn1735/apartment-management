@@ -7,9 +7,10 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 import vn.edu.hust.chungcu.common.web.RequestIdFilter;
 
 /**
- * Đọc request id từ MDC của {@link RequestIdFilter} và IP từ {@code getRemoteAddr()} (đã
- * qua {@code forward-headers-strategy}). IP theo cùng quy tắc với {@code ThongTinThietBi}
- * của {@code auth}: cắt về 45 ký tự, chuỗi rỗng thành {@code null}.
+ * Đọc request id từ MDC của {@link RequestIdFilter} và IP từ {@code getRemoteAddr()} (IP
+ * kết nối theo spec 0029, không đọc {@code X-Forwarded-For}). IP theo cùng quy tắc với
+ * {@code ThongTinThietBi} của {@code auth}: cắt về 45 ký tự, chuỗi rỗng thành
+ * {@code null}.
  */
 @Component
 class NguCanhYeuCauWeb implements NguCanhYeuCau {
