@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Gauge, Info } from "lucide-react";
+import { ArrowLeft, Gauge, Info, ReceiptText } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { KeyValueList } from "@/components/data/key-value-list";
@@ -22,21 +22,37 @@ import {
   chiTietThongBaoPhiQueryKey,
   layChiTietThongBaoPhi,
   NHAN_NGUON_DOAN,
+  toneKetQuaDoiSoat,
+  toneTrangThaiGiaoDich,
   toneTrangThaiPhatHanh,
   toneTrangThaiThanhToan,
+  type GiaoDichDaNop,
   type ThongBaoPhiChiTiet,
 } from "@/lib/thong-bao-phi";
 
+type ChiTietThongBaoPhiViewProps = {
+  /** Chế độ do trang truyền vào theo đường dẫn (spec 0025 AC-19), không suy ra từ dữ liệu `null`. */
+  cheDo?: "nhan-vien" | "cu-dan";
+};
+
+function hienThiNguoiNop(gd: GiaoDichDaNop): string {
+  if (gd.hoTenNguoiNop && gd.maCuDan) return `${gd.hoTenNguoiNop} (${gd.maCuDan})`;
+  return gd.hoTenNguoiNop ?? gd.maCuDan ?? EMPTY_VALUE;
+}
+
 /**
- * Màn hình chi tiết một thông báo phí `/thong-bao-phi/[maThongBaoPhi]` (spec 0024, AC-16, AC-23).
+ * Màn hình chi tiết một thông báo phí (spec 0024 AC-16, AC-23; spec 0025 AC-17, AC-19).
  */
-export function ChiTietThongBaoPhiView() {
+export function ChiTietThongBaoPhiView({ cheDo = "nhan-vien" }: ChiTietThongBaoPhiViewProps) {
+  const laCuDan = cheDo === "cu-dan";
+  const duongDanGoc = laCuDan ? "/phi-cua-toi" : "/thong-bao-phi";
+
   const params = useParams<{ maThongBaoPhi: string }>();
   const maThongBaoPhi = decodeURIComponent(params.maThongBaoPhi ?? "");
 
   const query = useQuery<ThongBaoPhiChiTiet, ApiError>({
-    queryKey: chiTietThongBaoPhiQueryKey(maThongBaoPhi),
-    queryFn: () => layChiTietThongBaoPhi(maThongBaoPhi),
+    queryKey: chiTietThongBaoPhiQueryKey(maThongBaoPhi, laCuDan),
+    queryFn: () => layChiTietThongBaoPhi(maThongBaoPhi, { cuaToi: laCuDan }),
     enabled: maThongBaoPhi.length > 0,
   });
 
@@ -67,10 +83,14 @@ export function ChiTietThongBaoPhiView() {
         <ErrorState
           headingLevel="h1"
           title="Không tìm thấy thông báo phí"
-          description="Thông báo phí không tồn tại hoặc nằm ngoài phạm vi tòa nhà bạn phụ trách."
+          description={
+            laCuDan
+              ? "Thông báo phí không tồn tại hoặc không thuộc căn hộ bạn đang cư trú."
+              : "Thông báo phí không tồn tại hoặc nằm ngoài phạm vi tòa nhà bạn phụ trách."
+          }
           actions={
             <Button asChild variant="outline">
-              <Link href="/thong-bao-phi">Quay lại danh sách</Link>
+              <Link href={duongDanGoc}>Quay lại danh sách</Link>
             </Button>
           }
         />
@@ -87,16 +107,43 @@ export function ChiTietThongBaoPhiView() {
 
   const data = query.data;
   const kyHienThi = formatThangNam(data.kyTinhPhi);
+  const dangNoDong = data.trangThaiThanhToan === "Nợ đọng" && data.soNgayQuaHan != null;
+
+  const thongTinChung = [
+    { label: "Căn hộ", value: data.maCanHo },
+    { label: "Tòa nhà", value: data.maToaNha },
+    { label: "Kỳ tính phí", value: kyHienThi },
+    { label: "Ngày phát hành", value: formatNgay(data.ngayPhatHanh) },
+    { label: "Hạn thanh toán", value: formatNgay(data.hanThanhToan) },
+    { label: "Tổng tiền phải thu", value: formatTien(data.tongTienPhaiThu) },
+    { label: "Đã thu", value: formatTien(data.soTienDaThu) },
+    { label: "Dư nợ", value: formatTien(data.duNoConLai) },
+    {
+      label: "Trạng thái phát hành",
+      value: <StatusBadge tone={toneTrangThaiPhatHanh(data.trangThaiPhatHanh)}>{data.trangThaiPhatHanh}</StatusBadge>,
+    },
+    {
+      label: "Trạng thái thanh toán",
+      value: (
+        <div className="flex flex-wrap items-center gap-2">
+          <StatusBadge tone={toneTrangThaiThanhToan(data.trangThaiThanhToan)}>{data.trangThaiThanhToan}</StatusBadge>
+          {dangNoDong && <span className="type-ui text-destructive">Quá hạn {data.soNgayQuaHan} ngày</span>}
+        </div>
+      ),
+    },
+    ...(laCuDan ? [] : [{ label: "Người tính", value: data.hoTenKeToan ?? EMPTY_VALUE }]),
+    { label: "Lúc tính", value: formatNgayGio(data.tinhLuc) },
+  ];
 
   return (
     <>
       <div className="mb-4">
         <Link
-          href={`/thong-bao-phi?ky=${encodeURIComponent(data.kyTinhPhi)}`}
+          href={duongDanGoc}
           className="inline-flex items-center gap-1.5 type-ui text-primary underline underline-offset-4 hover:text-primary-hover"
         >
           <ArrowLeft aria-hidden="true" className="size-4" />
-          Quay lại kỳ {kyHienThi}
+          Quay lại danh sách
         </Link>
       </div>
 
@@ -109,33 +156,7 @@ export function ChiTietThongBaoPhiView() {
         <Card>
           <CardContent className="pt-6">
             <SectionHeader title="Thông tin chung" as="h2" />
-            <KeyValueList
-              variant="striped"
-              items={[
-                { label: "Căn hộ", value: data.maCanHo },
-                { label: "Tòa nhà", value: data.maToaNha },
-                { label: "Kỳ tính phí", value: kyHienThi },
-                { label: "Hạn thanh toán", value: formatNgay(data.hanThanhToan) },
-                {
-                  label: "Trạng thái phát hành",
-                  value: (
-                    <StatusBadge tone={toneTrangThaiPhatHanh(data.trangThaiPhatHanh)}>
-                      {data.trangThaiPhatHanh}
-                    </StatusBadge>
-                  ),
-                },
-                {
-                  label: "Trạng thái thanh toán",
-                  value: (
-                    <StatusBadge tone={toneTrangThaiThanhToan(data.trangThaiThanhToan)}>
-                      {data.trangThaiThanhToan}
-                    </StatusBadge>
-                  ),
-                },
-                { label: "Người tính", value: data.hoTenKeToan ?? EMPTY_VALUE },
-                { label: "Lúc tính", value: formatNgayGio(data.tinhLuc) },
-              ]}
-            />
+            <KeyValueList variant="striped" items={thongTinChung} />
           </CardContent>
         </Card>
 
@@ -212,7 +233,7 @@ export function ChiTietThongBaoPhiView() {
                       <TableHead scope="col">Mã đồng hồ</TableHead>
                       <TableHead scope="col">Loại đồng hồ</TableHead>
                       <TableHead scope="col">Nguồn</TableHead>
-                      <TableHead scope="col">Mã bản ghi</TableHead>
+                      {!laCuDan && <TableHead scope="col">Mã bản ghi</TableHead>}
                       <TableHead scope="col" className="text-right">
                         Lượng tiêu thụ
                       </TableHead>
@@ -226,13 +247,70 @@ export function ChiTietThongBaoPhiView() {
                           <TableCell className="font-medium">{doan.maDongHo}</TableCell>
                           <TableCell>{doan.loaiDongHo}</TableCell>
                           <TableCell>{NHAN_NGUON_DOAN[doan.nguon]}</TableCell>
-                          <TableCell>{doan.maBanGhi ?? EMPTY_VALUE}</TableCell>
+                          {!laCuDan && <TableCell>{doan.maBanGhi ?? EMPTY_VALUE}</TableCell>}
                           <TableCell className="text-right">
                             {formatSo(doan.luongTieuThu)} {donVi}
                           </TableCell>
                         </TableRow>
                       );
                     })}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent className="pt-6">
+            <SectionHeader title="Lịch sử nộp" as="h2" />
+            {data.lichSuNop.length === 0 ? (
+              <EmptyState
+                icon={ReceiptText}
+                title="Chưa có giao dịch nộp tiền"
+                description="Thông báo phí này chưa ghi nhận giao dịch nộp tiền nào."
+              />
+            ) : (
+              <div className="overflow-x-auto rounded-md border">
+                <Table>
+                  <TableCaption className="sr-only">Lịch sử nộp của {data.maThongBaoPhi}</TableCaption>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead scope="col">Mã giao dịch</TableHead>
+                      <TableHead scope="col">Thời gian</TableHead>
+                      <TableHead scope="col" className="text-right">
+                        Số tiền
+                      </TableHead>
+                      <TableHead scope="col">Phương thức</TableHead>
+                      <TableHead scope="col">Trạng thái</TableHead>
+                      {!laCuDan && <TableHead scope="col">Đối soát</TableHead>}
+                      {!laCuDan && <TableHead scope="col">Người nộp</TableHead>}
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {data.lichSuNop.map((gd) => (
+                      <TableRow key={gd.maGiaoDich}>
+                        <TableCell className="font-medium">{gd.maGiaoDich}</TableCell>
+                        <TableCell>{formatNgayGio(gd.thoiGianGiaoDich)}</TableCell>
+                        <TableCell className="text-right font-medium">{formatTien(gd.soTien)}</TableCell>
+                        <TableCell>{gd.phuongThucThanhToan}</TableCell>
+                        <TableCell>
+                          <StatusBadge tone={toneTrangThaiGiaoDich(gd.trangThaiGiaoDich)}>
+                            {gd.trangThaiGiaoDich}
+                          </StatusBadge>
+                        </TableCell>
+                        {!laCuDan && (
+                          <TableCell>
+                            {gd.ketQuaDoiSoat ? (
+                              <StatusBadge tone={toneKetQuaDoiSoat(gd.ketQuaDoiSoat)}>{gd.ketQuaDoiSoat}</StatusBadge>
+                            ) : (
+                              EMPTY_VALUE
+                            )}
+                          </TableCell>
+                        )}
+                        {!laCuDan && <TableCell>{hienThiNguoiNop(gd)}</TableCell>}
+                      </TableRow>
+                    ))}
                   </TableBody>
                 </Table>
               </div>

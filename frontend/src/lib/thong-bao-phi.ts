@@ -13,8 +13,25 @@ export type CanBoQua = components["schemas"]["CanBoQua"];
 export type LyDoBoQua = CanBoQua["lyDo"];
 export type ThongBaoPhiTomTat = components["schemas"]["ThongBaoPhiTomTat"];
 export type ThongBaoPhiChiTiet = components["schemas"]["ThongBaoPhiChiTiet"];
+export type TongHopThongBaoPhi = components["schemas"]["TongHopThongBaoPhi"];
+export type GiaoDichDaNop = components["schemas"]["GiaoDichDaNop"];
 export type DongChiTiet = components["schemas"]["DongChiTiet"];
 export type DoanDaTinh = components["schemas"]["DoanDaTinh"];
+export type TrangThaiPhatHanh = ThongBaoPhiTomTat["trangThaiPhatHanh"];
+export type TrangThaiThanhToan = ThongBaoPhiTomTat["trangThaiThanhToan"];
+
+export const TRANG_THAI_PHAT_HANH: readonly TrangThaiPhatHanh[] = [
+  "Bản nháp",
+  "Đã phát hành",
+  "Gửi thông báo thất bại",
+];
+
+export const TRANG_THAI_THANH_TOAN: readonly TrangThaiThanhToan[] = [
+  "Chưa thanh toán",
+  "Đã thanh toán một phần",
+  "Đã thanh toán",
+  "Nợ đọng",
+];
 
 export const THONG_BAO_PHI_QUERY_KEY = ["thong-bao-phi"] as const;
 export const KY_TINH_PHI_REGEX = /^[0-9]{4}-(0[1-9]|1[0-2])$/;
@@ -24,10 +41,19 @@ export function kiemTraTinhPhiQueryKey(kyTinhPhi: string) {
   return [...THONG_BAO_PHI_QUERY_KEY, "kiem-tra", kyTinhPhi] as const;
 }
 
-export type ThamSoDanhSachThongBaoPhi = {
+export type ThamSoLocThongBaoPhi = {
   kyTinhPhi?: string;
+  maToaNha?: string;
+  q?: string;
+  trangThaiPhatHanh?: string[];
+  trangThaiThanhToan?: string[];
+  cuaToi?: boolean;
+};
+
+export type ThamSoDanhSachThongBaoPhi = ThamSoLocThongBaoPhi & {
   page?: number;
   size?: number;
+  sort?: string;
 };
 
 export function danhSachThongBaoPhiQueryKey(params: ThamSoDanhSachThongBaoPhi) {
@@ -35,13 +61,32 @@ export function danhSachThongBaoPhiQueryKey(params: ThamSoDanhSachThongBaoPhi) {
     ...THONG_BAO_PHI_QUERY_KEY,
     "danh-sach",
     params.kyTinhPhi ?? "",
+    params.maToaNha ?? "",
+    params.q ?? "",
+    params.trangThaiPhatHanh ?? [],
+    params.trangThaiThanhToan ?? [],
+    params.cuaToi ?? false,
     params.page ?? 1,
     params.size ?? 20,
+    params.sort ?? "",
   ] as const;
 }
 
-export function chiTietThongBaoPhiQueryKey(maThongBaoPhi: string) {
-  return [...THONG_BAO_PHI_QUERY_KEY, "chi-tiet", maThongBaoPhi] as const;
+export function tongHopThongBaoPhiQueryKey(params: ThamSoLocThongBaoPhi) {
+  return [
+    ...THONG_BAO_PHI_QUERY_KEY,
+    "tong-hop",
+    params.kyTinhPhi ?? "",
+    params.maToaNha ?? "",
+    params.q ?? "",
+    params.trangThaiPhatHanh ?? [],
+    params.trangThaiThanhToan ?? [],
+    params.cuaToi ?? false,
+  ] as const;
+}
+
+export function chiTietThongBaoPhiQueryKey(maThongBaoPhi: string, cuaToi?: boolean) {
+  return [...THONG_BAO_PHI_QUERY_KEY, "chi-tiet", maThongBaoPhi, Boolean(cuaToi)] as const;
 }
 
 export function kiemTraTinhPhi(kyTinhPhi: string): Promise<KiemTraTinhPhiResponse> {
@@ -66,18 +111,55 @@ export function layDanhSachThongBaoPhi(query: ThamSoDanhSachThongBaoPhi): Promis
       params: {
         query: {
           kyTinhPhi: query.kyTinhPhi,
-          page: query.page !== undefined ? String(query.page) : undefined,
-          size: query.size !== undefined ? String(query.size) : undefined,
+          maToaNha: query.maToaNha,
+          q: query.q,
+          trangThaiPhatHanh: query.trangThaiPhatHanh?.length
+            ? (query.trangThaiPhatHanh as TrangThaiPhatHanh[])
+            : undefined,
+          trangThaiThanhToan: query.trangThaiThanhToan?.length
+            ? (query.trangThaiThanhToan as TrangThaiThanhToan[])
+            : undefined,
+          cuaToi: query.cuaToi ? "true" : undefined,
+          page: query.page,
+          size: query.size,
+          sort: query.sort,
         },
       },
     }),
   );
 }
 
-export function layChiTietThongBaoPhi(billingNoticeId: string): Promise<ThongBaoPhiChiTiet> {
+export function layTongHopThongBaoPhi(query: ThamSoLocThongBaoPhi): Promise<TongHopThongBaoPhi> {
+  return api<TongHopThongBaoPhi>(
+    client.GET("/api/v1/billing-notices/summary", {
+      params: {
+        query: {
+          kyTinhPhi: query.kyTinhPhi,
+          maToaNha: query.maToaNha,
+          q: query.q,
+          trangThaiPhatHanh: query.trangThaiPhatHanh?.length
+            ? (query.trangThaiPhatHanh as TrangThaiPhatHanh[])
+            : undefined,
+          trangThaiThanhToan: query.trangThaiThanhToan?.length
+            ? (query.trangThaiThanhToan as TrangThaiThanhToan[])
+            : undefined,
+          cuaToi: query.cuaToi ? "true" : undefined,
+        },
+      },
+    }),
+  );
+}
+
+export function layChiTietThongBaoPhi(
+  billingNoticeId: string,
+  options?: { cuaToi?: boolean },
+): Promise<ThongBaoPhiChiTiet> {
   return api<ThongBaoPhiChiTiet>(
     client.GET("/api/v1/billing-notices/{billingNoticeId}", {
-      params: { path: { billingNoticeId } },
+      params: {
+        path: { billingNoticeId },
+        query: options?.cuaToi ? { cuaToi: "true" } : undefined,
+      },
     }),
   );
 }
@@ -140,6 +222,8 @@ export function toneTrangThaiPhatHanh(trangThai: string): StatusTone {
   switch (trangThai) {
     case "Đã phát hành":
       return "info";
+    case "Gửi thông báo thất bại":
+      return "danger";
     case "Bản nháp":
     default:
       return "neutral";
@@ -150,8 +234,47 @@ export function toneTrangThaiThanhToan(trangThai: string): StatusTone {
   switch (trangThai) {
     case "Đã thanh toán":
       return "success";
+    case "Đã thanh toán một phần":
+      return "info";
     case "Chưa thanh toán":
       return "warning";
+    case "Nợ đọng":
+      return "danger";
+    default:
+      return "neutral";
+  }
+}
+
+export function nhanTrangThaiThanhToan(trangThai: string, soNgayQuaHan?: number | null): string {
+  if (trangThai === "Nợ đọng" && soNgayQuaHan != null) {
+    return `Nợ đọng · quá ${soNgayQuaHan} ngày`;
+  }
+  return trangThai;
+}
+
+export function toneTrangThaiGiaoDich(trangThai: string): StatusTone {
+  switch (trangThai) {
+    case "Thành công":
+      return "success";
+    case "Đang xác minh":
+      return "warning";
+    case "Thất bại":
+      return "danger";
+    case "Đã hủy":
+    default:
+      return "neutral";
+  }
+}
+
+export function toneKetQuaDoiSoat(ketQua: string): StatusTone {
+  switch (ketQua) {
+    case "Khớp":
+      return "success";
+    case "Chờ đối soát":
+      return "warning";
+    case "Chênh lệch":
+    case "Không tìm thấy hóa đơn":
+      return "danger";
     default:
       return "neutral";
   }

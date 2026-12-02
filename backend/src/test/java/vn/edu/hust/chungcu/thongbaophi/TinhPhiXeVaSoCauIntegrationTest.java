@@ -93,8 +93,9 @@ class TinhPhiXeVaSoCauIntegrationTest extends TinhPhiTestBase {
 		}
 		long it = demCauSql();
 		this.jdbc.update("DELETE FROM doan_tinh_phi");
-		this.jdbc.update("DELETE FROM chi_tiet_khoan_phi");
-		this.jdbc.update("DELETE FROM thong_bao_phi");
+		this.jdbc.update("DELETE FROM chi_tiet_khoan_phi WHERE ma_thong_bao_phi IN "
+				+ "(SELECT ma_thong_bao_phi FROM thong_bao_phi WHERE " + NGOAI_DU_LIEU_MAU + ")");
+		this.jdbc.update("DELETE FROM thong_bao_phi WHERE " + NGOAI_DU_LIEU_MAU);
 		// Gần hai nghìn căn: 20 tầng, mỗi tầng 99 căn
 		this.jdbc.update("""
 				INSERT INTO tang (ma_tang, ma_toa_nha, so_tang)

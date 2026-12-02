@@ -9,7 +9,8 @@ import vn.edu.hust.chungcu.bieuphi.dto.KhoanBieuPhi;
 
 /**
  * Chi tiết một thông báo phí gồm dòng chi tiết và đoạn tiêu thụ đã tính (spec 0024,
- * AC-16).
+ * AC-16), dư nợ và lịch sử nộp (spec 0025, AC-7). Cư dân nhận {@code hoTenKeToan} và mọi
+ * {@code maBanGhi} là {@code null}.
  */
 public record ThongBaoPhiChiTiet(
 		@Schema(requiredMode = Schema.RequiredMode.REQUIRED, example = "TBP00000001") String maThongBaoPhi,
@@ -17,14 +18,19 @@ public record ThongBaoPhiChiTiet(
 		@Schema(requiredMode = Schema.RequiredMode.REQUIRED, example = "A") String maToaNha,
 		@Schema(requiredMode = Schema.RequiredMode.REQUIRED, example = "2026-11") String kyTinhPhi,
 		@Schema(requiredMode = Schema.RequiredMode.REQUIRED) BigDecimal tongTienPhaiThu,
+		@Schema(requiredMode = Schema.RequiredMode.REQUIRED) BigDecimal soTienDaThu,
+		@Schema(requiredMode = Schema.RequiredMode.REQUIRED) BigDecimal duNoConLai,
+		@Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED, nullable = true) LocalDate ngayPhatHanh,
 		@Schema(requiredMode = Schema.RequiredMode.REQUIRED) LocalDate hanThanhToan,
 		@Schema(requiredMode = Schema.RequiredMode.REQUIRED) String trangThaiPhatHanh,
 		@Schema(requiredMode = Schema.RequiredMode.REQUIRED) String trangThaiThanhToan,
 		@Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean coGhiChu,
+		@Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED, nullable = true) Integer soNgayQuaHan,
 		@Schema(requiredMode = Schema.RequiredMode.REQUIRED) Instant tinhLuc,
 		@Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED, nullable = true) String hoTenKeToan,
 		@Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<DongChiTiet> dong,
-		@Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<DoanDaTinh> doan) {
+		@Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<DoanDaTinh> doan,
+		@Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<GiaoDichDaNop> lichSuNop) {
 
 	/** Một dòng của thông báo. */
 	public record DongChiTiet(@Schema(requiredMode = Schema.RequiredMode.REQUIRED) int thuTu,

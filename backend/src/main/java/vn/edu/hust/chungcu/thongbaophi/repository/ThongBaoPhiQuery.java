@@ -5,15 +5,19 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import org.springframework.data.domain.Sort;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 import vn.edu.hust.chungcu.common.api.TrangYeuCau;
 
 /**
- * Đọc thông báo phí bằng SQL thuần (spec 0024). Tập mã căn truyền vào là
- * {@code String[]}.
+ * Đọc thông báo phí bằng SQL thuần (spec 0024, 0025). Tập mã căn và hai tập trạng thái
+ * truyền vào là {@code String[]}. Nợ đọng và trạng thái hiển thị chỉ viết một lần trong
+ * {@link #BANG}, dùng chung cho lọc, đếm, cộng và cột trả về.
  */
 @Repository
 public class ThongBaoPhiQuery {
@@ -23,9 +27,53 @@ public class ThongBaoPhiQuery {
 	}
 
 	/** Một thông báo; {@code maKeToan} chỉ dùng cho chi tiết. */
-	public record Dong(String maThongBaoPhi, String maCanHo, String kyTinhPhi, BigDecimal tong, LocalDate han,
-			String trangThaiPhatHanh, String trangThaiThanhToan, boolean coGhiChu, Instant tinhLuc, String maKeToan) {
+	public record Dong(String maThongBaoPhi, String maCanHo, String kyTinhPhi, BigDecimal tong, BigDecimal daThu,
+			BigDecimal duNo, LocalDate ngayPhatHanh, LocalDate han, String trangThaiPhatHanh, String trangThaiThanhToan,
+			Integer soNgayQuaHan, boolean coGhiChu, Instant tinhLuc, String maKeToan) {
 	}
+
+	/**
+	 * Điều kiện lọc chung của danh sách và số tổng; hai tập trạng thái rỗng là không lọc.
+	 */
+	public record DieuKien(String[] maCanHo, boolean chiDaPhatHanh, String ky, String q, String[] trangThaiPhatHanh,
+			String[] trangThaiThanhToan, LocalDate homNay) {
+	}
+
+	/** Số tổng khớp một điều kiện. */
+	public record Tong(long soThongBao, BigDecimal phaiThu, BigDecimal daThu, BigDecimal duNo) {
+	}
+
+	/** Một giao dịch nộp tiền của thông báo. */
+	public record GiaoDich(String maGiaoDich, Instant thoiGian, BigDecimal soTien, String phuongThuc, String trangThai,
+			String ketQuaDoiSoat, String maCuDan) {
+	}
+
+	/** Khóa sắp xếp của API sang cột, cố định (không ghép chuỗi từ đầu vào). */
+	private static final Map<String, String> COT_SAP = Map.of("kyTinhPhi", "t.ky_tinh_phi", "maCanHo", "t.ma_can_ho",
+			"tongTienPhaiThu", "t.tong_tien_phai_thu", "duNoConLai", "t.du_no_con_lai", "hanThanhToan",
+			"t.han_thanh_toan");
+
+	/**
+	 * Nợ đọng: đã phát hành rộng, còn dư nợ, hạn đã qua. Trạng thái hiển thị và số ngày
+	 * quá hạn suy ra từ đó; không code nào ghi {@code 'Nợ đọng'} vào cột.
+	 */
+	private static final String BANG = """
+			(SELECT n.*,
+			        CASE WHEN n.no_dong THEN 'Nợ đọng' ELSE n.trang_thai_thanh_toan END AS tt_hien_thi,
+			        CASE WHEN n.no_dong THEN CAST(:homNay AS date) - n.han_thanh_toan END AS so_ngay_qua_han
+			 FROM (SELECT x.*, (x.trang_thai_phat_hanh <> 'Bản nháp' AND x.du_no_con_lai > 0
+			                    AND x.han_thanh_toan < CAST(:homNay AS date)) AS no_dong
+			       FROM thong_bao_phi x) n) t
+			""";
+
+	private static final String LOC = """
+			WHERE t.ma_can_ho = ANY(:ma)
+			  AND (NOT :chiDaPhatHanh OR t.trang_thai_phat_hanh <> 'Bản nháp')
+			  AND (CAST(:ky AS varchar) IS NULL OR t.ky_tinh_phi = :ky)
+			  AND (CAST(:q AS varchar) IS NULL OR position(:q in t.ma_can_ho) > 0)
+			  AND (cardinality(:phatHanh) = 0 OR t.trang_thai_phat_hanh = ANY(:phatHanh))
+			  AND (cardinality(:thanhToan) = 0 OR t.tt_hien_thi = ANY(:thanhToan))
+			""";
 
 	/** Một dòng chi tiết. */
 	public record DongKhoan(int thuTu, String khoanPhi, Integer bac, String tenKhoanMuc, BigDecimal soLuong,
@@ -37,12 +85,12 @@ public class ThongBaoPhiQuery {
 	}
 
 	private static final String CHON = """
-			SELECT t.ma_thong_bao_phi, t.ma_can_ho, t.ky_tinh_phi, t.tong_tien_phai_thu, t.han_thanh_toan,
-			       t.trang_thai_phat_hanh, t.trang_thai_thanh_toan, t.tinh_luc, t.ma_ke_toan,
+			SELECT t.ma_thong_bao_phi, t.ma_can_ho, t.ky_tinh_phi, t.tong_tien_phai_thu, t.so_tien_da_thu,
+			       t.du_no_con_lai, t.ngay_phat_hanh, t.han_thanh_toan, t.trang_thai_phat_hanh,
+			       t.tt_hien_thi, t.so_ngay_qua_han, t.tinh_luc, t.ma_ke_toan,
 			       EXISTS (SELECT 1 FROM chi_tiet_khoan_phi c
 			               WHERE c.ma_thong_bao_phi = t.ma_thong_bao_phi AND c.ghi_chu IS NOT NULL) AS co_ghi_chu
-			FROM thong_bao_phi t
-			""";
+			FROM""" + " " + BANG;
 
 	private final JdbcClient jdbc;
 
@@ -61,34 +109,51 @@ public class ThongBaoPhiQuery {
 			.list();
 	}
 
-	public long dem(String[] maCanHo, String ky) {
-		return this.jdbc.sql("""
-				SELECT count(*) FROM thong_bao_phi WHERE ma_can_ho = ANY(:ma)
-				AND (CAST(:ky AS varchar) IS NULL OR ky_tinh_phi = :ky)""")
-			.param("ma", maCanHo)
-			.param("ky", ky)
-			.query(Long.class)
+	/** Số tổng và ba tổng tiền trên cùng điều kiện với {@link #danhSach}, một câu SQL. */
+	public Tong tong(DieuKien dk) {
+		return rap(this.jdbc.sql("""
+				SELECT count(*), COALESCE(SUM(t.tong_tien_phai_thu), 0), COALESCE(SUM(t.so_tien_da_thu), 0),
+				       COALESCE(SUM(t.du_no_con_lai), 0)
+				FROM""" + " " + BANG + LOC), dk)
+			.query((rs, n) -> new Tong(rs.getLong(1), rs.getBigDecimal(2), rs.getBigDecimal(3), rs.getBigDecimal(4)))
 			.single();
 	}
 
-	/** Thứ tự cố định {@code ky_tinh_phi DESC, ma_can_ho ASC}. */
-	public List<Dong> danhSach(String[] maCanHo, String ky, TrangYeuCau trang) {
-		return this.jdbc.sql(CHON + """
-				WHERE t.ma_can_ho = ANY(:ma) AND (CAST(:ky AS varchar) IS NULL OR t.ky_tinh_phi = :ky)
-				ORDER BY t.ky_tinh_phi DESC, t.ma_can_ho ASC LIMIT :size OFFSET :offset""")
-			.param("ma", maCanHo)
-			.param("ky", ky)
+	/**
+	 * Một trang theo khóa sắp xếp của API rồi {@code ky_tinh_phi DESC, ma_can_ho ASC}
+	 * (cặp duy nhất nên phân trang ổn định).
+	 */
+	public List<Dong> danhSach(DieuKien dk, TrangYeuCau trang) {
+		return rap(this.jdbc.sql(CHON + LOC + thuTu(trang) + "LIMIT :size OFFSET :offset"), dk)
 			.param("size", trang.size())
 			.param("offset", trang.offset())
 			.query(ThongBaoPhiQuery::dong)
 			.list();
 	}
 
-	public Optional<Dong> cua(String maThongBaoPhi) {
+	public Optional<Dong> cua(String maThongBaoPhi, LocalDate homNay) {
 		return this.jdbc.sql(CHON + "WHERE t.ma_thong_bao_phi = :ma")
 			.param("ma", maThongBaoPhi)
+			.param("homNay", homNay)
 			.query(ThongBaoPhiQuery::dong)
 			.optional();
+	}
+
+	/**
+	 * Giao dịch của thông báo theo thời gian; {@code trangThai} rỗng là mọi trạng thái.
+	 */
+	public List<GiaoDich> giaoDich(String maThongBaoPhi, String[] trangThai) {
+		return this.jdbc.sql("""
+				SELECT ma_giao_dich, thoi_gian_giao_dich, so_tien_giao_dich, phuong_thuc_thanh_toan,
+				       trang_thai_giao_dich, ket_qua_doi_soat, ma_cu_dan
+				FROM giao_dich_thanh_toan
+				WHERE ma_thong_bao_phi = :ma AND (cardinality(:tt) = 0 OR trang_thai_giao_dich = ANY(:tt))
+				ORDER BY thoi_gian_giao_dich ASC, ma_giao_dich ASC""")
+			.param("ma", maThongBaoPhi)
+			.param("tt", trangThai)
+			.query((rs, n) -> new GiaoDich(rs.getString(1), rs.getTimestamp(2).toInstant(), rs.getBigDecimal(3),
+					rs.getString(4), rs.getString(5), rs.getString(6), rs.getString(7)))
+			.list();
 	}
 
 	public List<DongKhoan> dongChiTiet(String maThongBaoPhi) {
@@ -111,11 +176,39 @@ public class ThongBaoPhiQuery {
 			.list();
 	}
 
+	private static JdbcClient.StatementSpec rap(JdbcClient.StatementSpec sql, DieuKien dk) {
+		return sql.param("ma", dk.maCanHo())
+			.param("chiDaPhatHanh", dk.chiDaPhatHanh())
+			.param("ky", dk.ky())
+			.param("q", dk.q())
+			.param("phatHanh", dk.trangThaiPhatHanh())
+			.param("thanhToan", dk.trangThaiThanhToan())
+			.param("homNay", dk.homNay());
+	}
+
+	/**
+	 * {@code ORDER BY} từ bảng cố định {@link #COT_SAP}; bỏ khóa phụ trùng khóa đã chọn.
+	 */
+	private static String thuTu(TrangYeuCau trang) {
+		String cot = COT_SAP.get(trang.sortField());
+		List<String> khoa = new ArrayList<>();
+		khoa.add(cot + (trang.dir() == Sort.Direction.ASC ? " ASC" : " DESC"));
+		if (!cot.equals("t.ky_tinh_phi")) {
+			khoa.add("t.ky_tinh_phi DESC");
+		}
+		if (!cot.equals("t.ma_can_ho")) {
+			khoa.add("t.ma_can_ho ASC");
+		}
+		return "ORDER BY " + String.join(", ", khoa) + " ";
+	}
+
 	private static Dong dong(ResultSet rs, int n) throws SQLException {
 		return new Dong(rs.getString("ma_thong_bao_phi"), rs.getString("ma_can_ho"), rs.getString("ky_tinh_phi"),
-				rs.getBigDecimal("tong_tien_phai_thu"), rs.getObject("han_thanh_toan", LocalDate.class),
-				rs.getString("trang_thai_phat_hanh"), rs.getString("trang_thai_thanh_toan"),
-				rs.getBoolean("co_ghi_chu"), rs.getTimestamp("tinh_luc").toInstant(), rs.getString("ma_ke_toan"));
+				rs.getBigDecimal("tong_tien_phai_thu"), rs.getBigDecimal("so_tien_da_thu"),
+				rs.getBigDecimal("du_no_con_lai"), rs.getObject("ngay_phat_hanh", LocalDate.class),
+				rs.getObject("han_thanh_toan", LocalDate.class), rs.getString("trang_thai_phat_hanh"),
+				rs.getString("tt_hien_thi"), (Integer) rs.getObject("so_ngay_qua_han"), rs.getBoolean("co_ghi_chu"),
+				rs.getTimestamp("tinh_luc").toInstant(), rs.getString("ma_ke_toan"));
 	}
 
 }

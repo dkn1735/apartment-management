@@ -1181,9 +1181,9 @@ export interface paths {
         };
         /**
          * Tra cứu danh sách thông báo phí (API-UC04-04)
-         * @description Lọc theo kỳ; luôn sắp theo kỳ giảm dần rồi mã căn tăng dần, không nhận sort.
+         * @description Bộ lọc tùy chọn, kết hợp bằng AND. Kế toán và BQT thấy mọi tòa và bản nháp; cư dân chỉ thấy thông báo đã phát hành của căn đang ở. cuaToi=true cho người có thêm vai trò nhân viên xem góc nhìn cư dân của mình. trangThaiThanhToan so với trạng thái hiển thị, trong đó 'Nợ đọng' suy ra từ ngày hôm nay, không lưu trong cột. Mặc định sắp theo kỳ giảm dần rồi mã căn tăng dần.
          *
-         *     Vai trò được phép: KE_TOAN
+         *     Vai trò được phép: BAN_QUAN_TRI, KE_TOAN, CU_DAN
          */
         get: operations["danhSach_6"];
         put?: never;
@@ -1203,11 +1203,33 @@ export interface paths {
         };
         /**
          * Chi tiết thông báo phí (API-UC04-05)
-         * @description Các dòng chi tiết theo thứ tự lập và các đoạn tiêu thụ đã dùng để tính.
+         * @description Dòng chi tiết theo thứ tự lập, đoạn tiêu thụ đã tính, dư nợ và lịch sử nộp. Cư dân không nhận tên kế toán, mã bản ghi chỉ số, kết quả đối soát hay người nộp.
          *
-         *     Vai trò được phép: KE_TOAN
+         *     Vai trò được phép: BAN_QUAN_TRI, KE_TOAN, CU_DAN
          */
         get: operations["chiTiet_2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/billing-notices/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tổng hợp thông báo phí
+         * @description Bộ lọc tùy chọn, kết hợp bằng AND. Kế toán và BQT thấy mọi tòa và bản nháp; cư dân chỉ thấy thông báo đã phát hành của căn đang ở. cuaToi=true cho người có thêm vai trò nhân viên xem góc nhìn cư dân của mình. trangThaiThanhToan so với trạng thái hiển thị, trong đó 'Nợ đọng' suy ra từ ngày hôm nay, không lưu trong cột. Không có page, size, sort; cùng điều kiện với danh sách.
+         *
+         *     Vai trò được phép: BAN_QUAN_TRI, KE_TOAN, CU_DAN
+         */
+        get: operations["tongHop"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2686,6 +2708,8 @@ export interface components {
             /** @example 2026-11 */
             kyTinhPhi: string;
             tongTienPhaiThu: number;
+            soTienDaThu: number;
+            duNoConLai: number;
             /** Format: date */
             hanThanhToan: string;
             /** @enum {string} */
@@ -2695,6 +2719,8 @@ export interface components {
             coGhiChu: boolean;
             /** Format: date-time */
             tinhLuc: string;
+            /** Format: int32 */
+            soNgayQuaHan?: number | null;
         };
         ApiResponseThongBaoPhiChiTiet: {
             success?: boolean;
@@ -2728,6 +2754,21 @@ export interface components {
             thanhTien: number;
             ghiChu?: string | null;
         };
+        GiaoDichDaNop: {
+            /** @example GD00000001 */
+            maGiaoDich: string;
+            /** Format: date-time */
+            thoiGianGiaoDich: string;
+            soTien: number;
+            /** @enum {string} */
+            phuongThucThanhToan: "Trực tuyến (Cổng thanh toán)" | "Tiền mặt" | "Chuyển khoản";
+            /** @enum {string} */
+            trangThaiGiaoDich: "Đang xác minh" | "Thành công" | "Thất bại" | "Đã hủy";
+            /** @enum {string|null} */
+            ketQuaDoiSoat?: "Chờ đối soát" | "Khớp" | "Chênh lệch" | "Không tìm thấy hóa đơn" | null;
+            maCuDan?: string | null;
+            hoTenNguoiNop?: string | null;
+        };
         ThongBaoPhiChiTiet: {
             /** @example TBP00000001 */
             maThongBaoPhi: string;
@@ -2738,16 +2779,39 @@ export interface components {
             /** @example 2026-11 */
             kyTinhPhi: string;
             tongTienPhaiThu: number;
+            soTienDaThu: number;
+            duNoConLai: number;
+            /** Format: date */
+            ngayPhatHanh?: string | null;
             /** Format: date */
             hanThanhToan: string;
             trangThaiPhatHanh: string;
             trangThaiThanhToan: string;
             coGhiChu: boolean;
+            /** Format: int32 */
+            soNgayQuaHan?: number | null;
             /** Format: date-time */
             tinhLuc: string;
             hoTenKeToan?: string | null;
             dong: components["schemas"]["DongChiTiet"][];
             doan: components["schemas"]["DoanDaTinh"][];
+            lichSuNop: components["schemas"]["GiaoDichDaNop"][];
+        };
+        ApiResponseTongHopThongBaoPhi: {
+            success?: boolean;
+            /** Format: int32 */
+            code?: number;
+            message?: string;
+            data?: components["schemas"]["TongHopThongBaoPhi"];
+            /** Format: date-time */
+            timestamp?: string;
+        };
+        TongHopThongBaoPhi: {
+            /** Format: int64 */
+            soThongBao: number;
+            tongPhaiThu: number;
+            tongDaThu: number;
+            tongDuNo: number;
         };
         ApiResponseKiemTraTinhPhiResponse: {
             success?: boolean;
@@ -5602,9 +5666,24 @@ export interface operations {
     danhSach_6: {
         parameters: {
             query?: {
+                /** @description Kỳ tính phí yyyy-MM */
                 kyTinhPhi?: string;
-                page?: string;
-                size?: string;
+                /** @description Mã tòa nhà */
+                maToaNha?: string;
+                /** @description Từ khóa mã căn, tối đa 20 ký tự */
+                q?: string;
+                /** @description Trạng thái phát hành, lặp lại được */
+                trangThaiPhatHanh?: ("Bản nháp" | "Đã phát hành" | "Gửi thông báo thất bại")[];
+                /** @description Trạng thái thanh toán hiển thị, lặp lại được */
+                trangThaiThanhToan?: ("Chưa thanh toán" | "Đã thanh toán một phần" | "Đã thanh toán" | "Nợ đọng")[];
+                /** @description true để xem góc nhìn cư dân */
+                cuaToi?: "true" | "false";
+                /** @description Trang, bắt đầu từ 1 */
+                page?: number;
+                /** @description Số dòng mỗi trang, tối đa 100 */
+                size?: number;
+                /** @description Trường,chiều; trường là kyTinhPhi, maCanHo, tongTienPhaiThu, duNoConLai hoặc hanThanhToan */
+                sort?: string;
             };
             header?: never;
             path?: never;
@@ -5643,7 +5722,10 @@ export interface operations {
     };
     chiTiet_2: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description true để xem góc nhìn cư dân */
+                cuaToi?: "true" | "false";
+            };
             header?: never;
             path: {
                 billingNoticeId: string;
@@ -5659,6 +5741,57 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseThongBaoPhiChiTiet"];
+                };
+            };
+            /** @description Không đủ quyền (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Lỗi theo vỏ bọc chung */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    tongHop: {
+        parameters: {
+            query?: {
+                /** @description Kỳ tính phí yyyy-MM */
+                kyTinhPhi?: string;
+                /** @description Mã tòa nhà */
+                maToaNha?: string;
+                /** @description Từ khóa mã căn, tối đa 20 ký tự */
+                q?: string;
+                /** @description Trạng thái phát hành, lặp lại được */
+                trangThaiPhatHanh?: ("Bản nháp" | "Đã phát hành" | "Gửi thông báo thất bại")[];
+                /** @description Trạng thái thanh toán hiển thị, lặp lại được */
+                trangThaiThanhToan?: ("Chưa thanh toán" | "Đã thanh toán một phần" | "Đã thanh toán" | "Nợ đọng")[];
+                /** @description true để xem góc nhìn cư dân */
+                cuaToi?: "true" | "false";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseTongHopThongBaoPhi"];
                 };
             };
             /** @description Không đủ quyền (FORBIDDEN) */

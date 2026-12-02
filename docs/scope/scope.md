@@ -40,7 +40,7 @@ Tài liệu nguồn: `sql/database_schema_quan_ly_chung_cu.sql` (38 bảng) và 
 | 25  | Gán nhân viên vào tòa nhà            | Slice 21   | done    |
 | 26  | Biểu phí dịch vụ                     | Slice 22   | done        |
 | 27  | Tính thông báo phí kỳ (bản nháp)     | Slice 23   | done        |
-| 28  | Tra cứu thông báo phí                | Slice 24   | planned |
+| 28  | Tra cứu thông báo phí                | Slice 24   | done        |
 | 29  | Phát hành thông báo phí hàng loạt    | Slice 25   | planned |
 | 30  | Thu tiền mặt, đối soát & gạch nợ     | Slice 26   | planned |
 
@@ -533,12 +533,24 @@ spec [0024](../specs/0024-tinh-thong-bao-phi-ky/index.md)
 
 ## Slice 24: Tra cứu thông báo phí
 
-### 28. Tra cứu thông báo phí · needs a decision
+### 28. Tra cứu thông báo phí · done
 
 Kế toán và BQT lọc danh sách thông báo phí theo kỳ và trạng thái (bản nháp, đã phát hành, chưa thanh toán, đã thanh toán, nợ đọng) (`API-UC04-04`); kế toán và cư dân xem chi tiết một thông báo gồm bảng phân bổ từng khoản, dư nợ và lịch sử nộp (`API-UC04-05`). Cần chốt cư dân chỉ thấy thông báo đã phát hành của căn mình, và khi nào một thông báo được coi là nợ đọng.
 **Done when:** kế toán và BQT lọc được danh sách có phân trang trên giao diện; cư dân chỉ xem được thông báo đã phát hành của căn mình, không thấy bản nháp; trang chi tiết hiện đúng từng khoản và dư nợ.
 
-- [ ] Design it (spec): `/architect tra cứu thông báo phí`
+spec [0025](../specs/0025-tra-cuu-thong-bao-phi/index.md) · code in `backend/src/main/java/vn/edu/hust/chungcu/thongbaophi/`, `backend/src/main/resources/db/seed/R__seed_09_thong_bao_phi.sql`, `frontend/src/lib/thong-bao-phi.ts`, `frontend/src/lib/phan-quyen/muc-chuc-nang.ts`, `frontend/src/app/(app)/thong-bao-phi/`, `frontend/src/app/(app)/phi-cua-toi/`
+
+- [x] Design it (spec): `/architect tra cứu thông báo phí`
+- [x] Build backend: `/develop tra cứu thông báo phí backend`
+  - [x] Đường mỏng: mở BQT và cư dân trên hai endpoint, nợ đọng suy ra theo `:homNay`, dư nợ, bộ lọc hai trục trạng thái, tòa, mã căn, sort (AC-1, AC-2, AC-3, AC-4, AC-6)
+  - [x] Số tổng, lịch sử nộp, seed: `GET /billing-notices/summary`, `lichSuNop`, `R__seed_09_thong_bao_phi.sql` (AC-5, AC-7, AC-8, AC-12)
+  - [x] Phạm vi cư dân và `cuaToi`, người hai vai trò, đóng backend: coverage, OpenAPI (AC-9, AC-10, AC-11, AC-13)
+- [x] Verify backend: `/check verify tra cứu thông báo phí backend`
+- [x] Build frontend: `/develop tra cứu thông báo phí frontend`
+  - [x] Tách trang: `/thong-bao-phi` tra cứu, `/thong-bao-phi/tinh-phi` tính phí, menu (AC-14, AC-15, AC-16)
+  - [x] Chi tiết có dư nợ và lịch sử nộp, trang `/phi-cua-toi`, WCAG AA (AC-17, AC-18, AC-19, AC-20)
+- [x] Verify it: `/check verify tra cứu thông báo phí`
+- [x] Test it: `/test tra cứu thông báo phí`
 
 ## Slice 25: Phát hành thông báo phí hàng loạt
 

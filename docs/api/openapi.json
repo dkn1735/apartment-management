@@ -3708,28 +3708,95 @@
       "get" : {
         "tags" : [ "Thông báo phí" ],
         "summary" : "Tra cứu danh sách thông báo phí (API-UC04-04)",
-        "description" : "Lọc theo kỳ; luôn sắp theo kỳ giảm dần rồi mã căn tăng dần, không nhận sort.\n\nVai trò được phép: KE_TOAN",
+        "description" : "Bộ lọc tùy chọn, kết hợp bằng AND. Kế toán và BQT thấy mọi tòa và bản nháp; cư dân chỉ thấy thông báo đã phát hành của căn đang ở. cuaToi=true cho người có thêm vai trò nhân viên xem góc nhìn cư dân của mình. trangThaiThanhToan so với trạng thái hiển thị, trong đó 'Nợ đọng' suy ra từ ngày hôm nay, không lưu trong cột. Mặc định sắp theo kỳ giảm dần rồi mã căn tăng dần.\n\nVai trò được phép: BAN_QUAN_TRI, KE_TOAN, CU_DAN",
         "operationId" : "danhSach_6",
         "parameters" : [ {
           "name" : "kyTinhPhi",
           "in" : "query",
+          "description" : "Kỳ tính phí yyyy-MM",
           "required" : false,
           "schema" : {
             "type" : "string"
+          }
+        }, {
+          "name" : "maToaNha",
+          "in" : "query",
+          "description" : "Mã tòa nhà",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "q",
+          "in" : "query",
+          "description" : "Từ khóa mã căn, tối đa 20 ký tự",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "maxLength" : 20
+          }
+        }, {
+          "name" : "trangThaiPhatHanh",
+          "in" : "query",
+          "description" : "Trạng thái phát hành, lặp lại được",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "Bản nháp", "Đã phát hành", "Gửi thông báo thất bại" ]
+            }
+          }
+        }, {
+          "name" : "trangThaiThanhToan",
+          "in" : "query",
+          "description" : "Trạng thái thanh toán hiển thị, lặp lại được",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "Chưa thanh toán", "Đã thanh toán một phần", "Đã thanh toán", "Nợ đọng" ]
+            }
+          }
+        }, {
+          "name" : "cuaToi",
+          "in" : "query",
+          "description" : "true để xem góc nhìn cư dân",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "true", "false" ]
           }
         }, {
           "name" : "page",
           "in" : "query",
+          "description" : "Trang, bắt đầu từ 1",
           "required" : false,
           "schema" : {
-            "type" : "string"
+            "type" : "integer",
+            "default" : 1,
+            "minimum" : 1
           }
         }, {
           "name" : "size",
           "in" : "query",
+          "description" : "Số dòng mỗi trang, tối đa 100",
           "required" : false,
           "schema" : {
-            "type" : "string"
+            "type" : "integer",
+            "default" : 20,
+            "maximum" : 100,
+            "minimum" : 1
+          }
+        }, {
+          "name" : "sort",
+          "in" : "query",
+          "description" : "Trường,chiều; trường là kyTinhPhi, maCanHo, tongTienPhaiThu, duNoConLai hoặc hanThanhToan",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "kyTinhPhi,desc"
           }
         } ],
         "responses" : {
@@ -3770,7 +3837,7 @@
       "get" : {
         "tags" : [ "Thông báo phí" ],
         "summary" : "Chi tiết thông báo phí (API-UC04-05)",
-        "description" : "Các dòng chi tiết theo thứ tự lập và các đoạn tiêu thụ đã dùng để tính.\n\nVai trò được phép: KE_TOAN",
+        "description" : "Dòng chi tiết theo thứ tự lập, đoạn tiêu thụ đã tính, dư nợ và lịch sử nộp. Cư dân không nhận tên kế toán, mã bản ghi chỉ số, kết quả đối soát hay người nộp.\n\nVai trò được phép: BAN_QUAN_TRI, KE_TOAN, CU_DAN",
         "operationId" : "chiTiet_2",
         "parameters" : [ {
           "name" : "billingNoticeId",
@@ -3778,6 +3845,15 @@
           "required" : true,
           "schema" : {
             "type" : "string"
+          }
+        }, {
+          "name" : "cuaToi",
+          "in" : "query",
+          "description" : "true để xem góc nhìn cư dân",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "true", "false" ]
           }
         } ],
         "responses" : {
@@ -3787,6 +3863,105 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/ApiResponseThongBaoPhiChiTiet"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Không đủ quyền (FORBIDDEN)",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default" : {
+            "description" : "Lỗi theo vỏ bọc chung",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/billing-notices/summary" : {
+      "get" : {
+        "tags" : [ "Thông báo phí" ],
+        "summary" : "Tổng hợp thông báo phí",
+        "description" : "Bộ lọc tùy chọn, kết hợp bằng AND. Kế toán và BQT thấy mọi tòa và bản nháp; cư dân chỉ thấy thông báo đã phát hành của căn đang ở. cuaToi=true cho người có thêm vai trò nhân viên xem góc nhìn cư dân của mình. trangThaiThanhToan so với trạng thái hiển thị, trong đó 'Nợ đọng' suy ra từ ngày hôm nay, không lưu trong cột. Không có page, size, sort; cùng điều kiện với danh sách.\n\nVai trò được phép: BAN_QUAN_TRI, KE_TOAN, CU_DAN",
+        "operationId" : "tongHop",
+        "parameters" : [ {
+          "name" : "kyTinhPhi",
+          "in" : "query",
+          "description" : "Kỳ tính phí yyyy-MM",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "maToaNha",
+          "in" : "query",
+          "description" : "Mã tòa nhà",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "q",
+          "in" : "query",
+          "description" : "Từ khóa mã căn, tối đa 20 ký tự",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "maxLength" : 20
+          }
+        }, {
+          "name" : "trangThaiPhatHanh",
+          "in" : "query",
+          "description" : "Trạng thái phát hành, lặp lại được",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "Bản nháp", "Đã phát hành", "Gửi thông báo thất bại" ]
+            }
+          }
+        }, {
+          "name" : "trangThaiThanhToan",
+          "in" : "query",
+          "description" : "Trạng thái thanh toán hiển thị, lặp lại được",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "Chưa thanh toán", "Đã thanh toán một phần", "Đã thanh toán", "Nợ đọng" ]
+            }
+          }
+        }, {
+          "name" : "cuaToi",
+          "in" : "query",
+          "description" : "true để xem góc nhìn cư dân",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "true", "false" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseTongHopThongBaoPhi"
                 }
               }
             }
@@ -7241,6 +7416,12 @@
           "tongTienPhaiThu" : {
             "type" : "number"
           },
+          "soTienDaThu" : {
+            "type" : "number"
+          },
+          "duNoConLai" : {
+            "type" : "number"
+          },
           "hanThanhToan" : {
             "type" : "string",
             "format" : "date"
@@ -7259,9 +7440,13 @@
           "tinhLuc" : {
             "type" : "string",
             "format" : "date-time"
+          },
+          "soNgayQuaHan" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         },
-        "required" : [ "coGhiChu", "hanThanhToan", "kyTinhPhi", "maCanHo", "maThongBaoPhi", "maToaNha", "tinhLuc", "tongTienPhaiThu", "trangThaiPhatHanh", "trangThaiThanhToan" ]
+        "required" : [ "coGhiChu", "duNoConLai", "hanThanhToan", "kyTinhPhi", "maCanHo", "maThongBaoPhi", "maToaNha", "soTienDaThu", "tinhLuc", "tongTienPhaiThu", "trangThaiPhatHanh", "trangThaiThanhToan" ]
       },
       "ApiResponseThongBaoPhiChiTiet" : {
         "type" : "object",
@@ -7344,6 +7529,41 @@
         },
         "required" : [ "donGia", "donViTinh", "khoanPhi", "soLuong", "tenKhoanMuc", "thanhTien", "thuTu" ]
       },
+      "GiaoDichDaNop" : {
+        "type" : "object",
+        "properties" : {
+          "maGiaoDich" : {
+            "type" : "string",
+            "example" : "GD00000001"
+          },
+          "thoiGianGiaoDich" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "soTien" : {
+            "type" : "number"
+          },
+          "phuongThucThanhToan" : {
+            "type" : "string",
+            "enum" : [ "Trực tuyến (Cổng thanh toán)", "Tiền mặt", "Chuyển khoản" ]
+          },
+          "trangThaiGiaoDich" : {
+            "type" : "string",
+            "enum" : [ "Đang xác minh", "Thành công", "Thất bại", "Đã hủy" ]
+          },
+          "ketQuaDoiSoat" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "Chờ đối soát", "Khớp", "Chênh lệch", "Không tìm thấy hóa đơn" ]
+          },
+          "maCuDan" : {
+            "type" : [ "string", "null" ]
+          },
+          "hoTenNguoiNop" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "maGiaoDich", "phuongThucThanhToan", "soTien", "thoiGianGiaoDich", "trangThaiGiaoDich" ]
+      },
       "ThongBaoPhiChiTiet" : {
         "type" : "object",
         "properties" : {
@@ -7366,6 +7586,16 @@
           "tongTienPhaiThu" : {
             "type" : "number"
           },
+          "soTienDaThu" : {
+            "type" : "number"
+          },
+          "duNoConLai" : {
+            "type" : "number"
+          },
+          "ngayPhatHanh" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          },
           "hanThanhToan" : {
             "type" : "string",
             "format" : "date"
@@ -7378,6 +7608,10 @@
           },
           "coGhiChu" : {
             "type" : "boolean"
+          },
+          "soNgayQuaHan" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           },
           "tinhLuc" : {
             "type" : "string",
@@ -7397,9 +7631,56 @@
             "items" : {
               "$ref" : "#/components/schemas/DoanDaTinh"
             }
+          },
+          "lichSuNop" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/GiaoDichDaNop"
+            }
           }
         },
-        "required" : [ "coGhiChu", "doan", "dong", "hanThanhToan", "kyTinhPhi", "maCanHo", "maThongBaoPhi", "maToaNha", "tinhLuc", "tongTienPhaiThu", "trangThaiPhatHanh", "trangThaiThanhToan" ]
+        "required" : [ "coGhiChu", "doan", "dong", "duNoConLai", "hanThanhToan", "kyTinhPhi", "lichSuNop", "maCanHo", "maThongBaoPhi", "maToaNha", "soTienDaThu", "tinhLuc", "tongTienPhaiThu", "trangThaiPhatHanh", "trangThaiThanhToan" ]
+      },
+      "ApiResponseTongHopThongBaoPhi" : {
+        "type" : "object",
+        "properties" : {
+          "success" : {
+            "type" : "boolean"
+          },
+          "code" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/TongHopThongBaoPhi"
+          },
+          "timestamp" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "TongHopThongBaoPhi" : {
+        "type" : "object",
+        "properties" : {
+          "soThongBao" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "tongPhaiThu" : {
+            "type" : "number"
+          },
+          "tongDaThu" : {
+            "type" : "number"
+          },
+          "tongDuNo" : {
+            "type" : "number"
+          }
+        },
+        "required" : [ "soThongBao", "tongDaThu", "tongDuNo", "tongPhaiThu" ]
       },
       "ApiResponseKiemTraTinhPhiResponse" : {
         "type" : "object",

@@ -303,7 +303,7 @@ class TinhPhiIntegrationTest extends TinhPhiTestBase {
 		xem(this.keToan, "/api/v1/billing-notices/calculate/check?kyTinhPhi=2026-11")
 			.andExpect(status().isUnprocessableContent());
 		xem(this.keToan, "/api/v1/billing-notices?kyTinhPhi=abc&page=0&size=500").andExpect(status().isBadRequest())
-			.andExpect(jsonPath("$.errors[*].field").value(contains("kyTinhPhi", "page", "size")));
+			.andExpect(jsonPath("$.errors[*].field").value(contains("page", "size", "kyTinhPhi")));
 		xem(this.keToan, "/api/v1/billing-notices?kyTinhPhi=2030-01").andExpect(status().isOk())
 			.andExpect(jsonPath("$.data.items").value(empty()));
 		for (String loi : List.of("TBP1", "tbp99999999", "XYZ")) {
@@ -314,11 +314,17 @@ class TinhPhiIntegrationTest extends TinhPhiTestBase {
 
 	private void AuthApi_forbidden() throws Exception {
 		vn.edu.hust.chungcu.auth.AuthApi auth = new vn.edu.hust.chungcu.auth.AuthApi(this.mockMvc);
+		// Tính phí chỉ KE_TOAN; xem thông báo mở cho BQT và cư dân (spec 0025), còn lại
+		// 403
 		for (String so : List.of("0900000001", BQL, "0900000003", "0900000005", "0900000006", "0900000007")) {
 			String token = auth.accessToken(so);
 			chay(token, Map.of("kyTinhPhi", KY, "hanThanhToan", HAN)).andExpect(status().isForbidden());
 			xem(token, "/api/v1/billing-notices/calculate/check?kyTinhPhi=" + KY).andExpect(status().isForbidden());
+		}
+		for (String so : List.of(BQL, "0900000003", "0900000005")) {
+			String token = auth.accessToken(so);
 			xem(token, "/api/v1/billing-notices").andExpect(status().isForbidden());
+			xem(token, "/api/v1/billing-notices/summary").andExpect(status().isForbidden());
 			xem(token, "/api/v1/billing-notices/TBP00000001").andExpect(status().isForbidden());
 		}
 		this.mockMvc

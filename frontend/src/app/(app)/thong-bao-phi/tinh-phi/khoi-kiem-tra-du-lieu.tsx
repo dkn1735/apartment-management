@@ -25,9 +25,9 @@ type KhoiKiemTraDuLieuProps = {
  * Khối kiểm tra dữ liệu trước khi tính phí kỳ (spec 0024, AC-14, AC-22).
  */
 export function KhoiKiemTraDuLieu({ kyTinhPhi, query }: KhoiKiemTraDuLieuProps) {
-  const { data, isPending, isError, error, refetch } = query;
+  const { data, isLoading, isError, error, refetch } = query;
 
-  if (isPending && !data) {
+  if (isLoading && !data) {
     return (
       <section aria-label="Kiểm tra dữ liệu" aria-busy="true">
         <span className="sr-only">Đang tải dữ liệu kiểm tra</span>

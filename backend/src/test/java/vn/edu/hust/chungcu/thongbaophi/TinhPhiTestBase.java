@@ -56,6 +56,13 @@ abstract class TinhPhiTestBase {
 
 	static final String LOI = "Chưa ghi nhận/Đồng hồ lỗi";
 
+	/**
+	 * Điều kiện loại bốn thông báo của dữ liệu mẫu (spec 0025, AC-12) khỏi việc dọn, để
+	 * test khác trong cùng container vẫn thấy dữ liệu mẫu.
+	 */
+	static final String NGOAI_DU_LIEU_MAU = "NOT (ma_can_ho IN ('A-0101', 'A-0201') "
+			+ "AND ky_tinh_phi IN ('2026-03', '2026-04'))";
+
 	static final JsonMapper JSON = JsonMapper.builder().build();
 
 	private static final AtomicInteger DEM = new AtomicInteger();
@@ -102,14 +109,14 @@ abstract class TinhPhiTestBase {
 	}
 
 	/**
-	 * Dọn mọi dữ liệu của tòa thử và mọi thông báo phí (tính năng này chưa có dữ liệu
-	 * mẫu).
+	 * Dọn mọi dữ liệu của tòa thử và mọi thông báo phí trừ dữ liệu mẫu của tính năng 28.
 	 */
 	void don() {
 		this.jdbc.update("DELETE FROM doan_tinh_phi");
 		this.jdbc.update("DELETE FROM giao_dich_thanh_toan WHERE ma_tham_chieu_hoa_don LIKE 'THU-%'");
-		this.jdbc.update("DELETE FROM chi_tiet_khoan_phi");
-		this.jdbc.update("DELETE FROM thong_bao_phi");
+		this.jdbc.update("DELETE FROM chi_tiet_khoan_phi WHERE ma_thong_bao_phi IN "
+				+ "(SELECT ma_thong_bao_phi FROM thong_bao_phi WHERE " + NGOAI_DU_LIEU_MAU + ")");
+		this.jdbc.update("DELETE FROM thong_bao_phi WHERE " + NGOAI_DU_LIEU_MAU);
 		String canThu = "SELECT ma_can_ho FROM can_ho WHERE ma_tang LIKE 'X%'";
 		this.jdbc.update("DELETE FROM lich_su_trang_thai_phuong_tien WHERE ma_phuong_tien IN "
 				+ "(SELECT ma_phuong_tien FROM phuong_tien WHERE ma_can_ho IN (" + canThu + "))");
