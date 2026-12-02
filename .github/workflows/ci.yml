@@ -74,6 +74,7 @@ jobs:
       MAIL_PASSWORD: ci-build-only
       MAIL_FROM: ci@invalid
       APP_PUBLIC_URL: http://localhost:3000
+      APP_BIEN_NHAN_KHOA: ci-build-only-khoa-bien-nhan-khong-phai-bi-mat
     steps:
       - uses: actions/checkout@v7
       # Build image trong ngữ cảnh không có .git, bắt lỗi như prepare: lefthook install
