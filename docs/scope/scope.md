@@ -528,8 +528,8 @@ spec [0024](../specs/0024-tinh-thong-bao-phi-ky/index.md)
   - [x] Hoàn tất: khối kiểm tra dữ liệu, hộp thoại tính phí, trang chi tiết, câu lỗi `THONGBAOPHI_*` và `CHISO_*`, WCAG AA (AC-22, AC-23, AC-24)
 - [x] Verify it: `/check verify tính thông báo phí kỳ`
 - [x] Test it: `/test tính thông báo phí kỳ`
-- [ ] Review it (fresh model): `/check review tính thông báo phí kỳ`
-- [ ] Document it: `/document tính thông báo phí kỳ`
+- [x] Review it (fresh model): `/check review tính thông báo phí kỳ`
+- [x] Document it: `/document tính thông báo phí kỳ`
 
 ## Slice 24: Tra cứu thông báo phí
 

@@ -63,6 +63,12 @@ public final class ChiSoErrorCodes {
 	/** Kết quả chờ xác minh mà không có ảnh (spec 0021, AC-5). */
 	public static final String CHISO_CAN_ANH_MINH_CHUNG = "CHISO_CAN_ANH_MINH_CHUNG";
 
+	/** Duyệt làm đổi số liệu đã dùng để lập thông báo phí (spec 0024, AC-19). */
+	public static final String CHISO_DA_TINH_PHI = "CHISO_DA_TINH_PHI";
+
+	/** Ngày ngừng, thay rơi vào kỳ đã lập thông báo phí (spec 0024, AC-20). */
+	public static final String CHISO_KY_DA_TINH_PHI = "CHISO_KY_DA_TINH_PHI";
+
 	private ChiSoErrorCodes() {
 	}
 

@@ -1,6 +1,7 @@
 package vn.edu.hust.chungcu.chiso.service;
 
 import java.math.BigDecimal;
+import java.time.YearMonth;
 import java.util.List;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -48,6 +49,17 @@ final class DongHoLoi {
 
 	static ApiException ngayKhongHopLe(String thongBao) {
 		return new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, ChiSoErrorCodes.CHISO_NGAY_KHONG_HOP_LE, thongBao);
+	}
+
+	/**
+	 * Kỳ của ngày ngừng, thay đã lập thông báo phí (spec 0024, AC-20); lỗi gắn với ô
+	 * ngày.
+	 */
+	static ApiException kyDaTinhPhi(YearMonth ky, String truongNgay) {
+		String cau = "Kỳ " + String.format("%02d/%d", ky.getMonthValue(), ky.getYear())
+				+ " của căn này đã lập thông báo phí. Vui lòng chọn ngày ngừng trong tháng hiện tại hoặc một kỳ chưa tính phí.";
+		return new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, ChiSoErrorCodes.CHISO_KY_DA_TINH_PHI, cau,
+				List.of(new FieldError(truongNgay, cau)));
 	}
 
 	/** Số trong câu theo kiểu Việt Nam, ví dụ {@code 1.234,5} (AC-11). */

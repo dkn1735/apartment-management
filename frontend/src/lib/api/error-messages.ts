@@ -102,7 +102,21 @@ export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
   BIEUPHI_TRUNG_THANG: "Khoản phí này đã có biểu phí bắt đầu từ tháng đã chọn. Hãy hủy bản đó trước nếu muốn thay.",
   BIEUPHI_DA_HUY: "Biểu phí này đã bị hủy trước đó.",
   BIEUPHI_DA_KHOA: "Biểu phí đã áp dụng cho tháng đã qua nên không thể hủy.",
+  // Spec 0024: tính thông báo phí kỳ và khóa chỉ số sau tính phí
+  THONGBAOPHI_KY_CHUA_KET_THUC: "Chỉ tính phí cho kỳ đã kết thúc.",
+  THONGBAOPHI_THIEU_BIEU_PHI: "Chưa có đủ biểu phí cho kỳ đã chọn.",
+  CHISO_DA_TINH_PHI:
+    "Số liệu của đồng hồ này đã được dùng để lập thông báo phí, không thể duyệt làm thay đổi lượng tiêu thụ.",
+  CHISO_KY_DA_TINH_PHI:
+    "Kỳ của ngày đã chọn đã lập thông báo phí. Vui lòng chọn ngày trong tháng hiện tại hoặc một kỳ chưa tính phí.",
 };
+
+const MA_LOI_DUNG_MESSAGE_SERVER = new Set([
+  "THONGBAOPHI_KY_CHUA_KET_THUC",
+  "THONGBAOPHI_THIEU_BIEU_PHI",
+  "CHISO_DA_TINH_PHI",
+  "CHISO_KY_DA_TINH_PHI",
+]);
 
 /** Câu khi bị khóa tạm, có số phút làm tròn lên từ `Retry-After` (spec 0009, AC-13); thiếu thì câu mặc định. */
 export function thongBaoKhoaTam(retryAfter: number | undefined): string {
@@ -134,9 +148,12 @@ function messageForStatus(status: number): string {
   }
 }
 
-/** Câu thông báo chung cho một lỗi API. Không bao giờ dùng `error.message` của response. */
+/** Câu thông báo chung cho một lỗi API. Mặc định không dùng `error.message`; trừ các mã spec quy định hiện câu từ server. */
 export function messageFor(error: ApiError): string {
   if (error.errorCode === "AUTH_TOO_MANY_ATTEMPTS") return thongBaoKhoaTam(error.retryAfter);
+  if (MA_LOI_DUNG_MESSAGE_SERVER.has(error.errorCode) && error.message.trim().length > 0) {
+    return error.message.trim();
+  }
   return Object.hasOwn(ERROR_MESSAGES, error.errorCode)
     ? ERROR_MESSAGES[error.errorCode]
     : messageForStatus(error.status);

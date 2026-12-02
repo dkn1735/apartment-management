@@ -40,7 +40,9 @@ public enum LoaiThaoTac {
 	CHISO_THAY_DONG_HO("Thay đồng hồ"), CHISO_GHI_CHI_SO("Ghi chỉ số"), CHISO_SUA_CHI_SO("Sửa chỉ số"),
 	CHISO_BAO_SU_CO("Báo sự cố đồng hồ"), CHISO_XAC_MINH_NGOAI_LE("Xác minh ngoại lệ"),
 
-	BIEUPHI_BAN_HANH("Ban hành biểu phí dịch vụ"), BIEUPHI_HUY("Hủy biểu phí dịch vụ");
+	BIEUPHI_BAN_HANH("Ban hành biểu phí dịch vụ"), BIEUPHI_HUY("Hủy biểu phí dịch vụ"),
+
+	THONGBAOPHI_TINH("Tính thông báo phí kỳ");
 
 	private final String nhan;
 

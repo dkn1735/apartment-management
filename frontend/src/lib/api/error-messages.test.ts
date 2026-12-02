@@ -119,3 +119,34 @@ describe("mã lỗi biểu phí dịch vụ", () => {
     expect(messageFor(error(status, ma))).not.toBe(messageFor(error(status, "XYZ")));
   });
 });
+
+// spec 0024, AC-24
+describe("mã lỗi tính thông báo phí và khóa chỉ số", () => {
+  it.each([
+    [422, "THONGBAOPHI_KY_CHUA_KET_THUC", "Chỉ tính phí cho kỳ đã kết thúc (trước 12/2026)"],
+    [422, "THONGBAOPHI_THIEU_BIEU_PHI", "Chưa có biểu phí kỳ 11/2026 cho: Phí quản lý, Điện sinh hoạt"],
+    [
+      409,
+      "CHISO_DA_TINH_PHI",
+      "Số liệu của đồng hồ này đã được dùng để lập thông báo phí, không thể duyệt làm thay đổi lượng tiêu thụ",
+    ],
+    [
+      422,
+      "CHISO_KY_DA_TINH_PHI",
+      "Kỳ 11/2026 của căn này đã lập thông báo phí. Vui lòng chọn ngày ngừng trong tháng hiện tại hoặc một kỳ chưa tính phí.",
+    ],
+  ])("%s %s ưu tiên message của server khi có", (status, errorCode, serverMsg) => {
+    expect(messageFor(new ApiError({ status, errorCode, message: serverMsg }))).toBe(serverMsg);
+  });
+
+  it.each([
+    [422, "THONGBAOPHI_KY_CHUA_KET_THUC"],
+    [422, "THONGBAOPHI_THIEU_BIEU_PHI"],
+    [409, "CHISO_DA_TINH_PHI"],
+    [422, "CHISO_KY_DA_TINH_PHI"],
+  ])("%s %s dùng câu dự phòng trong từ điển khi message rỗng", (status, errorCode) => {
+    const fallback = messageFor(new ApiError({ status, errorCode, message: "   " }));
+    expect(fallback).not.toBe(messageFor(error(status, "XYZ")));
+    expect(fallback.length).toBeGreaterThan(0);
+  });
+});

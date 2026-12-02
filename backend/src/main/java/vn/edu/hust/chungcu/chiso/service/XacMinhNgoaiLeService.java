@@ -1,6 +1,7 @@
 package vn.edu.hust.chungcu.chiso.service;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,6 +27,8 @@ public class XacMinhNgoaiLeService {
 
 	private final NguoiGhiChiSo nguoiGhi;
 
+	private final KhoaTinhPhi khoaTinhPhi;
+
 	private final KhoaDongHo khoaDongHo;
 
 	private final BanGhiChiSoQuery query;
@@ -36,9 +39,10 @@ public class XacMinhNgoaiLeService {
 
 	private final NhatKyService nhatKy;
 
-	XacMinhNgoaiLeService(NguoiGhiChiSo nguoiGhi, KhoaDongHo khoaDongHo, BanGhiChiSoQuery query, BanGhiChiSoGhi ghi,
-			HienThiBanGhi hienThi, NhatKyService nhatKy) {
+	XacMinhNgoaiLeService(NguoiGhiChiSo nguoiGhi, KhoaTinhPhi khoaTinhPhi, KhoaDongHo khoaDongHo,
+			BanGhiChiSoQuery query, BanGhiChiSoGhi ghi, HienThiBanGhi hienThi, NhatKyService nhatKy) {
 		this.nguoiGhi = nguoiGhi;
+		this.khoaTinhPhi = khoaTinhPhi;
 		this.khoaDongHo = khoaDongHo;
 		this.query = query;
 		this.ghi = ghi;
@@ -48,6 +52,7 @@ public class XacMinhNgoaiLeService {
 
 	@Transactional
 	public BanGhiChiSoResponse xacMinh(PhamViTruyCap phamVi, String readingId, XacMinhNgoaiLeRequest request) {
+		this.khoaTinhPhi.giuKhoaChung();
 		NguoiGhiChiSo.PhienXacMinh phien = this.nguoiGhi.xacMinh(phamVi);
 		NhapLieuNgoaiLe.XacMinh moi = NhapLieuNgoaiLe.xacMinh(request);
 		String ma = NhapLieuChiSo.maBanGhi(readingId);
@@ -79,6 +84,26 @@ public class XacMinhNgoaiLeService {
 		return this.hienThi.dung(this.query.theoMa(ma).orElseThrow());
 	}
 
+	/**
+	 * Duyệt không được làm đổi lượng đã dùng để lập thông báo phí (spec 0024, AC-19): bản
+	 * ghi đang duyệt hay bản ghi có lượng đổi trong dây chuyền đã nằm trong
+	 * {@code doan_tinh_phi}, hoặc đồng hồ đã ngừng, dây chuyền không có bản ghi đã ghi
+	 * nhận (mốc mới thành mốc của đoạn ngừng) mà đoạn ngừng đã tính.
+	 */
+	private void kiemChuaTinhPhi(DongHoDong dongHo, BanGhiChiSoDong banGhi, List<DayChuyenKyTruoc.ThayDoi> thayDoi) {
+		List<String> maLuongDoi = new ArrayList<>(List.of(banGhi.maBanGhi()));
+		thayDoi.stream()
+			.filter(t -> t.luongMoi() != null)
+			.map(DayChuyenKyTruoc.ThayDoi::maBanGhi)
+			.forEach(maLuongDoi::add);
+		boolean doanNgungDoi = GiaTriDongHo.NGUNG_SU_DUNG.equals(dongHo.trangThai())
+				&& thayDoi.stream().noneMatch(t -> t.luongMoi() != null)
+				&& this.khoaTinhPhi.doanNgungDaTinhPhi(dongHo.maDongHo());
+		if (doanNgungDoi || this.khoaTinhPhi.banGhiDaTinhPhi(maLuongDoi)) {
+			throw BanGhiLoi.daTinhPhi();
+		}
+	}
+
 	/** Kiểm mọi luật theo thứ tự của AC-7 trước khi ghi bất cứ gì. */
 	private DaDuyet duyet(DongHoDong dongHo, BanGhiChiSoDong banGhi, List<BanGhiChiSoDong> kySau,
 			NhapLieuNgoaiLe.XacMinh moi, BanGhiChiSoGhi.XacMinh xacMinh) {
@@ -98,6 +123,7 @@ public class XacMinhNgoaiLeService {
 			throw BanGhiLoi.vuotChiSoCuoi(chiSo, dongHo.chiSoCuoi());
 		}
 		List<DayChuyenKyTruoc.ThayDoi> thayDoi = DayChuyenKyTruoc.tinh(kySau, chiSo);
+		kiemChuaTinhPhi(dongHo, banGhi, thayDoi);
 		LuongNgoaiLe.DauVao dauVao = moi.dauVao();
 		this.ghi.duyet(banGhi.maBanGhi(), new BanGhiChiSoGhi.Duyet(moi.loaiNgoaiLe(), ketQua.luong(),
 				dauVao.giaTriQuayVong(), dauVao.chiSoCuoiCu(), dauVao.chiSoDauMoi()), xacMinh);

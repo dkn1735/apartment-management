@@ -46,6 +46,15 @@ public class TraCuuDongHoService {
 		this.clock = clock;
 	}
 
+	/**
+	 * Loại đồng hồ theo lô mã, cho tính năng xem thông báo phí (spec 0024, AC-16). Mã
+	 * không tồn tại vắng khỏi map; tập rỗng thì không truy vấn.
+	 */
+	@Transactional(readOnly = true)
+	public Map<String, String> loaiDongHoTheoMa(Collection<String> maDongHo) {
+		return maDongHo.isEmpty() ? Map.of() : this.query.loaiTheoMa(maDongHo.toArray(String[]::new));
+	}
+
 	/** Tham số sai (400) trước phạm vi (404). */
 	@Transactional(readOnly = true)
 	public PageResponse<DongHoResponse> danhSach(PhamViTruyCap phamVi, BoLocYeuCau yeuCau) {

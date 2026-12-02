@@ -1,6 +1,8 @@
 package vn.edu.hust.chungcu.phuongtien.repository;
 
+import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneOffset;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -19,13 +21,20 @@ public class PhuongTienGhi {
 
 	private final JdbcClient jdbc;
 
-	public PhuongTienGhi(JdbcClient jdbc) {
+	private final Clock clock;
+
+	/**
+	 * {@code clock} chỉ để lấy múi giờ đổi {@code luc} thành {@code tu_ngay} (spec 0024,
+	 * AC-17).
+	 */
+	public PhuongTienGhi(JdbcClient jdbc, Clock clock) {
 		this.jdbc = jdbc;
+		this.clock = clock;
 	}
 
 	/** Thêm một dòng, trả mã PostgreSQL sinh ra. */
 	public String them(Moi moi, Instant luc) {
-		return this.jdbc.sql("""
+		String ma = this.jdbc.sql("""
 				INSERT INTO phuong_tien (ma_can_ho, ma_cu_dan_so_huu, loai_phuong_tien, bien_so, nhan_hieu_mau_sac,
 				    trang_thai_dang_ky, ma_cu_dan_dang_ky, ma_nvbql_cap_nhat, tao_luc, cap_nhat_luc)
 				VALUES (:canHo, :chuXe, :loai, CAST(:bienSo AS varchar), CAST(:nhanHieu AS varchar), :trangThai,
@@ -42,6 +51,8 @@ public class PhuongTienGhi {
 			.param("luc", luc.atOffset(ZoneOffset.UTC))
 			.query(String.class)
 			.single();
+		ghiLichSu(ma, moi.trangThaiDangKy(), luc);
+		return ma;
 	}
 
 	/**
@@ -58,6 +69,21 @@ public class PhuongTienGhi {
 			.param("maNv", maNvbql)
 			.param("luc", luc.atOffset(ZoneOffset.UTC))
 			.param("ma", maPhuongTien)
+			.update();
+		ghiLichSu(maPhuongTien, trangThai, luc);
+	}
+
+	/**
+	 * Thêm một dòng lịch sử trạng thái thẻ xe trong cùng transaction (spec 0024, AC-17).
+	 */
+	private void ghiLichSu(String maPhuongTien, String trangThai, Instant luc) {
+		this.jdbc.sql("""
+				INSERT INTO lich_su_trang_thai_phuong_tien (ma_phuong_tien, trang_thai, tu_ngay, ghi_luc)
+				VALUES (:ma, :trangThai, :tuNgay, :luc)""")
+			.param("ma", maPhuongTien)
+			.param("trangThai", trangThai)
+			.param("tuNgay", LocalDate.ofInstant(luc, this.clock.getZone()))
+			.param("luc", luc.atOffset(ZoneOffset.UTC))
 			.update();
 	}
 

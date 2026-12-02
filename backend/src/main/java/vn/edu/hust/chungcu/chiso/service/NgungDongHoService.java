@@ -16,6 +16,8 @@ public class NgungDongHoService {
 
 	private final NguoiGhi nguoiGhi;
 
+	private final KhoaTinhPhi khoaTinhPhi;
+
 	private final KhoaDongHo khoaDongHo;
 
 	private final NgungDongHo ngungDongHo;
@@ -24,9 +26,10 @@ public class NgungDongHoService {
 
 	private final NhatKyService nhatKy;
 
-	NgungDongHoService(NguoiGhi nguoiGhi, KhoaDongHo khoaDongHo, NgungDongHo ngungDongHo, DocDongHo doc,
-			NhatKyService nhatKy) {
+	NgungDongHoService(NguoiGhi nguoiGhi, KhoaTinhPhi khoaTinhPhi, KhoaDongHo khoaDongHo, NgungDongHo ngungDongHo,
+			DocDongHo doc, NhatKyService nhatKy) {
 		this.nguoiGhi = nguoiGhi;
+		this.khoaTinhPhi = khoaTinhPhi;
 		this.khoaDongHo = khoaDongHo;
 		this.ngungDongHo = ngungDongHo;
 		this.doc = doc;
@@ -35,11 +38,12 @@ public class NgungDongHoService {
 
 	@Transactional
 	public DongHoResponse ngung(PhamViTruyCap phamVi, String meterId, NgungDongHoRequest request) {
+		this.khoaTinhPhi.giuKhoaChung();
 		NguoiGhi.PhienGhi phien = this.nguoiGhi.cua(phamVi);
 		NhapLieuDongHo.Ngung moi = NhapLieuDongHo.ngung(request, phien.homNay());
 		KhoaDongHo.DaKhoa daKhoa = this.khoaDongHo.khoa(phamVi, meterId, phien.ky());
 		String ma = daKhoa.dong().maDongHo();
-		this.ngungDongHo.ngung(daKhoa.dong(), moi, phien);
+		this.ngungDongHo.ngung(daKhoa.dong(), moi, phien, "ngayNgung");
 		this.nhatKy
 			.ghi(new SuKienNhatKy(LoaiThaoTac.CHISO_NGUNG_DONG_HO, phien.maNguoiDung(), DoiTuongTacDong.dongHo(ma),
 					new ChiTietNgungDongHo(moi.ngayNgung(), moi.chiSoCuoi(), moi.khongDocDuoc(), moi.lyDo())));

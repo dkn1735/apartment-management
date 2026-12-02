@@ -33,10 +33,10 @@ describe("nhomMenu (spec 0006, AC-10)", () => {
     ]);
   });
 
-  it("Kế toán thấy Tòa nhà, Căn hộ, Tổng hợp chỉ số, Biểu phí và Ban hành biểu phí (spec 0020, 0023)", () => {
+  it("Kế toán thấy Tòa nhà, Căn hộ, Tổng hợp chỉ số, Biểu phí, Ban hành biểu phí và Thông báo phí (spec 0020, 0023, 0024)", () => {
     expect(tenNhom(["KE_TOAN"])).toEqual([
       [undefined, ["Tổng quan", "Hồ sơ"]],
-      ["Kế toán", ["Tòa nhà", "Căn hộ", "Tổng hợp chỉ số", "Biểu phí", "Ban hành biểu phí"]],
+      ["Kế toán", ["Tòa nhà", "Căn hộ", "Tổng hợp chỉ số", "Biểu phí", "Ban hành biểu phí", "Thông báo phí"]],
     ]);
   });
 
@@ -101,6 +101,8 @@ describe("mucCuaDuongDan, duocVao (AC-11)", () => {
     ["/chi-so/DH00000001", "/chi-so"],
     ["/bieu-phi", "/bieu-phi"],
     ["/bieu-phi/ban-hanh", "/bieu-phi/ban-hanh"],
+    ["/thong-bao-phi", "/thong-bao-phi"],
+    ["/thong-bao-phi/TBP00000001", "/thong-bao-phi"],
   ])("%s khớp %s", (pathname, href) => {
     expect(mucCuaDuongDan(pathname)?.href).toBe(href);
   });
@@ -142,5 +144,11 @@ describe("mucCuaDuongDan, duocVao (AC-11)", () => {
     expect(duocVao(banHanhBieuPhi, ["KE_TOAN"])).toBe(true);
     expect(duocVao(banHanhBieuPhi, ["BAN_QUAN_LY"])).toBe(false);
     expect(duocVao(banHanhBieuPhi, ["CU_DAN"])).toBe(false);
+
+    const thongBaoPhi = mucCuaDuongDan("/thong-bao-phi")!;
+    expect(duocVao(thongBaoPhi, ["KE_TOAN"])).toBe(true);
+    expect(duocVao(thongBaoPhi, ["BAN_QUAN_TRI"])).toBe(false);
+    expect(duocVao(thongBaoPhi, ["BAN_QUAN_LY"])).toBe(false);
+    expect(duocVao(thongBaoPhi, ["CU_DAN"])).toBe(false);
   });
 });

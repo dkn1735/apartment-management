@@ -136,8 +136,8 @@ class SchemaMigrationTest {
 								INSERT INTO cu_dan (ma_nguoi_dung, so_cccd)
 								SELECT ma_nguoi_dung, '001026000' FROM nguoi_dung_he_thong WHERE so_dien_thoai = '0900000001'"""),
 				Arguments.of("kỳ không đúng dạng YYYY-MM", """
-						INSERT INTO thong_bao_phi (ma_can_ho, ma_ke_toan, ky_tinh_phi, han_thanh_toan)
-						SELECT 'A-0101', k.ma_nv, '11/2026', DATE '2026-12-10'
+						INSERT INTO thong_bao_phi (ma_can_ho, ma_ke_toan, ky_tinh_phi, han_thanh_toan, tinh_luc)
+						SELECT 'A-0101', k.ma_nv, '11/2026', DATE '2026-12-10', now()
 						FROM ke_toan k JOIN nguoi_dung_he_thong n ON n.ma_nguoi_dung = k.ma_nguoi_dung
 						WHERE n.so_dien_thoai = '0900000004'"""));
 	}
@@ -148,8 +148,8 @@ class SchemaMigrationTest {
 	@Transactional
 	void kyDungDangDuocChapNhan() {
 		int soDong = this.jdbc.update("""
-				INSERT INTO thong_bao_phi (ma_can_ho, ma_ke_toan, ky_tinh_phi, han_thanh_toan)
-				SELECT 'A-0101', k.ma_nv, '2026-11', DATE '2026-12-10'
+				INSERT INTO thong_bao_phi (ma_can_ho, ma_ke_toan, ky_tinh_phi, han_thanh_toan, tinh_luc)
+				SELECT 'A-0101', k.ma_nv, '2026-11', DATE '2026-12-10', now()
 				FROM ke_toan k JOIN nguoi_dung_he_thong n ON n.ma_nguoi_dung = k.ma_nguoi_dung
 				WHERE n.so_dien_thoai = '0900000004'""");
 		assertThat(soDong).isEqualTo(1);
@@ -563,6 +563,29 @@ class SchemaMigrationTest {
 		assertThat(this.jdbc.queryForObject("SELECT unaccent('Đặng Nguyễn')", String.class)).isEqualTo("Dang Nguyen");
 	}
 
+	// Spec 0024, AC-17: V27 tạo lịch sử trạng thái thẻ xe và nạp mỗi xe một dòng
+	@Test
+	void v27CoLichSuTrangThaiPhuongTienVaBangDoanTinhPhi() {
+		assertThat(this.jdbc.queryForList(
+				"SELECT conname FROM pg_constraint WHERE conrelid = 'lich_su_trang_thai_phuong_tien'::regclass",
+				String.class))
+			.contains("chk_lich_su_phuong_tien_ma", "fk_lich_su_phuong_tien", "chk_lich_su_phuong_tien_trang_thai");
+		assertThat(this.jdbc
+			.queryForList("SELECT conname FROM pg_constraint WHERE conrelid = 'doan_tinh_phi'::regclass", String.class))
+			.contains("pk_doan_tinh_phi", "chk_doan_tinh_phi_nguon", "chk_doan_tinh_phi_ban_ghi",
+					"fk_doan_tinh_phi_tbp", "fk_doan_tinh_phi_ban_ghi");
+		assertThat(this.jdbc.queryForList(
+				"SELECT conname FROM pg_constraint WHERE conrelid = 'chi_tiet_khoan_phi'::regclass", String.class))
+			.contains("chk_ctkp_bac", "chk_ctkp_khoan_phi", "uq_ctkp_thongbao_thutu", "chk_ctkp_thanhtien_nguyen")
+			.doesNotContain("fk_ctkp_bgcs");
+		assertThat(this.jdbc.queryForList(
+				"SELECT column_name FROM information_schema.columns WHERE table_name = 'thong_bao_phi'", String.class))
+			.contains("tinh_luc");
+		assertThat(this.jdbc.queryForList("SELECT indexname FROM pg_indexes WHERE tablename = 'thong_bao_phi'",
+				String.class))
+			.contains("idx_thong_bao_phi_ky");
+	}
+
 	// AC-7
 	@Test
 	void boProfileSeedTrenDatabaseDaSeedVanMigrateDuoc() {
@@ -772,9 +795,9 @@ class SchemaMigrationTest {
 
 	// AC-1, AC-3; spec 0009 thêm dang_nhap_sai_dinh_danh
 	@Test
-	void flywayTaoDuBonMuoiSauBang() {
+	void flywayTaoDuBonMuoiTamBang() {
 		List<String> bang = tenCacBang();
-		assertThat(bang).hasSize(46)
+		assertThat(bang).hasSize(48)
 			.contains("quan_tri_vien", "nhan_vien_bao_ve", "phien_dang_nhap", "yeu_cau_dat_lai_mat_khau",
 					"dang_nhap_sai_dinh_danh", "phan_cong_toa_nha", "bac_gia_bieu_phi");
 	}
@@ -799,12 +822,12 @@ class SchemaMigrationTest {
 		assertThat(cot).isEmpty();
 	}
 
-	// AC-2, AC-4: 37 bảng có tiền tố, mỗi bảng một sequence
+	// AC-2, AC-4: 38 bảng có tiền tố, mỗi bảng một sequence
 	@Test
 	void moiBangCoTienToCoMotSequence() {
 		assertThat(
 				count("SELECT count(*) FROM pg_sequences WHERE schemaname = 'public' AND sequencename LIKE 'seq\\_%'"))
-			.isEqualTo(37);
+			.isEqualTo(38);
 	}
 
 	// AC-2: mục sửa 7, mọi cột khóa ngoại có index bắt đầu bằng nó
@@ -829,10 +852,10 @@ class SchemaMigrationTest {
 				WHERE table_schema = 'public' AND collation_name = 'vi-VN-x-icu'""", String.class);
 		assertThat(cot).containsExactlyInAnyOrder("nguoi_dung_he_thong.ho_ten", "toa_nha.ten_toa_nha",
 				"khu_vuc_dung_chung.ten_khu_vuc", "bieu_phi_dich_vu.ten_bieu_phi", "chi_tiet_khoan_phi.ten_khoan_muc",
-				"tien_ich_noi_khu.ten_tien_ich", "thiet_bi_ky_thuat.ten_thiet_bi", "mau_checklist.ten_checklist",
-				"hang_muc_checklist.ten_hang_muc_kiem_tra", "ke_hoach_bao_tri.ten_ke_hoach", "tep_dinh_kem.ten_tep",
-				"phieu_yeu_cau_ho_tro.tieu_de", "thong_bao_van_hanh.tieu_de", "dot_khao_sat.tieu_de",
-				"can_ho.tien_ich_ly_do", "tep_luu_tru.ten_goc");
+				"chi_tiet_khoan_phi.ghi_chu", "tien_ich_noi_khu.ten_tien_ich", "thiet_bi_ky_thuat.ten_thiet_bi",
+				"mau_checklist.ten_checklist", "hang_muc_checklist.ten_hang_muc_kiem_tra",
+				"ke_hoach_bao_tri.ten_ke_hoach", "tep_dinh_kem.ten_tep", "phieu_yeu_cau_ho_tro.tieu_de",
+				"thong_bao_van_hanh.tieu_de", "dot_khao_sat.tieu_de", "can_ho.tien_ich_ly_do", "tep_luu_tru.ten_goc");
 	}
 
 	// AC-9
