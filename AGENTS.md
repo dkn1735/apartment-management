@@ -73,6 +73,10 @@ Declined: `claude-dev-suite@spring-mail`, `testland/qa@mailpit-testing` · MCP s
 ## Context files
 
 - [frontend/AGENTS.md](frontend/AGENTS.md) (do `next dev` tự ghi: đọc tài liệu Next.js 16 trong `node_modules/next/dist/docs/` trước khi viết code)
+- [backend/src/main/java/vn/edu/hust/chungcu/bieuphi/AGENTS.md](backend/src/main/java/vn/edu/hust/chungcu/bieuphi/AGENTS.md): biểu phí dịch vụ, phiên bản giá và quy tắc áp dụng
+- [backend/src/main/java/vn/edu/hust/chungcu/thongbaophi/AGENTS.md](backend/src/main/java/vn/edu/hust/chungcu/thongbaophi/AGENTS.md): tính, tra cứu và xem chi tiết thông báo phí
+- [frontend/src/app/(app)/bieu-phi/AGENTS.md](<frontend/src/app/(app)/bieu-phi/AGENTS.md>): giao diện danh mục, ban hành và hủy biểu phí
+- [frontend/src/app/(app)/thong-bao-phi/AGENTS.md](<frontend/src/app/(app)/thong-bao-phi/AGENTS.md>): giao diện tính phí, tra cứu và phí của cư dân
 - [backend/src/main/java/vn/edu/hust/chungcu/chiso/AGENTS.md](backend/src/main/java/vn/edu/hust/chungcu/chiso/AGENTS.md): phân hệ chỉ số (thứ tự khóa, công thức lượng ba bản, mốc kỳ trước, tổng hợp dùng chung cho UC04)
 - [backend/src/main/java/vn/edu/hust/chungcu/common/tep/AGENTS.md](backend/src/main/java/vn/edu/hust/chungcu/common/tep/AGENTS.md): kho tệp dùng chung cho nội dung đính kèm
 - [frontend/src/app/(app)/chi-so/AGENTS.md](<frontend/src/app/(app)/chi-so/AGENTS.md>): màn hình chỉ số, ghi chi số, xác minh và tổng hợp
