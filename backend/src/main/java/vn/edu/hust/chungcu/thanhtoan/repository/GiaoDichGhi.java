@@ -84,10 +84,10 @@ public class GiaoDichGhi {
 	}
 
 	/**
-	 * Tổng giao dịch chờ theo thông báo; thông báo không có giao dịch chờ vắng trong bản
-	 * đồ.
+	 * Số giao dịch chờ theo thông báo (spec 0028, thuật ngữ); thông báo không có giao
+	 * dịch chờ vắng trong bản đồ.
 	 */
-	public Map<String, BigDecimal> tongDangCho(String[] maThongBaoPhi) {
+	public Map<String, BigDecimal> tongGiaoDichCho(String[] maThongBaoPhi) {
 		Map<String, BigDecimal> ketQua = new HashMap<>();
 		this.jdbc.sql("""
 				SELECT ma_thong_bao_phi, SUM(so_tien_giao_dich) FROM giao_dich_thanh_toan
@@ -96,6 +96,48 @@ public class GiaoDichGhi {
 			ketQua.put(rs.getString(1), rs.getBigDecimal(2));
 		});
 		return ketQua;
+	}
+
+	/**
+	 * Số đang chờ (spec 0028, thuật ngữ): giao dịch chờ cộng yêu cầu cổng còn mở theo
+	 * {@code bayGio}, dùng để giữ chỗ khi lập phiếu tiền mặt (AC-4).
+	 */
+	public Map<String, BigDecimal> tongDangCho(String[] maThongBaoPhi, Instant bayGio) {
+		Map<String, BigDecimal> ketQua = new HashMap<>();
+		this.jdbc.sql("""
+				SELECT ma, SUM(tien) FROM (
+				    SELECT ma_thong_bao_phi AS ma, so_tien_giao_dich AS tien FROM giao_dich_thanh_toan
+				    WHERE ma_thong_bao_phi = ANY(:ma) AND trang_thai_giao_dich = 'Đang xác minh'
+				    UNION ALL
+				    SELECT ma_thong_bao_phi, so_tien FROM yeu_cau_thanh_toan_cong
+				    WHERE ma_thong_bao_phi = ANY(:ma) AND trang_thai = 'Chờ thanh toán' AND het_han_luc > :luc
+				) x GROUP BY ma""")
+			.param("ma", maThongBaoPhi)
+			.param("luc", bayGio.atOffset(ZoneOffset.UTC))
+			.query(rs -> {
+				ketQua.put(rs.getString(1), rs.getBigDecimal(2));
+			});
+		return ketQua;
+	}
+
+	/**
+	 * Chèn một giao dịch cổng chờ đối soát (spec 0028, AC-8), trả mã giao dịch. UNIQUE
+	 * một phần trên tham chiếu là lớp chặn cuối của IPN lặp.
+	 */
+	public String chenCong(String maThongBaoPhi, String maCuDan, String maYeuCau, BigDecimal soTien, Instant bayGio) {
+		return this.jdbc.sql("""
+				INSERT INTO giao_dich_thanh_toan (ma_thong_bao_phi, ma_cu_dan, ma_tham_chieu_hoa_don,
+				    phuong_thuc_thanh_toan, so_tien_giao_dich, thoi_gian_giao_dich, trang_thai_giao_dich,
+				    ket_qua_doi_soat)
+				VALUES (:tbp, :cuDan, :tt, 'Trực tuyến (Cổng thanh toán)', :tien, :luc, 'Đang xác minh', 'Chờ đối soát')
+				RETURNING ma_giao_dich""")
+			.param("tbp", maThongBaoPhi)
+			.param("cuDan", maCuDan)
+			.param("tt", maYeuCau)
+			.param("tien", soTien)
+			.param("luc", bayGio.atOffset(ZoneOffset.UTC))
+			.query(String.class)
+			.single();
 	}
 
 	/** Số đã thu đúng: tổng giao dịch {@code 'Thành công'} (0 nếu không có). */

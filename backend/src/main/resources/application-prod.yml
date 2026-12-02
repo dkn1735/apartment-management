@@ -27,3 +27,8 @@ app:
   tep:
     # Không có mặc định: thiếu APP_TEP_THU_MUC thì backend dừng lúc khởi động (spec 0021, AC-10)
     thu-muc: ${APP_TEP_THU_MUC:}
+  # Không có mặc định: thiếu thì backend dừng lúc khởi động (spec 0028, Configuration required)
+  thanh-toan:
+    cong: ${APP_THANH_TOAN_CONG:}
+    bien-nhan:
+      khoa: ${APP_BIEN_NHAN_KHOA:}

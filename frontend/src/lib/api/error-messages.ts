@@ -124,7 +124,9 @@ export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
   THANHTOAN_CHUA_DOI_SOAT: "Giao dịch chưa được đối soát.",
   THANHTOAN_KET_QUA_DA_DOI: "Kết quả đối soát đã thay đổi, hãy chạy đối soát lại.",
   THANHTOAN_KHONG_TIM_THAY_HOA_DON: "Giao dịch không gắn được với thông báo phí nào đang thu được.",
-  THANHTOAN_KHONG_PHAI_TIEN_MAT: "Chỉ hủy được giao dịch tiền mặt.",
+  THANHTOAN_KHONG_PHAI_TIEN_MAT: "Chỉ hủy được giao dịch tiền mặt hoặc cổng thanh toán.",
+  // Spec 0028: thanh toán trực tuyến
+  THANHTOAN_KHONG_CON_NO: "Kỳ phí này không còn khoản nào cần thanh toán.",
 };
 
 const MA_LOI_DUNG_MESSAGE_SERVER = new Set([

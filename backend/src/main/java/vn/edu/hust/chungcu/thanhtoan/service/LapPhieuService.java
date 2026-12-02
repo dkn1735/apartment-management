@@ -97,7 +97,7 @@ public class LapPhieuService {
 		Map<String, CongNo> khoa = this.congNo.khoaDeThu(ma)
 			.stream()
 			.collect(Collectors.toMap(CongNo::maThongBaoPhi, c -> c));
-		Map<String, BigDecimal> cho = this.ghi.tongDangCho(ma.toArray(String[]::new));
+		Map<String, BigDecimal> cho = this.ghi.tongDangCho(ma.toArray(String[]::new), t.bayGio());
 		List<FieldError> vuot = new ArrayList<>();
 		for (int i = 0; i < nhap.dong().size(); i++) {
 			NhapLieuThanhToan.Dong d = nhap.dong().get(i);

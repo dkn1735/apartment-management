@@ -18,9 +18,10 @@ import vn.edu.hust.chungcu.thongbaophi.dto.CongNo;
 import vn.edu.hust.chungcu.thongbaophi.service.CongNoThongBaoPhiService;
 
 /**
- * Hủy một giao dịch tiền mặt, kể cả sau khi đã gạch nợ (spec 0027, AC-12). Dòng đang xác
- * minh không đổi tiền nên không khóa thông báo; dòng đã gạch khóa thông báo rồi tính lại
- * số đã thu.
+ * Hủy một giao dịch tiền mặt hoặc cổng thanh toán, kể cả sau khi đã gạch nợ (spec 0027,
+ * AC-12; spec 0028, AC-15). Hủy không gọi cổng; hoàn tiền làm tay trên trang merchant.
+ * Dòng đang xác minh không đổi tiền nên không khóa thông báo; dòng đã gạch khóa thông báo
+ * rồi tính lại số đã thu.
  */
 @Service
 public class HuyGiaoDichService {
@@ -70,7 +71,7 @@ public class HuyGiaoDichService {
 
 	private KetQuaXacNhan trongGiaoDich(PhamViTruyCap phamVi, String maKeToan, String ma, String lyDo) {
 		GiaoDichGhi.DongGiaoDich truoc = this.ghi.doc(ma).orElseThrow(ThanhToanLoi::khongThay);
-		if (!"Tiền mặt".equals(truoc.phuongThuc())) {
+		if ("Chuyển khoản".equals(truoc.phuongThuc())) {
 			throw ThanhToanLoi.khongPhaiTienMat();
 		}
 		if ("Đã hủy".equals(truoc.trangThai()) || "Thất bại".equals(truoc.trangThai())) {

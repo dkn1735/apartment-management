@@ -29,7 +29,7 @@ To read the table on the dev DB: `docker compose exec db psql -U <user> -d <db> 
 - [x] `maHoPhien` in detail: login matches the new session family; logout and reuse match the family the cookie belonged to (try a second device: its family is untouched and not logged)
 - [x] `lyDo`: same value as the existing app log line for that branch
 - [x] `thoi_gian_ghi`: comes from the `Clock` at call time; with `MutableClock` advanced inside a tx before commit, the row keeps the earlier time
-- [x] `dia_chi_ip`: equals `getRemoteAddr()`; send `X-Forwarded-For: 198.51.100.4` through the Next.js proxy and see that IP; a 60 char value is cut to 45
+- [x] `dia_chi_ip`: equals `getRemoteAddr()`; send a fake `X-Forwarded-For: 198.51.100.4` through the Next.js proxy and see that `dia_chi_ip` is still the connection IP (spec 0029); a 60 char value is cut to 45
 - [x] `request_id`: equals the `X-Request-Id` response header; send your own valid id and see it stored
 
 ## Acceptance-criteria coverage

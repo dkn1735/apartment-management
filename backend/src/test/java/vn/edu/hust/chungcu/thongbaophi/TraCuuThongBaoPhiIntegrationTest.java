@@ -182,7 +182,7 @@ class TraCuuThongBaoPhiIntegrationTest extends TinhPhiTestBase {
 		assertThat(ct.get("soNgayQuaHan").asInt()).isEqualTo(185);
 		assertThat(ct.get("hoTenKeToan").isNull()).isFalse();
 		JsonNode su = ct.get("lichSuNop");
-		assertThat(su.size()).isEqualTo(3);
+		assertThat(su.size()).isEqualTo(4);
 		assertThat(su.get(0).get("trangThaiGiaoDich").asString()).isEqualTo("Thất bại");
 		assertThat(su.get(0).get("ketQuaDoiSoat").asString()).isEqualTo("Chờ đối soát");
 		assertThat(su.get(1).get("trangThaiGiaoDich").asString()).isEqualTo("Thành công");
@@ -195,6 +195,9 @@ class TraCuuThongBaoPhiIntegrationTest extends TinhPhiTestBase {
 		assertThat(su.get(1).get("soPhieu").asString()).isEqualTo("PT90000002");
 		assertThat(su.get(2).get("soPhieu").asString()).isEqualTo("PT90000003");
 		assertThat(su.get(2).get("trangThaiGiaoDich").asString()).isEqualTo("Đang xác minh");
+		// Spec 0028, AC-18: giao dịch cổng của dữ liệu mẫu đứng cuối lịch sử
+		assertThat(su.get(3).get("trangThaiGiaoDich").asString()).isEqualTo("Đang xác minh");
+		assertThat(su.get(3).get("soTien").decimalValue()).isEqualByComparingTo(new BigDecimal("204000"));
 		assertThat(
 				data(lay(this.keToan, BASE + "/" + ma("A-0201", "2026-04")).andExpect(status().isOk())).get("lichSuNop")
 					.isArray())
@@ -261,14 +264,14 @@ class TraCuuThongBaoPhiIntegrationTest extends TinhPhiTestBase {
 		assertThat(maCanKy(nhanVien)).contains("A-0201/2026-04");
 		JsonNode ctNv = data(lay(token, BASE + "/" + ma("A-0101", "2026-04")).andExpect(status().isOk()));
 		assertThat(ctNv.get("hoTenKeToan").isNull()).isFalse();
-		assertThat(ctNv.get("lichSuNop").size()).isEqualTo(3);
+		assertThat(ctNv.get("lichSuNop").size()).isEqualTo(4);
 		assertThat(ctNv.get("lichSuNop").get(0).get("hoTenNguoiNop").isNull()).isFalse();
 		JsonNode cuDan = data(lay(token, BASE, "cuaToi", "true").andExpect(status().isOk()));
 		assertThat(maCanKy(cuDan)).containsExactly("A-0101/2026-04", "A-0101/2026-03");
 		JsonNode ctCd = data(
 				lay(token, BASE + "/" + ma("A-0101", "2026-04"), "cuaToi", "true").andExpect(status().isOk()));
 		assertThat(ctCd.get("hoTenKeToan").isNull()).isTrue();
-		assertThat(ctCd.get("lichSuNop").size()).isEqualTo(2);
+		assertThat(ctCd.get("lichSuNop").size()).isEqualTo(3);
 		assertThat(ctCd.get("lichSuNop").get(0).get("trangThaiGiaoDich").asString()).isEqualTo("Thành công");
 		assertThat(ctCd.get("lichSuNop").get(0).get("hoTenNguoiNop").isNull()).isTrue();
 		ctCd.get("doan").forEach(d -> assertThat(d.get("maBanGhi").isNull()).isTrue());

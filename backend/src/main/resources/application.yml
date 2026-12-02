@@ -62,7 +62,9 @@ spring:
 
 server:
   port: 8080
-  forward-headers-strategy: framework
+  # IP người gọi là địa chỉ kết nối TCP (spec 0029). Không tin X-Forwarded-For: Next.js
+  # chuyển nguyên header của trình duyệt nên giá trị đó giả được.
+  forward-headers-strategy: none
   tomcat:
     # Đọc bỏ phần body còn lại để client nhận được response 413 thay vì bị cắt kết nối
     max-swallow-size: 32MB
@@ -120,6 +122,16 @@ app:
     # Job chuyển hồ sơ cư trú quá ngày kết thúc sang Hết hiệu lực (spec 0014), theo
     # app.timezone; còn chạy bù một lần khi khởi động
     residency-expiry-cron: "0 5 0 * * *"
+  thanh-toan:
+    # Cổng thanh toán (spec 0028): gia-lap cho dev và demo, vnpay cho sandbox VNPAY
+    cong: ${APP_THANH_TOAN_CONG:gia-lap}
+    vnpay:
+      tmn-code: ${VNPAY_TMN_CODE:}
+      hash-secret: ${VNPAY_HASH_SECRET:}
+      pay-url: ${VNPAY_PAY_URL:https://sandbox.vnpayment.vn/paymentv2/vpcpay.html}
+    bien-nhan:
+      # Khóa HMAC biên nhận; giá trị mặc định chỉ dùng cho dev, prod bắt buộc APP_BIEN_NHAN_KHOA
+      khoa: ${APP_BIEN_NHAN_KHOA:dev-only-bien-nhan-khoa-khong-dung-that-0123456789}
   thongbaophi:
     # Tác vụ gửi thư báo phí đọc bảng hàng đợi thu_bao_phi (spec 0026)
     gui-thu:

@@ -211,7 +211,7 @@ final class NhapLieuThanhToan {
 	}
 
 	/** Giá trị không phải chuỗi (số, object) được coi là sai định dạng. */
-	private static String chuoi(JsonNode node) {
+	static String chuoi(JsonNode node) {
 		if (node == null || node.isNull()) {
 			return null;
 		}
@@ -219,7 +219,7 @@ final class NhapLieuThanhToan {
 	}
 
 	/** Body phải là object JSON. */
-	private static JsonNode docObject(JsonMapper json, byte[] body) {
+	static JsonNode docObject(JsonMapper json, byte[] body) {
 		if (body == null || body.length == 0) {
 			throw ThanhToanLoi.duLieuKhongHopLe(List.of());
 		}

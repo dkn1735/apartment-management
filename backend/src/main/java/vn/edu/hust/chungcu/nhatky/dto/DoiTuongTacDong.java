@@ -93,6 +93,13 @@ public record DoiTuongTacDong(String loai, String ma) {
 		return new DoiTuongTacDong("GiaoDichThanhToan", maGiaoDich);
 	}
 
+	/**
+	 * Yêu cầu thanh toán cổng {@code YeuCauThanhToanCong:<maYeuCau>} (spec 0028, AC-16).
+	 */
+	public static DoiTuongTacDong yeuCauThanhToanCong(String maYeuCau) {
+		return new DoiTuongTacDong("YeuCauThanhToanCong", maYeuCau);
+	}
+
 	@Override
 	public String toString() {
 		return dang(this.loai, this.ma);

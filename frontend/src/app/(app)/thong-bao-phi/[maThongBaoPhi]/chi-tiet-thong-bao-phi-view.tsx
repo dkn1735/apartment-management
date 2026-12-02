@@ -50,6 +50,7 @@ export function ChiTietThongBaoPhiView({ cheDo = "nhan-vien" }: ChiTietThongBaoP
   const duongDanGoc = laCuDan ? "/phi-cua-toi" : "/thong-bao-phi";
   const hoSo = useHoSo();
   const laKeToan = !laCuDan && (hoSo.data?.vaiTro?.includes("KE_TOAN") ?? false);
+  const coQuyenBienNhan = laCuDan || (hoSo.data?.vaiTro?.includes("KE_TOAN") ?? false);
 
   const params = useParams<{ maThongBaoPhi: string }>();
   const maThongBaoPhi = decodeURIComponent(params.maThongBaoPhi ?? "");
@@ -308,6 +309,7 @@ export function ChiTietThongBaoPhiView({ cheDo = "nhan-vien" }: ChiTietThongBaoP
                       <TableHead scope="col">Trạng thái</TableHead>
                       {!laCuDan && <TableHead scope="col">Đối soát</TableHead>}
                       {!laCuDan && <TableHead scope="col">Người nộp</TableHead>}
+                      {coQuyenBienNhan && <TableHead scope="col">Biên nhận</TableHead>}
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -348,6 +350,20 @@ export function ChiTietThongBaoPhiView({ cheDo = "nhan-vien" }: ChiTietThongBaoP
                           </TableCell>
                         )}
                         {!laCuDan && <TableCell>{hienThiNguoiNop(gd)}</TableCell>}
+                        {coQuyenBienNhan && (
+                          <TableCell>
+                            {gd.trangThaiGiaoDich === "Thành công" ? (
+                              <Link
+                                href={`/bien-nhan/${encodeURIComponent(gd.maGiaoDich)}`}
+                                className="font-medium text-primary underline underline-offset-4 hover:text-primary-hover"
+                              >
+                                Biên nhận
+                              </Link>
+                            ) : (
+                              EMPTY_VALUE
+                            )}
+                          </TableCell>
+                        )}
                       </TableRow>
                     ))}
                   </TableBody>

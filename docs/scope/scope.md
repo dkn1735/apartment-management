@@ -620,8 +620,8 @@ spec [0028](../specs/0028-thanh-toan-truc-tuyen/index.md) · cần tính năng 3
   - [x] Trang biên nhận, link biên nhận và nút hủy cổng ở `/doi-soat` (AC-22, AC-23)
 - [x] Verify it: `/check verify thanh toán trực tuyến (UC05)`
 - [x] Test it: `/test thanh toán trực tuyến (UC05)`
-- [ ] Review it (fresh model): `/check review thanh toán trực tuyến (UC05)`
-- [ ] Document it: `/document thanh toán trực tuyến (UC05)`
+- [x] Review it (fresh model): `/check review thanh toán trực tuyến (UC05)`
+- [x] Document it: `/document thanh toán trực tuyến (UC05)`
 
 ## Deferred
 

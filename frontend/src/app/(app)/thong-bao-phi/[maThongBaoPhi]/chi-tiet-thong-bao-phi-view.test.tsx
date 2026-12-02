@@ -277,4 +277,26 @@ describe("ChiTietThongBaoPhiView (spec 0024 AC-23, spec 0025 AC-17, AC-19)", () 
     renderView("cu-dan");
     await waitFor(() => expect(screen.queryAllByRole("link", { name: /Thu tiền mặt/i })).toHaveLength(1));
   });
+
+  it("hiện link Biên nhận cho cư dân và kế toán trên dòng Thành công, ẩn với BQT (spec 0028 AC-22)", async () => {
+    hoSoState.vaiTro = ["KE_TOAN"];
+    get.mockResolvedValueOnce(CHI_TIET_MAU);
+    const rKeToan = renderView("nhan-vien");
+    const linkKeToan = await screen.findByRole("link", { name: "Biên nhận" });
+    expect(linkKeToan).toHaveAttribute("href", "/bien-nhan/GD00000002");
+    rKeToan.unmount();
+
+    hoSoState.vaiTro = ["CU_DAN"];
+    get.mockResolvedValueOnce(CHI_TIET_MAU);
+    const rCuDan = renderView("cu-dan");
+    const linkCuDan = await screen.findByRole("link", { name: "Biên nhận" });
+    expect(linkCuDan).toHaveAttribute("href", "/bien-nhan/GD00000002");
+    rCuDan.unmount();
+
+    hoSoState.vaiTro = ["BAN_QUAN_TRI"];
+    get.mockResolvedValueOnce(CHI_TIET_MAU);
+    renderView("nhan-vien");
+    await screen.findByRole("heading", { name: "Lịch sử nộp" });
+    expect(screen.queryByRole("link", { name: "Biên nhận" })).not.toBeInTheDocument();
+  });
 });

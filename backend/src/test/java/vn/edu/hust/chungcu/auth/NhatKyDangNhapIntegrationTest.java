@@ -86,6 +86,24 @@ class NhatKyDangNhapIntegrationTest {
 		assertThat((String) d.get("ma_log")).matches("^LOG[0-9]{8}$");
 	}
 
+	// Spec 0029, AC-2: IP là địa chỉ kết nối, không phải X-Forwarded-For
+	@Test
+	void ipLaDiaChiKetNoiKhongPhaiXForwardedFor() throws Exception {
+		TaiKhoanThu.TaiKhoan tk = taoTaiKhoan("Hoạt động");
+		MvcResult result = this.mockMvc.perform(AuthApi.loginRequest(tk.soDienThoai(), AuthApi.MAT_KHAU_SEED)
+			.header("X-Request-Id", this.requestId)
+			.header("X-Forwarded-For", "9.9.9.9")
+			.with(request -> {
+				request.setRemoteAddr("10.0.0.5");
+				return request;
+			})).andExpect(status().isOk()).andReturn();
+		UUID hoPhien = new PhienDb(this.jdbc).hoPhien(AuthApi.cookieValue(result, "refresh_token").orElseThrow());
+		assertThat(this.jdbc.queryForObject("SELECT dia_chi_ip FROM phien_dang_nhap WHERE ma_ho_phien = ?",
+				String.class, hoPhien))
+			.isEqualTo("10.0.0.5");
+		assertThat(this.nhatKy.theoRequest(this.requestId).getFirst().get("dia_chi_ip")).isEqualTo("10.0.0.5");
+	}
+
 	// AC-2: sai mật khẩu với tài khoản có thật
 	@Test
 	void saiMatKhauGhiSaiThongTin() throws Exception {
