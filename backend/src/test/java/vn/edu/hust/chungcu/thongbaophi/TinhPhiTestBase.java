@@ -114,6 +114,8 @@ abstract class TinhPhiTestBase {
 	void don() {
 		this.jdbc.update("DELETE FROM doan_tinh_phi");
 		this.jdbc.update("DELETE FROM giao_dich_thanh_toan WHERE ma_tham_chieu_hoa_don LIKE 'THU-%'");
+		this.jdbc.update("DELETE FROM thu_bao_phi WHERE ma_thong_bao_phi IN "
+				+ "(SELECT ma_thong_bao_phi FROM thong_bao_phi WHERE " + NGOAI_DU_LIEU_MAU + ")");
 		this.jdbc.update("DELETE FROM chi_tiet_khoan_phi WHERE ma_thong_bao_phi IN "
 				+ "(SELECT ma_thong_bao_phi FROM thong_bao_phi WHERE " + NGOAI_DU_LIEU_MAU + ")");
 		this.jdbc.update("DELETE FROM thong_bao_phi WHERE " + NGOAI_DU_LIEU_MAU);

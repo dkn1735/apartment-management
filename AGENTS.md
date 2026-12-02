@@ -80,5 +80,7 @@ Declined: `claude-dev-suite@spring-mail`, `testland/qa@mailpit-testing` · MCP s
 - [backend/src/main/java/vn/edu/hust/chungcu/chiso/AGENTS.md](backend/src/main/java/vn/edu/hust/chungcu/chiso/AGENTS.md): phân hệ chỉ số (thứ tự khóa, công thức lượng ba bản, mốc kỳ trước, tổng hợp dùng chung cho UC04)
 - [backend/src/main/java/vn/edu/hust/chungcu/common/tep/AGENTS.md](backend/src/main/java/vn/edu/hust/chungcu/common/tep/AGENTS.md): kho tệp dùng chung cho nội dung đính kèm
 - [frontend/src/app/(app)/chi-so/AGENTS.md](<frontend/src/app/(app)/chi-so/AGENTS.md>): màn hình chỉ số, ghi chi số, xác minh và tổng hợp
+- [backend/src/main/java/vn/edu/hust/chungcu/thanhtoan/AGENTS.md](backend/src/main/java/vn/edu/hust/chungcu/thanhtoan/AGENTS.md): thu tiền mặt, đối soát, gạch nợ và tra cứu phiếu
+- [frontend/src/app/(app)/doi-soat/AGENTS.md](<frontend/src/app/(app)/doi-soat/AGENTS.md>): giao diện thu tiền mặt, đối soát, xác nhận và hủy giao dịch
 
 _Drafted by /audit from the repo, worth a quick human pass. Edit freely: once a line stops matching this draft, later runs treat it as curated and will flag rather than overwrite it._

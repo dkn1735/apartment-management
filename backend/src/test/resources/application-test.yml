@@ -5,6 +5,10 @@ app:
   public-url: http://localhost:3000
   mail:
     from: Chung cư (test) <no-reply@chungcu.test>
+  # Test gửi thư báo phí chỉ bằng sự kiện sau commit; job lưới an toàn chỉ chạy một lần lúc khởi động
+  thongbaophi:
+    gui-thu:
+      chu-ky: PT24H
   security:
     jwt-secret: test-only-secret-not-for-real-use-0123456789
     bcrypt-cost: 4

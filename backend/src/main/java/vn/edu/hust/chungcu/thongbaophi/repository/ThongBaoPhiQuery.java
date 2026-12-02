@@ -26,10 +26,14 @@ public class ThongBaoPhiQuery {
 	public record TheoKy(String maThongBaoPhi, String maCanHo, String trangThaiPhatHanh) {
 	}
 
-	/** Một thông báo; {@code maKeToan} chỉ dùng cho chi tiết. */
+	/**
+	 * Một thông báo; {@code maKeToan}, {@code phatHanhLuc} và {@code maKeToanPhatHanh}
+	 * chỉ dùng cho chi tiết.
+	 */
 	public record Dong(String maThongBaoPhi, String maCanHo, String kyTinhPhi, BigDecimal tong, BigDecimal daThu,
 			BigDecimal duNo, LocalDate ngayPhatHanh, LocalDate han, String trangThaiPhatHanh, String trangThaiThanhToan,
-			Integer soNgayQuaHan, boolean coGhiChu, Instant tinhLuc, String maKeToan) {
+			Integer soNgayQuaHan, boolean coGhiChu, Instant tinhLuc, String maKeToan, Instant phatHanhLuc,
+			String maKeToanPhatHanh) {
 	}
 
 	/**
@@ -43,9 +47,14 @@ public class ThongBaoPhiQuery {
 	public record Tong(long soThongBao, BigDecimal phaiThu, BigDecimal daThu, BigDecimal duNo) {
 	}
 
-	/** Một giao dịch nộp tiền của thông báo. */
-	public record GiaoDich(String maGiaoDich, Instant thoiGian, BigDecimal soTien, String phuongThuc, String trangThai,
-			String ketQuaDoiSoat, String maCuDan) {
+	/**
+	 * Ảnh chụp công nợ của một thông báo cho {@code thanhtoan} (spec 0027);
+	 * {@code trangThaiThanhToan} là cột, {@code trangThaiHienThi} suy ra theo
+	 * {@code homNay}.
+	 */
+	public record CongNoDong(String maThongBaoPhi, String maCanHo, String kyTinhPhi, String trangThaiPhatHanh,
+			LocalDate han, BigDecimal tong, BigDecimal daThu, BigDecimal duNo, String trangThaiThanhToan,
+			String trangThaiHienThi) {
 	}
 
 	/** Khóa sắp xếp của API sang cột, cố định (không ghép chuỗi từ đầu vào). */
@@ -88,8 +97,14 @@ public class ThongBaoPhiQuery {
 			SELECT t.ma_thong_bao_phi, t.ma_can_ho, t.ky_tinh_phi, t.tong_tien_phai_thu, t.so_tien_da_thu,
 			       t.du_no_con_lai, t.ngay_phat_hanh, t.han_thanh_toan, t.trang_thai_phat_hanh,
 			       t.tt_hien_thi, t.so_ngay_qua_han, t.tinh_luc, t.ma_ke_toan,
+			       t.phat_hanh_luc, t.ma_ke_toan_phat_hanh,
 			       EXISTS (SELECT 1 FROM chi_tiet_khoan_phi c
 			               WHERE c.ma_thong_bao_phi = t.ma_thong_bao_phi AND c.ghi_chu IS NOT NULL) AS co_ghi_chu
+			FROM""" + " " + BANG;
+
+	private static final String CONG_NO = """
+			SELECT t.ma_thong_bao_phi, t.ma_can_ho, t.ky_tinh_phi, t.trang_thai_phat_hanh, t.han_thanh_toan,
+			       t.tong_tien_phai_thu, t.so_tien_da_thu, t.du_no_con_lai, t.trang_thai_thanh_toan, t.tt_hien_thi
 			FROM""" + " " + BANG;
 
 	private final JdbcClient jdbc;
@@ -131,29 +146,36 @@ public class ThongBaoPhiQuery {
 			.list();
 	}
 
+	/** Công nợ của các thông báo theo mã, không khóa (spec 0027). */
+	public List<CongNoDong> congNoTheoMa(String[] ma, LocalDate homNay) {
+		return this.jdbc.sql(CONG_NO + "WHERE t.ma_thong_bao_phi = ANY(:ma) ORDER BY t.ma_thong_bao_phi")
+			.param("ma", ma)
+			.param("homNay", homNay)
+			.query(ThongBaoPhiQuery::congNo)
+			.list();
+	}
+
+	/**
+	 * Thông báo thu được còn nợ của một căn, kỳ cũ trước (spec 0027, AC-15): đã phát hành
+	 * rộng, tổng lớn hơn 0 và dư nợ lớn hơn 0.
+	 */
+	public List<CongNoDong> congNoCuaCan(String maCanHo, LocalDate homNay) {
+		return this.jdbc.sql(CONG_NO + """
+				WHERE t.ma_can_ho = :canHo AND t.trang_thai_phat_hanh <> 'Bản nháp' AND t.tong_tien_phai_thu > 0
+				  AND t.du_no_con_lai > 0
+				ORDER BY t.ky_tinh_phi ASC, t.ma_thong_bao_phi ASC""")
+			.param("canHo", maCanHo)
+			.param("homNay", homNay)
+			.query(ThongBaoPhiQuery::congNo)
+			.list();
+	}
+
 	public Optional<Dong> cua(String maThongBaoPhi, LocalDate homNay) {
 		return this.jdbc.sql(CHON + "WHERE t.ma_thong_bao_phi = :ma")
 			.param("ma", maThongBaoPhi)
 			.param("homNay", homNay)
 			.query(ThongBaoPhiQuery::dong)
 			.optional();
-	}
-
-	/**
-	 * Giao dịch của thông báo theo thời gian; {@code trangThai} rỗng là mọi trạng thái.
-	 */
-	public List<GiaoDich> giaoDich(String maThongBaoPhi, String[] trangThai) {
-		return this.jdbc.sql("""
-				SELECT ma_giao_dich, thoi_gian_giao_dich, so_tien_giao_dich, phuong_thuc_thanh_toan,
-				       trang_thai_giao_dich, ket_qua_doi_soat, ma_cu_dan
-				FROM giao_dich_thanh_toan
-				WHERE ma_thong_bao_phi = :ma AND (cardinality(:tt) = 0 OR trang_thai_giao_dich = ANY(:tt))
-				ORDER BY thoi_gian_giao_dich ASC, ma_giao_dich ASC""")
-			.param("ma", maThongBaoPhi)
-			.param("tt", trangThai)
-			.query((rs, n) -> new GiaoDich(rs.getString(1), rs.getTimestamp(2).toInstant(), rs.getBigDecimal(3),
-					rs.getString(4), rs.getString(5), rs.getString(6), rs.getString(7)))
-			.list();
 	}
 
 	public List<DongKhoan> dongChiTiet(String maThongBaoPhi) {
@@ -202,13 +224,21 @@ public class ThongBaoPhiQuery {
 		return "ORDER BY " + String.join(", ", khoa) + " ";
 	}
 
+	private static CongNoDong congNo(ResultSet rs, int n) throws SQLException {
+		return new CongNoDong(rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4),
+				rs.getObject(5, LocalDate.class), rs.getBigDecimal(6), rs.getBigDecimal(7), rs.getBigDecimal(8),
+				rs.getString(9), rs.getString(10));
+	}
+
 	private static Dong dong(ResultSet rs, int n) throws SQLException {
 		return new Dong(rs.getString("ma_thong_bao_phi"), rs.getString("ma_can_ho"), rs.getString("ky_tinh_phi"),
 				rs.getBigDecimal("tong_tien_phai_thu"), rs.getBigDecimal("so_tien_da_thu"),
 				rs.getBigDecimal("du_no_con_lai"), rs.getObject("ngay_phat_hanh", LocalDate.class),
 				rs.getObject("han_thanh_toan", LocalDate.class), rs.getString("trang_thai_phat_hanh"),
 				rs.getString("tt_hien_thi"), (Integer) rs.getObject("so_ngay_qua_han"), rs.getBoolean("co_ghi_chu"),
-				rs.getTimestamp("tinh_luc").toInstant(), rs.getString("ma_ke_toan"));
+				rs.getTimestamp("tinh_luc").toInstant(), rs.getString("ma_ke_toan"),
+				(rs.getTimestamp("phat_hanh_luc") == null) ? null : rs.getTimestamp("phat_hanh_luc").toInstant(),
+				rs.getString("ma_ke_toan_phat_hanh"));
 	}
 
 }

@@ -26,18 +26,18 @@ export function AppShell({ nav, userSlot, navPending, children }: AppShellProps)
     <div className="min-h-dvh">
       <a
         href="#noi-dung"
-        className="sr-only z-50 rounded-full bg-surface-dark px-4 py-2 text-on-dark no-underline focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:text-on-dark"
+        className="sr-only z-50 rounded-full bg-surface-dark px-4 py-2 text-on-dark no-underline focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:text-on-dark print:hidden"
       >
         Bỏ qua, tới nội dung chính
       </a>
-      <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col gap-6 overflow-y-auto border-r bg-background px-3 py-5 lg:flex">
+      <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col gap-6 overflow-y-auto border-r bg-background px-3 py-5 lg:flex print:hidden">
         <div className="px-3">
           <Brand />
         </div>
         {menu}
       </aside>
-      <div className="flex min-h-dvh flex-col lg:pl-64">
-        <header className="sticky top-0 z-40 flex h-16 items-center gap-3 border-b bg-background px-4 sm:px-6">
+      <div className="flex min-h-dvh flex-col lg:pl-64 print:pl-0">
+        <header className="sticky top-0 z-40 flex h-16 items-center gap-3 border-b bg-background px-4 sm:px-6 print:hidden">
           <MobileNav title={<Brand />}>{menu}</MobileNav>
           <Brand className="min-w-0 lg:hidden" />
           <div className="ml-auto flex items-center gap-3">{userSlot}</div>
@@ -45,7 +45,7 @@ export function AppShell({ nav, userSlot, navPending, children }: AppShellProps)
         <main
           id="noi-dung"
           tabIndex={-1}
-          className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-8 focus:outline-none sm:px-6"
+          className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-8 focus:outline-none sm:px-6 print:max-w-none print:p-0"
         >
           {children}
         </main>

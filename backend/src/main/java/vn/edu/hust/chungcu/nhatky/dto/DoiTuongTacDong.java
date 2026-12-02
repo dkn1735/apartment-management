@@ -78,6 +78,21 @@ public record DoiTuongTacDong(String loai, String ma) {
 		return new DoiTuongTacDong("KyTinhPhi", kyTinhPhi);
 	}
 
+	/** Thông báo phí {@code ThongBaoPhi:<maThongBaoPhi>} (spec 0026, AC-16). */
+	public static DoiTuongTacDong thongBaoPhi(String maThongBaoPhi) {
+		return new DoiTuongTacDong("ThongBaoPhi", maThongBaoPhi);
+	}
+
+	/** Phiếu thu {@code PhieuThu:<soPhieu>} (spec 0027, AC-17). */
+	public static DoiTuongTacDong phieuThu(String soPhieu) {
+		return new DoiTuongTacDong("PhieuThu", soPhieu);
+	}
+
+	/** Giao dịch thanh toán {@code GiaoDichThanhToan:<maGiaoDich>} (spec 0027, AC-17). */
+	public static DoiTuongTacDong giaoDichThanhToan(String maGiaoDich) {
+		return new DoiTuongTacDong("GiaoDichThanhToan", maGiaoDich);
+	}
+
 	@Override
 	public String toString() {
 		return dang(this.loai, this.ma);

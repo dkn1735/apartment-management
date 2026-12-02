@@ -42,7 +42,7 @@ Tài liệu nguồn: `sql/database_schema_quan_ly_chung_cu.sql` (38 bảng) và 
 | 27  | Tính thông báo phí kỳ (bản nháp)     | Slice 23   | done        |
 | 28  | Tra cứu thông báo phí                | Slice 24   | done        |
 | 29  | Phát hành thông báo phí hàng loạt    | Slice 25   | done        |
-| 30  | Thu tiền mặt, đối soát & gạch nợ     | Slice 26   | planned     |
+| 30  | Thu tiền mặt, đối soát & gạch nợ     | Slice 26   | in-progress |
 
 ## Foundations
 
@@ -574,12 +574,27 @@ spec [0026](../specs/0026-phat-hanh-thong-bao-phi/index.md) · code in `backend/
 
 ## Slice 26: Thu tiền mặt, đối soát & gạch nợ
 
-### 30. Thu tiền mặt, đối soát & gạch nợ · needs a decision · GA
+### 30. Thu tiền mặt, đối soát & gạch nợ · in-progress · GA
 
 Kế toán lập phiếu thu tiền mặt tại quầy (`API-UC04-07`), chạy đối soát để phân loại Khớp, Chênh lệch, Chưa tìm thấy hóa đơn (`API-UC04-08`), rồi xác nhận kết quả để cập nhật số đã thu và gạch nợ (`API-UC04-09`). Đợt này chỉ đối soát giao dịch tiền mặt; thanh toán trực tuyến (UC05) làm sau và sẽ cắm vào cùng bảng giao dịch, nên spec phải để chỗ cho nguồn giao dịch thứ hai. Cần chốt cách xử lý nộp thiếu, nộp thừa, thu cho nhiều kỳ cùng lúc, hủy hoặc đảo phiếu thu, và việc kế toán duyệt kết quả chênh lệch.
 **Done when:** kế toán lập được phiếu thu tiền mặt cho một thông báo; đối soát phân loại đúng ba loại; xác nhận xong thì số đã thu và dư nợ cập nhật đúng, thông báo đủ tiền chuyển sang "Đã thanh toán"; xác nhận lặp hoặc đồng thời không gạch nợ hai lần; mọi bước có nhật ký kiểm toán.
 
-- [ ] Design it (spec): `/architect thu tiền mặt, đối soát & gạch nợ`
+spec [0027](../specs/0027-thu-tien-doi-soat-gach-no/index.md)
+
+- [x] Design it (spec): `/architect thu tiền mặt, đối soát & gạch nợ`
+- [x] Build backend: `/develop thu tiền mặt, đối soát & gạch nợ backend` (code in `backend/src/main/java/vn/edu/hust/chungcu/thanhtoan`)
+  - [x] Nền: `V29` (cột, nạp dữ liệu cũ, CHECK, `seq_phieu_thu`), seed `PT9000000n`, `CongNoThongBaoPhiService` và sửa thứ tự UPDATE của phát hành, gửi lại (AC-18, AC-19)
+  - [x] Đường mỏng: gói `thanhtoan`, lập phiếu, chạy đối soát, xác nhận dưới khóa, tính lại số đã thu, nhật ký (AC-1, AC-3, AC-6 đến AC-10, AC-17)
+  - [x] Làm dày: nhiều dòng, chặn nộp thừa, `khoaYeuCau`, test đồng thời, hủy kể cả sau gạch nợ (AC-2, AC-4, AC-5, AC-11, AC-12)
+  - [x] Tra cứu: danh sách, số tổng, phiếu, chuẩn bị lập phiếu, chuyển lịch sử nộp sang `thanhtoan`, coverage và OpenAPI (AC-13 đến AC-16)
+- [x] Verify backend: `/check verify thu tiền mặt, đối soát & gạch nợ backend`
+- [x] Build frontend: `/develop thu tiền mặt, đối soát & gạch nợ frontend` (code in `frontend/src/app/(app)/doi-soat`, `frontend/src/lib/doi-soat.ts`)
+  - [x] `/doi-soat`: bảng, bộ lọc, ô tổng, chạy đối soát, hộp thoại xác nhận và hủy (AC-20, AC-21, AC-24)
+  - [x] Lập phiếu, phiếu in được, lối tắt từ chi tiết thông báo phí, câu lỗi mới (AC-22, AC-23, AC-24)
+- [x] Verify it: `/check verify thu tiền mặt, đối soát & gạch nợ`
+- [x] Test it: `/test thu tiền mặt, đối soát & gạch nợ`
+- [x] Review it (fresh model): `/check review thu tiền mặt, đối soát & gạch nợ`
+- [x] Document it: `/document thu tiền mặt, đối soát & gạch nợ`
 
 ## Deferred
 
@@ -588,12 +603,13 @@ Ngoài phạm vi đợt này, ghi lại để kế hoạch trung thực. Mỗi p
 - **Giới hạn đăng nhập theo IP**: chống dò rải trên nhiều tài khoản và giảm việc cố tình khóa tài khoản người khác; cần chốt có tin `X-Forwarded-For` sau proxy hay không · needs a decision · from spec 0009
 - **Mở, chốt và ghi bù kỳ chỉ số**: kỳ hiện tính theo tháng đang chạy, nên tháng bị lỡ không ghi bù được; làm khi cần khóa sổ kỳ hoặc ghi muộn (ngoài 81 API) · needs a decision · from UC03
 - **Cư dân xem lịch sử tiêu thụ**: cư dân xem chỉ số và lượng điện, nước của căn mình qua các kỳ (ngoài 81 API) · needs a decision · from UC03
-- **Điều chỉnh hoặc thu hồi thông báo phí đã phát hành**: sửa sai sót sau phát hành khi chưa có giao dịch, kèm email đính chính (ngoài 81 API); quyết định cùng tính năng 30 vì đụng tới giao dịch · needs a decision · from spec 0026
+- **Điều chỉnh hoặc thu hồi thông báo phí đã phát hành**: sửa sai sót sau phát hành khi chưa có giao dịch, kèm email đính chính (ngoài 81 API); tính năng 30 đã để lại luật nối (chỉ thu hồi thông báo không có giao dịch nào ngoài 'Đã hủy') · needs a decision · from spec 0026, spec 0027
 - **Hủy quyết định xác minh chỉ số**: BQL hoàn tác một lần duyệt hoặc từ chối nhầm; hiện không làm được, phải sửa trong database · needs a decision · from spec 0019
 - **Siết kho tệp dùng chung**: giới hạn số tệp chưa gắn mỗi người, job đối chiếu tệp lạc trên đĩa, quy định thời gian giữ ảnh và hướng dẫn sao lưu volume `tep-data-prod` · needs a decision · from spec 0021
 - **BQL xem ảnh cũ đã thay của bản ghi chỉ số**: hiện ảnh cũ chỉ còn trên đĩa và trong nhật ký (ngoài 81 API) · needs a decision · from spec 0021
 - **Xuất tổng hợp chỉ số ra tệp**: kế toán tải tổng hợp của kỳ và tòa ra CSV (ngoài 81 API) · needs a decision · from spec 0020
 - **Lượng đồng hồ khu vực chung**: kế toán xem lượng của đồng hồ khu vực dùng chung để đối chiếu tổng tòa hoặc phân bổ (ngoài 81 API) · needs a decision · from spec 0020
+- **Khóa sổ thu tiền theo ngày**: không cho hủy giao dịch đã gạch nợ sau khi chốt quỹ cuối ngày; hiện hủy được bất kỳ lúc nào, chỉ có nhật ký làm chốt chặn · needs a decision · from spec 0027
 - **UC05 Thanh toán trực tuyến**: cổng thanh toán, webhook, biên nhận (5 API); giao dịch trực tuyến cắm vào bảng đối soát của tính năng 30 · needs a decision · GA
 - **UC06 Service Desk**: ticket cư dân, tệp đính kèm (4 API) · needs a decision
 - **UC07 Điều phối & nghiệm thu SLA**: giao việc, tạm hoãn, đánh giá (7 API) · needs a decision

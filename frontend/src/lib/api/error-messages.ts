@@ -109,6 +109,22 @@ export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
     "Số liệu của đồng hồ này đã được dùng để lập thông báo phí, không thể duyệt làm thay đổi lượng tiêu thụ.",
   CHISO_KY_DA_TINH_PHI:
     "Kỳ của ngày đã chọn đã lập thông báo phí. Vui lòng chọn ngày trong tháng hiện tại hoặc một kỳ chưa tính phí.",
+  // Spec 0026: phát hành thông báo phí hàng loạt
+  THONGBAOPHI_HAN_DA_QUA: "Có thông báo đã quá hạn thanh toán. Vui lòng chọn hạn thanh toán mới cho cả lô.",
+  THONGBAOPHI_CHUA_PHAT_HANH: "Thông báo phí chưa phát hành.",
+  THONGBAOPHI_DANG_GUI: "Thông báo phí đang được gửi, vui lòng chờ gửi xong rồi thử lại.",
+  THONGBAOPHI_KHONG_NGUOI_NHAN: "Căn hộ không có cư dân nào có tài khoản đang hoạt động để nhận thông báo.",
+  // Spec 0027: thu tiền mặt, đối soát và gạch nợ
+  THANHTOAN_KHAC_CAN_HO: "Thông báo phí không thuộc căn hộ đã chọn.",
+  THANHTOAN_CHUA_PHAT_HANH: "Thông báo phí chưa phát hành hoặc không có khoản phải thu.",
+  THANHTOAN_NGUOI_NOP_KHONG_O_CAN: "Người nộp không đang cư trú tại căn hộ.",
+  THANHTOAN_VUOT_DU_NO: "Số tiền vượt quá dư nợ còn có thể thu.",
+  THANHTOAN_KHOA_TRUNG: "Khóa yêu cầu này đã được dùng cho phiếu thu có nội dung khác.",
+  THANHTOAN_DA_XU_LY: "Giao dịch đã được xử lý.",
+  THANHTOAN_CHUA_DOI_SOAT: "Giao dịch chưa được đối soát.",
+  THANHTOAN_KET_QUA_DA_DOI: "Kết quả đối soát đã thay đổi, hãy chạy đối soát lại.",
+  THANHTOAN_KHONG_TIM_THAY_HOA_DON: "Giao dịch không gắn được với thông báo phí nào đang thu được.",
+  THANHTOAN_KHONG_PHAI_TIEN_MAT: "Chỉ hủy được giao dịch tiền mặt.",
 };
 
 const MA_LOI_DUNG_MESSAGE_SERVER = new Set([
@@ -116,6 +132,10 @@ const MA_LOI_DUNG_MESSAGE_SERVER = new Set([
   "THONGBAOPHI_THIEU_BIEU_PHI",
   "CHISO_DA_TINH_PHI",
   "CHISO_KY_DA_TINH_PHI",
+  "THONGBAOPHI_HAN_DA_QUA",
+  "THONGBAOPHI_CHUA_PHAT_HANH",
+  "THONGBAOPHI_DANG_GUI",
+  "THONGBAOPHI_KHONG_NGUOI_NHAN",
 ]);
 
 /** Câu khi bị khóa tạm, có số phút làm tròn lên từ `Retry-After` (spec 0009, AC-13); thiếu thì câu mặc định. */

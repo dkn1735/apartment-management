@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Gauge, Info, ReceiptText } from "lucide-react";
+import { ArrowLeft, Banknote, Gauge, Info, ReceiptText } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { KeyValueList } from "@/components/data/key-value-list";
@@ -16,6 +16,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { ApiError } from "@/lib/api/api";
+import { useHoSo } from "@/lib/auth/use-ho-so";
 import { formatThangNam } from "@/lib/bieu-phi";
 import { EMPTY_VALUE, formatNgay, formatNgayGio, formatSo, formatTien } from "@/lib/format";
 import {
@@ -29,6 +30,7 @@ import {
   type GiaoDichDaNop,
   type ThongBaoPhiChiTiet,
 } from "@/lib/thong-bao-phi";
+import { MucGuiThongBao } from "./muc-gui-thong-bao";
 
 type ChiTietThongBaoPhiViewProps = {
   /** Chế độ do trang truyền vào theo đường dẫn (spec 0025 AC-19), không suy ra từ dữ liệu `null`. */
@@ -46,6 +48,8 @@ function hienThiNguoiNop(gd: GiaoDichDaNop): string {
 export function ChiTietThongBaoPhiView({ cheDo = "nhan-vien" }: ChiTietThongBaoPhiViewProps) {
   const laCuDan = cheDo === "cu-dan";
   const duongDanGoc = laCuDan ? "/phi-cua-toi" : "/thong-bao-phi";
+  const hoSo = useHoSo();
+  const laKeToan = !laCuDan && (hoSo.data?.vaiTro?.includes("KE_TOAN") ?? false);
 
   const params = useParams<{ maThongBaoPhi: string }>();
   const maThongBaoPhi = decodeURIComponent(params.maThongBaoPhi ?? "");
@@ -133,6 +137,12 @@ export function ChiTietThongBaoPhiView({ cheDo = "nhan-vien" }: ChiTietThongBaoP
     },
     ...(laCuDan ? [] : [{ label: "Người tính", value: data.hoTenKeToan ?? EMPTY_VALUE }]),
     { label: "Lúc tính", value: formatNgayGio(data.tinhLuc) },
+    ...(laCuDan
+      ? []
+      : [
+          { label: "Người phát hành", value: data.hoTenKeToanPhatHanh ?? EMPTY_VALUE },
+          { label: "Lúc phát hành", value: formatNgayGio(data.phatHanhLuc) },
+        ]),
   ];
 
   return (
@@ -150,6 +160,18 @@ export function ChiTietThongBaoPhiView({ cheDo = "nhan-vien" }: ChiTietThongBaoP
       <PageHeader
         title={`Thông báo phí ${data.maThongBaoPhi}`}
         description={`Căn hộ ${data.maCanHo} · Tòa ${data.maToaNha} · Kỳ ${kyHienThi}`}
+        actions={
+          laKeToan && data.trangThaiPhatHanh !== "Bản nháp" && data.tongTienPhaiThu > 0 && data.duNoConLai > 0 ? (
+            <Button asChild variant="primary">
+              <Link
+                href={`/doi-soat/lap-phieu?maCanHo=${encodeURIComponent(data.maCanHo)}&maThongBaoPhi=${encodeURIComponent(data.maThongBaoPhi)}`}
+              >
+                <Banknote aria-hidden="true" className="size-4" />
+                Thu tiền mặt
+              </Link>
+            </Button>
+          ) : undefined
+        }
       />
 
       <div className="flex flex-col gap-6">
@@ -277,6 +299,7 @@ export function ChiTietThongBaoPhiView({ cheDo = "nhan-vien" }: ChiTietThongBaoP
                   <TableHeader>
                     <TableRow>
                       <TableHead scope="col">Mã giao dịch</TableHead>
+                      <TableHead scope="col">Số phiếu</TableHead>
                       <TableHead scope="col">Thời gian</TableHead>
                       <TableHead scope="col" className="text-right">
                         Số tiền
@@ -291,6 +314,22 @@ export function ChiTietThongBaoPhiView({ cheDo = "nhan-vien" }: ChiTietThongBaoP
                     {data.lichSuNop.map((gd) => (
                       <TableRow key={gd.maGiaoDich}>
                         <TableCell className="font-medium">{gd.maGiaoDich}</TableCell>
+                        <TableCell>
+                          {gd.soPhieu ? (
+                            laKeToan ? (
+                              <Link
+                                href={`/doi-soat/phieu/${encodeURIComponent(gd.soPhieu)}`}
+                                className="font-medium text-primary underline underline-offset-4 hover:text-primary-hover"
+                              >
+                                {gd.soPhieu}
+                              </Link>
+                            ) : (
+                              gd.soPhieu
+                            )
+                          ) : (
+                            EMPTY_VALUE
+                          )}
+                        </TableCell>
                         <TableCell>{formatNgayGio(gd.thoiGianGiaoDich)}</TableCell>
                         <TableCell className="text-right font-medium">{formatTien(gd.soTien)}</TableCell>
                         <TableCell>{gd.phuongThucThanhToan}</TableCell>
@@ -317,6 +356,8 @@ export function ChiTietThongBaoPhiView({ cheDo = "nhan-vien" }: ChiTietThongBaoP
             )}
           </CardContent>
         </Card>
+
+        {!laCuDan && <MucGuiThongBao data={data} laKeToan={laKeToan} />}
       </div>
     </>
   );

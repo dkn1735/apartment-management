@@ -9,7 +9,9 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.edu.hust.chungcu.auth.dto.PhamViTruyCap;
@@ -56,16 +58,20 @@ public class TraCuuThongBaoPhiService {
 
 	private final LichSuNopThongBaoPhi lichSuNop;
 
+	private final LichSuGuiThu guiThu;
+
 	private final Clock clock;
 
 	TraCuuThongBaoPhiService(ThongBaoPhiQuery query, GocNhinThongBaoPhi gocNhin, ViTriLapService viTriLap,
-			CuTruDinhDanhService dinhDanh, TraCuuDongHoService dongHo, LichSuNopThongBaoPhi lichSuNop, Clock clock) {
+			CuTruDinhDanhService dinhDanh, TraCuuDongHoService dongHo, LichSuNopThongBaoPhi lichSuNop,
+			LichSuGuiThu guiThu, Clock clock) {
 		this.query = query;
 		this.gocNhin = gocNhin;
 		this.viTriLap = viTriLap;
 		this.dinhDanh = dinhDanh;
 		this.dongHo = dongHo;
 		this.lichSuNop = lichSuNop;
+		this.guiThu = guiThu;
 		this.clock = clock;
 	}
 
@@ -127,11 +133,14 @@ public class TraCuuThongBaoPhiService {
 					cuDan ? null : d.maBanGhi(), d.luong()))
 			.sorted(THU_TU_DOAN)
 			.toList();
-		String hoTen = cuDan ? null : this.dinhDanh.hoTenKeToanTheoMa(List.of(tbp.maKeToan())).get(tbp.maKeToan());
+		Map<String, String> hoTenKeToan = cuDan ? Map.of() : this.dinhDanh.hoTenKeToanTheoMa(
+				Stream.of(tbp.maKeToan(), tbp.maKeToanPhatHanh()).filter(Objects::nonNull).distinct().toList());
 		return new ThongBaoPhiChiTiet(tbp.maThongBaoPhi(), tbp.maCanHo(), maToaNha, tbp.kyTinhPhi(), tbp.tong(),
 				tbp.daThu(), tbp.duNo(), tbp.ngayPhatHanh(), tbp.han(), tbp.trangThaiPhatHanh(),
-				tbp.trangThaiThanhToan(), tbp.coGhiChu(), tbp.soNgayQuaHan(), tbp.tinhLuc(), hoTen, dongChiTiet(ma),
-				doan, this.lichSuNop.cua(ma, cuDan));
+				tbp.trangThaiThanhToan(), tbp.coGhiChu(), tbp.soNgayQuaHan(), tbp.tinhLuc(),
+				hoTenKeToan.get(tbp.maKeToan()), dongChiTiet(ma), doan, this.lichSuNop.cua(ma, cuDan),
+				tbp.phatHanhLuc(), (tbp.maKeToanPhatHanh() == null) ? null : hoTenKeToan.get(tbp.maKeToanPhatHanh()),
+				cuDan ? List.of() : this.guiThu.cua(ma));
 	}
 
 	private List<ThongBaoPhiChiTiet.DongChiTiet> dongChiTiet(String ma) {

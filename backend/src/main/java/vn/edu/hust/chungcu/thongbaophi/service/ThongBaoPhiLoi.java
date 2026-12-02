@@ -1,5 +1,6 @@
 package vn.edu.hust.chungcu.thongbaophi.service;
 
+import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -17,6 +18,8 @@ import vn.edu.hust.chungcu.common.error.LoiCoSoDuLieu;
 final class ThongBaoPhiLoi {
 
 	private static final DateTimeFormatter THANG_VIET = DateTimeFormatter.ofPattern("MM/yyyy");
+
+	private static final DateTimeFormatter NGAY_VIET = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
 	private ThongBaoPhiLoi() {
 	}
@@ -38,6 +41,27 @@ final class ThongBaoPhiLoi {
 		String cau = "Chỉ tính phí cho kỳ đã kết thúc (trước " + THANG_VIET.format(kyHienTai) + ")";
 		return new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, ThongBaoPhiErrorCodes.THONGBAOPHI_KY_CHUA_KET_THUC,
 				cau, List.of(new FieldError("kyTinhPhi", cau)));
+	}
+
+	static ApiException hanDaQua(long soThongBao, LocalDate somNhat) {
+		return new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, ThongBaoPhiErrorCodes.THONGBAOPHI_HAN_DA_QUA,
+				"Có " + soThongBao + " thông báo đã quá hạn thanh toán (sớm nhất " + NGAY_VIET.format(somNhat)
+						+ "). Vui lòng chọn hạn thanh toán mới cho cả lô.");
+	}
+
+	static ApiException chuaPhatHanh() {
+		return new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, ThongBaoPhiErrorCodes.THONGBAOPHI_CHUA_PHAT_HANH,
+				"Thông báo phí chưa phát hành");
+	}
+
+	static ApiException dangGui() {
+		return new ApiException(HttpStatus.CONFLICT, ThongBaoPhiErrorCodes.THONGBAOPHI_DANG_GUI,
+				"Thông báo phí đang được gửi, vui lòng chờ gửi xong rồi thử lại");
+	}
+
+	static ApiException khongNguoiNhan() {
+		return new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, ThongBaoPhiErrorCodes.THONGBAOPHI_KHONG_NGUOI_NHAN,
+				"Căn hộ không có cư dân nào có tài khoản đang hoạt động để nhận thông báo");
 	}
 
 	static ApiException thieuBieuPhi(YearMonth ky, List<KhoanBieuPhi> khoan) {

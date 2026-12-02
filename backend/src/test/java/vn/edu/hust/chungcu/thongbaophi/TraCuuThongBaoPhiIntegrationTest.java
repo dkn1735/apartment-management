@@ -182,13 +182,19 @@ class TraCuuThongBaoPhiIntegrationTest extends TinhPhiTestBase {
 		assertThat(ct.get("soNgayQuaHan").asInt()).isEqualTo(185);
 		assertThat(ct.get("hoTenKeToan").isNull()).isFalse();
 		JsonNode su = ct.get("lichSuNop");
-		assertThat(su.size()).isEqualTo(2);
+		assertThat(su.size()).isEqualTo(3);
 		assertThat(su.get(0).get("trangThaiGiaoDich").asString()).isEqualTo("Thất bại");
 		assertThat(su.get(0).get("ketQuaDoiSoat").asString()).isEqualTo("Chờ đối soát");
 		assertThat(su.get(1).get("trangThaiGiaoDich").asString()).isEqualTo("Thành công");
 		assertThat(su.get(1).get("soTien").decimalValue()).isEqualByComparingTo(new BigDecimal("300000"));
 		assertThat(su.get(1).get("hoTenNguoiNop").asString()).isNotBlank();
 		assertThat(su.get(1).get("maCuDan").asString()).startsWith("CD");
+		// Spec 0027, AC-16: số phiếu của tiền mặt, giao dịch chờ của phiếu PT90000003 ở
+		// cuối
+		assertThat(su.get(0).get("soPhieu").isNull()).isTrue();
+		assertThat(su.get(1).get("soPhieu").asString()).isEqualTo("PT90000002");
+		assertThat(su.get(2).get("soPhieu").asString()).isEqualTo("PT90000003");
+		assertThat(su.get(2).get("trangThaiGiaoDich").asString()).isEqualTo("Đang xác minh");
 		assertThat(
 				data(lay(this.keToan, BASE + "/" + ma("A-0201", "2026-04")).andExpect(status().isOk())).get("lichSuNop")
 					.isArray())
@@ -255,14 +261,14 @@ class TraCuuThongBaoPhiIntegrationTest extends TinhPhiTestBase {
 		assertThat(maCanKy(nhanVien)).contains("A-0201/2026-04");
 		JsonNode ctNv = data(lay(token, BASE + "/" + ma("A-0101", "2026-04")).andExpect(status().isOk()));
 		assertThat(ctNv.get("hoTenKeToan").isNull()).isFalse();
-		assertThat(ctNv.get("lichSuNop").size()).isEqualTo(2);
+		assertThat(ctNv.get("lichSuNop").size()).isEqualTo(3);
 		assertThat(ctNv.get("lichSuNop").get(0).get("hoTenNguoiNop").isNull()).isFalse();
 		JsonNode cuDan = data(lay(token, BASE, "cuaToi", "true").andExpect(status().isOk()));
 		assertThat(maCanKy(cuDan)).containsExactly("A-0101/2026-04", "A-0101/2026-03");
 		JsonNode ctCd = data(
 				lay(token, BASE + "/" + ma("A-0101", "2026-04"), "cuaToi", "true").andExpect(status().isOk()));
 		assertThat(ctCd.get("hoTenKeToan").isNull()).isTrue();
-		assertThat(ctCd.get("lichSuNop").size()).isEqualTo(1);
+		assertThat(ctCd.get("lichSuNop").size()).isEqualTo(2);
 		assertThat(ctCd.get("lichSuNop").get(0).get("trangThaiGiaoDich").asString()).isEqualTo("Thành công");
 		assertThat(ctCd.get("lichSuNop").get(0).get("hoTenNguoiNop").isNull()).isTrue();
 		ctCd.get("doan").forEach(d -> assertThat(d.get("maBanGhi").isNull()).isTrue());
@@ -293,9 +299,14 @@ class TraCuuThongBaoPhiIntegrationTest extends TinhPhiTestBase {
 				       WHERE g.ma_thong_bao_phi = t.ma_thong_bao_phi AND g.trang_thai_giao_dich = 'Thành công'), 0)
 				       OR t.du_no_con_lai <> t.tong_tien_phai_thu - t.so_tien_da_thu)""", Long.class);
 		assertThat(lech).isZero();
-		assertThat(this.jdbc.queryForObject(
-				"SELECT count(*) FROM giao_dich_thanh_toan WHERE ma_tham_chieu_hoa_don LIKE 'SEED-GD-%'", Long.class))
-			.isEqualTo(4);
+		assertThat(this.jdbc.queryForObject("""
+				SELECT count(*) FROM giao_dich_thanh_toan
+				WHERE ma_tham_chieu_hoa_don LIKE 'SEED-GD-%' OR ma_tham_chieu_hoa_don LIKE 'PT9%'""", Long.class))
+			.isEqualTo(6);
+		// Spec 0027, AC-19: không có tham chiếu nào lặp trên cùng một thông báo
+		assertThat(this.jdbc.queryForObject("""
+				SELECT count(*) FROM (SELECT 1 FROM giao_dich_thanh_toan WHERE ma_thong_bao_phi IS NOT NULL
+				GROUP BY ma_thong_bao_phi, ma_tham_chieu_hoa_don HAVING count(*) > 1) x""", Long.class)).isZero();
 	}
 
 }

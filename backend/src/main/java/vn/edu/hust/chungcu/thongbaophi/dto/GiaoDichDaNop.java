@@ -20,5 +20,7 @@ public record GiaoDichDaNop(
 				allowableValues = { "Chờ đối soát", "Khớp", "Chênh lệch",
 						"Không tìm thấy hóa đơn" }) String ketQuaDoiSoat,
 		@Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED, nullable = true) String maCuDan,
-		@Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED, nullable = true) String hoTenNguoiNop){
+		@Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED, nullable = true) String hoTenNguoiNop,
+		@Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED, nullable = true,
+				example = "PT00000001") String soPhieu){
 }

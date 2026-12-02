@@ -156,7 +156,8 @@ class TinhPhiIntegrationTest extends TinhPhiTestBase {
 		String maGiu = maThongBao(giu);
 		String maPhatHanh = maThongBao(phatHanh);
 		this.jdbc.update(
-				"UPDATE thong_bao_phi SET trang_thai_phat_hanh = 'Đã phát hành', ngay_phat_hanh = DATE '2026-11-10', "
+				"UPDATE thong_bao_phi SET trang_thai_phat_hanh = 'Đã phát hành', ngay_phat_hanh = DATE '2026-11-10', phat_hanh_luc = now(), "
+						+ "ma_ke_toan_phat_hanh = ma_ke_toan, "
 						+ "tong_tien_phai_thu = 777000, du_no_con_lai = 777000 WHERE ma_thong_bao_phi = ?",
 				maPhatHanh);
 		this.jdbc.update("UPDATE can_ho SET trang_thai_su_dung = 'Trống' WHERE ma_can_ho = ?", thanhTrong);
@@ -217,7 +218,7 @@ class TinhPhiIntegrationTest extends TinhPhiTestBase {
 		this.jdbc.update("""
 				INSERT INTO giao_dich_thanh_toan (ma_thong_bao_phi, ma_cu_dan, ma_tham_chieu_hoa_don,
 				    phuong_thuc_thanh_toan, so_tien_giao_dich)
-				SELECT ?, ma_cu_dan, 'THU-1', 'Tiền mặt', 1000 FROM cu_dan LIMIT 1""", ma);
+				SELECT ?, ma_cu_dan, 'THU-1', 'Chuyển khoản', 1000 FROM cu_dan LIMIT 1""", ma);
 		this.jdbc.update("UPDATE can_ho SET trang_thai_su_dung = 'Trống' WHERE ma_can_ho = ?", can);
 		this.jdbc.update("UPDATE can_ho SET dien_tich = 100 WHERE ma_can_ho = ?", khac);
 

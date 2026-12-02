@@ -9,6 +9,14 @@ import { ngayHomNay } from "@/lib/format";
 export type TinhPhiRequest = components["schemas"]["TinhPhiRequest"];
 export type KetQuaTinhPhiResponse = components["schemas"]["KetQuaTinhPhiResponse"];
 export type KiemTraTinhPhiResponse = components["schemas"]["KiemTraTinhPhiResponse"];
+export type PhatHanhRequest = components["schemas"]["PhatHanhRequest"];
+export type KetQuaPhatHanhResponse = components["schemas"]["KetQuaPhatHanhResponse"];
+export type KiemTraPhatHanhResponse = components["schemas"]["KiemTraPhatHanhResponse"];
+export type TienDoGuiThu = components["schemas"]["TienDoGuiThu"];
+export type GuiLaiRequest = components["schemas"]["GuiLaiRequest"];
+export type KetQuaGuiLaiResponse = components["schemas"]["KetQuaGuiLaiResponse"];
+export type KetQuaGuiLaiMotResponse = components["schemas"]["KetQuaGuiLaiMotResponse"];
+export type ThuDaGui = components["schemas"]["ThuDaGui"];
 export type CanBoQua = components["schemas"]["CanBoQua"];
 export type LyDoBoQua = CanBoQua["lyDo"];
 export type ThongBaoPhiTomTat = components["schemas"]["ThongBaoPhiTomTat"];
@@ -39,6 +47,10 @@ export const NGAY_ISO_REGEX = /^([0-9]{4})-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[0
 
 export function kiemTraTinhPhiQueryKey(kyTinhPhi: string) {
   return [...THONG_BAO_PHI_QUERY_KEY, "kiem-tra", kyTinhPhi] as const;
+}
+
+export function kiemTraPhatHanhQueryKey(kyTinhPhi: string, maToaNha?: string) {
+  return [...THONG_BAO_PHI_QUERY_KEY, "kiem-tra-phat-hanh", kyTinhPhi, maToaNha ?? ""] as const;
 }
 
 export type ThamSoLocThongBaoPhi = {
@@ -101,6 +113,38 @@ export function tinhThongBaoPhi(body: TinhPhiRequest): Promise<KetQuaTinhPhiResp
   return api<KetQuaTinhPhiResponse>(
     client.POST("/api/v1/billing-notices/calculate", {
       body,
+    }),
+  );
+}
+
+export function kiemTraPhatHanh(kyTinhPhi: string, maToaNha?: string): Promise<KiemTraPhatHanhResponse> {
+  return api<KiemTraPhatHanhResponse>(
+    client.GET("/api/v1/billing-notices/publish/check", {
+      params: { query: { kyTinhPhi, maToaNha: maToaNha || undefined } },
+    }),
+  );
+}
+
+export function phatHanhThongBaoPhi(body: PhatHanhRequest): Promise<KetQuaPhatHanhResponse> {
+  return api<KetQuaPhatHanhResponse>(
+    client.POST("/api/v1/billing-notices/publish", {
+      body,
+    }),
+  );
+}
+
+export function guiLaiThongBaoPhiLo(body: GuiLaiRequest): Promise<KetQuaGuiLaiResponse> {
+  return api<KetQuaGuiLaiResponse>(
+    client.POST("/api/v1/billing-notices/resend", {
+      body,
+    }),
+  );
+}
+
+export function guiLaiThongBaoPhiMot(billingNoticeId: string): Promise<KetQuaGuiLaiMotResponse> {
+  return api<KetQuaGuiLaiMotResponse>(
+    client.POST("/api/v1/billing-notices/{billingNoticeId}/resend", {
+      params: { path: { billingNoticeId } },
     }),
   );
 }
@@ -225,6 +269,20 @@ export function toneTrangThaiPhatHanh(trangThai: string): StatusTone {
     case "Gửi thông báo thất bại":
       return "danger";
     case "Bản nháp":
+    default:
+      return "neutral";
+  }
+}
+
+export function toneTrangThaiThu(trangThai: string): StatusTone {
+  switch (trangThai) {
+    case "Chờ gửi":
+      return "warning";
+    case "Đã gửi":
+      return "success";
+    case "Thất bại":
+      return "danger";
+    case "Bỏ qua":
     default:
       return "neutral";
   }

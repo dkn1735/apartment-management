@@ -1,10 +1,15 @@
 package vn.edu.hust.chungcu.cutru.service;
 
 import java.time.LocalDate;
+import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.edu.hust.chungcu.cutru.entity.HoSoCuTru;
+import vn.edu.hust.chungcu.cutru.repository.CanVaCuDan;
 import vn.edu.hust.chungcu.cutru.repository.HoSoCuTruRepository;
 
 /** Phần công khai của phân hệ cư trú mà phân hệ khác được gọi. */
@@ -45,6 +50,22 @@ public class CuTruService {
 	@Transactional(readOnly = true)
 	public List<String> maCuDanDangCuTru(String maCanHo, LocalDate ngay) {
 		return this.hoSoCuTru.findMaCuDanConHieuLuc(maCanHo, HoSoCuTru.HOP_LE, ngay);
+	}
+
+	/**
+	 * Mã mọi cư dân đang cư trú hợp lệ vào {@code ngay} theo từng căn, bằng một câu SQL
+	 * (spec 0026, AC-6). Cùng điều kiện hiệu lực với {@link #maCuDanDangCuTru}; căn không
+	 * có ai thì vắng khỏi map; tập rỗng thì không truy vấn.
+	 */
+	@Transactional(readOnly = true)
+	public Map<String, List<String>> maCuDanDangCuTruTheoCan(Collection<String> maCanHo, LocalDate ngay) {
+		if (maCanHo.isEmpty()) {
+			return Map.of();
+		}
+		return this.hoSoCuTru.findCanVaCuDanConHieuLuc(maCanHo, HoSoCuTru.HOP_LE, ngay)
+			.stream()
+			.collect(Collectors.groupingBy(CanVaCuDan::maCanHo, LinkedHashMap::new,
+					Collectors.mapping(CanVaCuDan::maCuDan, Collectors.toList())));
 	}
 
 }

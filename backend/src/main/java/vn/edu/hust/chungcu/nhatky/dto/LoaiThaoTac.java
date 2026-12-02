@@ -42,7 +42,11 @@ public enum LoaiThaoTac {
 
 	BIEUPHI_BAN_HANH("Ban hành biểu phí dịch vụ"), BIEUPHI_HUY("Hủy biểu phí dịch vụ"),
 
-	THONGBAOPHI_TINH("Tính thông báo phí kỳ");
+	THONGBAOPHI_TINH("Tính thông báo phí kỳ"), THONGBAOPHI_PHAT_HANH("Phát hành thông báo phí kỳ"),
+	THONGBAOPHI_GUI_LAI("Gửi lại thông báo phí"),
+
+	THANHTOAN_THU_TIEN_MAT("Lập phiếu thu tiền mặt"), THANHTOAN_CHAY_DOI_SOAT("Chạy đối soát thanh toán"),
+	THANHTOAN_XAC_NHAN_GACH_NO("Xác nhận đối soát và gạch nợ"), THANHTOAN_HUY_GIAO_DICH("Hủy giao dịch thanh toán");
 
 	private final String nhan;
 

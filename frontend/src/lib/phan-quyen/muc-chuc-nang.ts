@@ -12,6 +12,7 @@ import {
   MapPinned,
   Receipt,
   ReceiptText,
+  Scale,
   ScrollText,
   UserRound,
   UsersRound,
@@ -147,7 +148,14 @@ export const MUC_CHUC_NANG: readonly MucChucNang[] = [
     moTa: "Kiểm tra dữ liệu và tính thông báo phí của một kỳ",
     icon: Calculator,
   },
-  { href: "/doi-soat", label: "Đối soát", vaiTro: ["KE_TOAN"], sanSang: false },
+  {
+    href: "/doi-soat",
+    label: "Đối soát",
+    vaiTro: ["KE_TOAN"],
+    sanSang: true,
+    moTa: "Thu tiền mặt tại quầy, chạy đối soát và gạch nợ công nợ",
+    icon: Scale,
+  },
   {
     href: "/phi-cua-toi",
     label: "Phí của tôi",

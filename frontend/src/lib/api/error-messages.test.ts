@@ -150,3 +150,48 @@ describe("mã lỗi tính thông báo phí và khóa chỉ số", () => {
     expect(fallback.length).toBeGreaterThan(0);
   });
 });
+
+// spec 0026, AC-23
+describe("mã lỗi phát hành và gửi lại thông báo phí", () => {
+  it.each([
+    [
+      422,
+      "THONGBAOPHI_HAN_DA_QUA",
+      "Có 3 thông báo đã quá hạn thanh toán (sớm nhất 01/11/2026). Vui lòng chọn hạn thanh toán mới cho cả lô.",
+    ],
+    [422, "THONGBAOPHI_CHUA_PHAT_HANH", "Thông báo phí chưa phát hành"],
+    [409, "THONGBAOPHI_DANG_GUI", "Thông báo phí đang được gửi, vui lòng chờ gửi xong rồi thử lại"],
+    [422, "THONGBAOPHI_KHONG_NGUOI_NHAN", "Căn hộ không có cư dân nào có tài khoản đang hoạt động để nhận thông báo"],
+  ])("%s %s ưu tiên message của server khi có", (status, errorCode, serverMsg) => {
+    expect(messageFor(new ApiError({ status, errorCode, message: serverMsg }))).toBe(serverMsg);
+  });
+
+  it.each([
+    [422, "THONGBAOPHI_HAN_DA_QUA"],
+    [422, "THONGBAOPHI_CHUA_PHAT_HANH"],
+    [409, "THONGBAOPHI_DANG_GUI"],
+    [422, "THONGBAOPHI_KHONG_NGUOI_NHAN"],
+  ])("%s %s dùng câu dự phòng trong từ điển khi message rỗng", (status, errorCode) => {
+    const fallback = messageFor(new ApiError({ status, errorCode, message: "   " }));
+    expect(fallback).not.toBe(messageFor(error(status, "XYZ")));
+    expect(fallback.length).toBeGreaterThan(0);
+  });
+});
+
+// spec 0027, AC-24
+describe("mã lỗi thu tiền mặt, đối soát và gạch nợ", () => {
+  it.each([
+    [422, "THANHTOAN_KHAC_CAN_HO"],
+    [422, "THANHTOAN_CHUA_PHAT_HANH"],
+    [422, "THANHTOAN_NGUOI_NOP_KHONG_O_CAN"],
+    [422, "THANHTOAN_VUOT_DU_NO"],
+    [409, "THANHTOAN_KHOA_TRUNG"],
+    [409, "THANHTOAN_DA_XU_LY"],
+    [422, "THANHTOAN_CHUA_DOI_SOAT"],
+    [409, "THANHTOAN_KET_QUA_DA_DOI"],
+    [422, "THANHTOAN_KHONG_TIM_THAY_HOA_DON"],
+    [422, "THANHTOAN_KHONG_PHAI_TIEN_MAT"],
+  ])("%s %s có câu tiếng Việt riêng trong từ điển", (status, ma) => {
+    expect(messageFor(error(status, ma))).not.toBe(messageFor(error(status, "XYZ")));
+  });
+});
