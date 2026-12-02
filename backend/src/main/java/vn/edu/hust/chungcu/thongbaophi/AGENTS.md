@@ -9,5 +9,7 @@ Tính thông báo phí kỳ, tra cứu danh sách, số tổng, chi tiết và l
 - `ThongBaoPhiQuery` là nơi duy nhất suy ra trạng thái hiển thị nợ đọng, số ngày quá hạn và điều kiện lọc dùng chung cho danh sách, số tổng và chi tiết.
 - Mã tiền dùng `BigDecimal`, số ngày và số dòng dùng kiểu số nguyên, và `Clock` bean là nguồn ngày giờ.
 - Phạm vi cư dân được gắn qua `GocNhinThongBaoPhi`; `cuaToi=true` chỉ đổi góc nhìn khi người gọi có vai trò cư dân.
+- Phát hành dùng advisory lock chung với tính phí, ghi thư vào `thu_bao_phi` trong transaction rồi gửi sau commit qua `emailExecutor`; thư còn chờ được job gửi lại sau khởi động hoặc khi hàng đợi từ chối tác vụ.
+- Gửi lại theo lô hoặc từng thông báo tạo lần gửi kế tiếp, không gửi lại thư đang chờ và không thay trạng thái Đã phát hành thành Thất bại.
 
 _Drafted by /sync from the introducing change, worth a quick human pass._

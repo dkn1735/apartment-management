@@ -7,5 +7,6 @@ Tra cứu và tính thông báo phí kỳ, xem chi tiết cho nhân viên, cùng
 - Lọc danh sách qua tham số URL, dùng API `billing-notices` và `billing-notices/summary`.
 - Trang cư dân luôn gửi `cuaToi=true`; chi tiết cư dân ẩn dữ liệu nội bộ theo prop chế độ trang, không suy ra từ trường có giá trị null.
 - Dùng Skeleton khi tải, QueryErrorState cho lỗi truy vấn và aria link lỗi vào ô lọc không hợp lệ.
+- Luồng phát hành tách theo kỳ và tòa, khóa thao tác khi đang chạy, hiện tiến độ gửi và cho phép gửi lại theo lô hoặc từng thông báo.
 
 _Drafted by /sync from the introducing change, worth a quick human pass._
