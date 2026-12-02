@@ -34,7 +34,7 @@ class NhatKyVaQuyenThanhToanIntegrationTest extends ThanhToanTestBase {
 		assertThat(thu.get("dong").get(0).get("soTien").asLong()).isEqualTo(604000);
 
 		chayDoiSoat(Map.of("soPhieu", soPhieu)).andExpect(status().isOk());
-		JsonNode doiSoat = nhatKyMoiNhat("THANHTOAN_CHAY_DOI_SOAT", "DoiSoat");
+		JsonNode doiSoat = nhatKyMoiNhat("THANHTOAN_CHAY_DOI_SOAT", "DoiSoat", soPhieu);
 		assertThat(doiSoat.get("soPhieu").asString()).isEqualTo(soPhieu);
 		assertThat(doiSoat.get("soGiaoDich").asInt()).isEqualTo(1);
 		assertThat(doiSoat.get("khop").asInt()).isEqualTo(1);
@@ -105,12 +105,15 @@ class NhatKyVaQuyenThanhToanIntegrationTest extends ThanhToanTestBase {
 		return JSON.readTree((String) dong.get(0).get("chi_tiet"));
 	}
 
-	private JsonNode nhatKyMoiNhat(String loai, String doiTuong) throws Exception {
+	// Nhật ký không được dọn giữa các test và có test đẩy đồng hồ tiến, nên "mới nhất"
+	// theo
+	// thời gian có thể là dòng của test khác; lọc thêm theo soPhieu của chính test này
+	private JsonNode nhatKyMoiNhat(String loai, String doiTuong, String soPhieu) throws Exception {
 		Map<String, Object> dong = this.jdbc.queryForMap("""
 				SELECT n.so_dien_thoai, l.chi_tiet_thay_doi::text AS chi_tiet
 				FROM nhat_ky_he_thong l JOIN nguoi_dung_he_thong n ON n.ma_nguoi_dung = l.ma_nguoi_dung
-				WHERE l.loai_thao_tac = ? AND l.doi_tuong_tac_dong = ?
-				ORDER BY l.thoi_gian_ghi DESC, l.ma_log DESC LIMIT 1""", loai, doiTuong);
+				WHERE l.loai_thao_tac = ? AND l.doi_tuong_tac_dong = ? AND l.chi_tiet_thay_doi ->> 'soPhieu' = ?
+				ORDER BY l.thoi_gian_ghi DESC, l.ma_log DESC LIMIT 1""", loai, doiTuong, soPhieu);
 		assertThat(dong.get("so_dien_thoai")).isEqualTo(KE_TOAN);
 		return JSON.readTree((String) dong.get("chi_tiet"));
 	}
