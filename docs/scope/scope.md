@@ -685,8 +685,8 @@ spec [0032](../specs/0032-go-chan-ip/index.md) · từ spec [0030](../specs/0030
   - [x] Làm dày: lọc loại, tìm IP có chuẩn hóa, kiểm đầu vào, gỡ song song, IPv6 rút gọn, sắp xếp và phân trang trên URL (AC-2, AC-3, AC-6, AC-10, AC-12)
   - [x] Khóa lại: OpenAPI, bàn phím và tên đọc được, `README` (trang là cách chính, SQL dự phòng) (AC-14, AC-15, AC-16)
 - [ ] Verify it: `/check verify admin xem & gỡ sớm IP bị chặn`
-- [ ] Test it: `/test admin xem & gỡ sớm IP bị chặn`
-- [ ] Review it (fresh model): `/check review admin xem & gỡ sớm IP bị chặn`
+- [x] Test it: `/test admin xem & gỡ sớm IP bị chặn`
+- [x] Review it (fresh model): `/check review admin xem & gỡ sớm IP bị chặn`
 - [ ] Document it: `/document admin xem & gỡ sớm IP bị chặn`
 
 ## Deferred
