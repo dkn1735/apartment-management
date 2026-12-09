@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ApiError } from "./api";
-import { messageFor, requestIdToShow, thongBaoChanIp, thongBaoKhoaTam } from "./error-messages";
+import { messageFor, requestIdToShow, thongBaoChanIp, thongBaoChanIpDatLai, thongBaoKhoaTam } from "./error-messages";
 
 const error = (status: number, errorCode: string, requestId?: string) =>
   new ApiError({ status, errorCode, message: "raw", requestId });
@@ -54,6 +54,21 @@ describe("thông báo chặn đăng nhập theo IP (spec 0030, AC-16)", () => {
     expect(messageFor(new ApiError({ status: 429, errorCode: "AUTH_IP_RATE_LIMITED", message: "x", retryAfter }))).toBe(
       text,
     );
+  });
+});
+
+describe("thông báo chặn yêu cầu quên mật khẩu theo IP (spec 0031, AC-13)", () => {
+  it.each([
+    [3600, "Có quá nhiều yêu cầu đặt lại mật khẩu từ mạng của bạn. Vui lòng thử lại sau 60 phút."],
+    [61, "Có quá nhiều yêu cầu đặt lại mật khẩu từ mạng của bạn. Vui lòng thử lại sau 2 phút."],
+    [1, "Có quá nhiều yêu cầu đặt lại mật khẩu từ mạng của bạn. Vui lòng thử lại sau 1 phút."],
+    [0, "Có quá nhiều yêu cầu đặt lại mật khẩu từ mạng của bạn. Vui lòng thử lại sau ít phút."],
+    [undefined, "Có quá nhiều yêu cầu đặt lại mật khẩu từ mạng của bạn. Vui lòng thử lại sau ít phút."],
+  ])("retryAfter %s", (retryAfter, text) => {
+    expect(thongBaoChanIpDatLai(retryAfter)).toBe(text);
+    expect(
+      messageFor(new ApiError({ status: 429, errorCode: "AUTH_RESET_IP_RATE_LIMITED", message: "x", retryAfter })),
+    ).toBe(text);
   });
 });
 

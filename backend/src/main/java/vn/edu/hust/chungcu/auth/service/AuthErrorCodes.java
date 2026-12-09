@@ -24,6 +24,11 @@ public final class AuthErrorCodes {
 
 	public static final String AUTH_IP_RATE_LIMITED_MESSAGE = "Có quá nhiều lần đăng nhập sai từ mạng của bạn. Vui lòng thử lại sau ít phút.";
 
+	/** Một IP yêu cầu đặt lại mật khẩu quá nhiều lần, đang bị chặn (spec 0031, AC-2). */
+	public static final String AUTH_RESET_IP_RATE_LIMITED = "AUTH_RESET_IP_RATE_LIMITED";
+
+	public static final String AUTH_RESET_IP_RATE_LIMITED_MESSAGE = "Có quá nhiều yêu cầu đặt lại mật khẩu từ mạng của bạn. Vui lòng thử lại sau ít phút.";
+
 	/** Mọi lý do làm mới thất bại dùng cùng mã và cùng câu (spec 0005, AC-3, AC-4). */
 	public static final String AUTH_REFRESH_INVALID = "AUTH_REFRESH_INVALID";
 

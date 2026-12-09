@@ -45,6 +45,7 @@ Tài liệu nguồn: `sql/database_schema_quan_ly_chung_cu.sql` (38 bảng) và 
 | 30  | Thu tiền mặt, đối soát & gạch nợ     | Slice 26   | in-progress |
 | 31  | Thanh toán trực tuyến (UC05)         | Slice 27   | done        |
 | 32  | Giới hạn đăng nhập theo IP           | Slice 28   | done        |
+| 33  | Giới hạn quên mật khẩu theo IP       | Slice 29   | in-progress |
 
 ## Foundations
 
@@ -647,12 +648,32 @@ spec [0030](../specs/0030-gioi-han-dang-nhap-ip/index.md) · từ spec [0009](..
 - [x] Review it (fresh model): `/check review giới hạn đăng nhập theo IP`
 - [x] Document it: `/document giới hạn đăng nhập theo IP`
 
+## Slice 29: Giới hạn quên mật khẩu theo IP
+
+### 33. Giới hạn quên mật khẩu theo IP · in-progress · GA
+
+Chặn một nơi gửi dồn yêu cầu đặt lại mật khẩu cho nhiều email khác nhau để spam hộp thư người khác hoặc đốt hết trần chung 100 yêu cầu mỗi giờ (spec 0010 AC-4), khiến người thật không nhận được email. Khác tính năng 32 ở chỗ đếm mọi yêu cầu chứ không chỉ lần sai, và dùng lại IP thật từ proxy của spec 0029, 0030. Cần chốt ngưỡng và cửa sổ đếm, có giữ phản hồi giống hệt nhau như AC-2 của spec 0010 hay được trả 429, cách đếm khi nhiều người chung một IP, và quan hệ với giới hạn theo tài khoản và trần chung đang có.
+**Done when:** vượt ngưỡng từ một IP thì `POST` yêu cầu đặt lại không tạo dòng và không gửi email cho IP đó, còn người ở IP khác vẫn yêu cầu bình thường; phản hồi không tiết lộ email có tài khoản hay không; sự kiện bị chặn có dấu vết trong nhật ký hoặc log.
+
+spec [0031](../specs/0031-gioi-han-quen-mat-khau-ip/index.md) · từ spec [0030](../specs/0030-gioi-han-dang-nhap-ip/index.md) Follow-up · code in `backend/src/main/java/vn/edu/hust/chungcu/auth/`, `frontend/src/lib/api/error-messages.ts`
+
+- [x] Design it (spec): `/architect giới hạn quên mật khẩu theo IP`
+- [x] Build it: `/develop giới hạn quên mật khẩu theo IP`
+  - [x] Đường mảnh: `V32`, `CauGiuLuot` nhận tên cột mốc, giữ lượt IP đầu luồng yêu cầu, 429 `AUTH_RESET_IP_RATE_LIMITED`, câu báo trên `/quen-mat-khau` (AC-1, AC-2, AC-3, AC-13)
+  - [x] Làm dày luật: đếm mọi nhánh của 0010, cửa sổ, song song, khóa IP, lỗi DB ra 500 (AC-4 đến AC-8, AC-11)
+  - [x] Nhật ký, log và job dọn (AC-9, AC-10, AC-12)
+  - [x] OpenAPI, lệnh gỡ chặn trong `README`, `verify.md` (AC-14, AC-15)
+- [ ] Verify it: `/check verify giới hạn quên mật khẩu theo IP`
+- [ ] Test it: `/test giới hạn quên mật khẩu theo IP`
+- [ ] Review it (fresh model): `/check review giới hạn quên mật khẩu theo IP`
+- [ ] Document it: `/document giới hạn quên mật khẩu theo IP`
+
 ## Deferred
 
 Ngoài phạm vi đợt này, ghi lại để kế hoạch trung thực. Mỗi phân hệ sẽ được chia thành các tính năng nhỏ khi bạn chạy lại `/scope` tới lượt nó.
 
-- **Giới hạn yêu cầu quên mật khẩu theo IP**: chặn spam email đặt lại; đếm mọi yêu cầu chứ không phải lần sai · needs a decision · from spec 0030
-- **Admin xem và gỡ sớm IP bị chặn đăng nhập**: khi mạng tòa nhà bị chặn nhầm thường xuyên · needs a decision · from spec 0030
+- **Admin xem và gỡ sớm IP bị chặn đăng nhập và quên mật khẩu**: khi mạng tòa nhà bị chặn nhầm thường xuyên; gồm cả bảng `yeu_cau_dat_lai_ip` · needs a decision · from spec 0030, 0031
+- **CAPTCHA trên trang quên mật khẩu**: nếu trần chung 100 mỗi giờ thực sự bị đốt từ nhiều IP (log WARN `GIOI_HAN_CHUNG`) · needs a decision · from spec 0031
 - **Mở, chốt và ghi bù kỳ chỉ số**: kỳ hiện tính theo tháng đang chạy, nên tháng bị lỡ không ghi bù được; làm khi cần khóa sổ kỳ hoặc ghi muộn (ngoài 81 API) · needs a decision · from UC03
 - **Cư dân xem lịch sử tiêu thụ**: cư dân xem chỉ số và lượng điện, nước của căn mình qua các kỳ (ngoài 81 API) · needs a decision · from UC03
 - **Điều chỉnh hoặc thu hồi thông báo phí đã phát hành**: sửa sai sót sau phát hành khi chưa có giao dịch, kèm email đính chính (ngoài 81 API); tính năng 30 đã để lại luật nối (chỉ thu hồi thông báo không có giao dịch nào ngoài 'Đã hủy') · needs a decision · from spec 0026, spec 0027

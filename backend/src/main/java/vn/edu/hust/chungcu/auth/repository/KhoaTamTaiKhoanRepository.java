@@ -16,7 +16,7 @@ import org.springframework.stereotype.Repository;
 public class KhoaTamTaiKhoanRepository {
 
 	private static final String GIU_LUOT = CauGiuLuot.sql("nguoi_dung_he_thong", "ma_nguoi_dung",
-			"so_lan_dang_nhap_sai");
+			"so_lan_dang_nhap_sai", "lan_sai_cuoi_luc");
 
 	private final JdbcClient jdbc;
 
