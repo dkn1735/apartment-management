@@ -19,6 +19,11 @@ public final class AuthErrorCodes {
 
 	public static final String AUTH_TOO_MANY_ATTEMPTS_MESSAGE = "Bạn đã nhập sai quá nhiều lần. Vui lòng thử lại sau ít phút hoặc liên hệ ban quản lý.";
 
+	/** Một IP sai quá nhiều lần, đang bị chặn đăng nhập (spec 0030, AC-6). */
+	public static final String AUTH_IP_RATE_LIMITED = "AUTH_IP_RATE_LIMITED";
+
+	public static final String AUTH_IP_RATE_LIMITED_MESSAGE = "Có quá nhiều lần đăng nhập sai từ mạng của bạn. Vui lòng thử lại sau ít phút.";
+
 	/** Mọi lý do làm mới thất bại dùng cùng mã và cùng câu (spec 0005, AC-3, AC-4). */
 	public static final String AUTH_REFRESH_INVALID = "AUTH_REFRESH_INVALID";
 

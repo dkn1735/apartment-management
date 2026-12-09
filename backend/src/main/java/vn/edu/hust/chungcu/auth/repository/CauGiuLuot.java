@@ -26,7 +26,7 @@ final class CauGiuLuot {
 	static String sql(String bang, String cotKhoa, String cotDem) {
 		return """
 				WITH cu AS (
-				    SELECT %2$s, khoa_tam_den,
+				    SELECT %2$s, khoa_tam_den, lan_sai_cuoi_luc,
 				           CASE WHEN lan_sai_cuoi_luc > CAST(:moc AS timestamptz) THEN %3$s ELSE 0 END AS dem
 				    FROM %1$s
 				    WHERE %2$s = :khoa
@@ -41,7 +41,7 @@ final class CauGiuLuot {
 				      AND (cu.khoa_tam_den IS NULL OR cu.khoa_tam_den <= CAST(:now AS timestamptz))
 				    RETURNING (t.khoa_tam_den IS NOT NULL) AS vua_khoa
 				)
-				SELECT cu.khoa_tam_den AS khoa_cu, giu.vua_khoa
+				SELECT cu.khoa_tam_den AS khoa_cu, giu.vua_khoa, cu.lan_sai_cuoi_luc AS lan_sai_cu
 				FROM cu LEFT JOIN giu ON true""".formatted(bang, cotKhoa, cotDem);
 	}
 
@@ -65,7 +65,9 @@ final class CauGiuLuot {
 	private static KetQuaGiuLuot ketQua(ResultSet rs) throws SQLException {
 		OffsetDateTime khoaCu = rs.getObject("khoa_cu", OffsetDateTime.class);
 		Object vuaKhoa = rs.getObject("vua_khoa");
-		return new KetQuaGiuLuot((khoaCu != null) ? khoaCu.toInstant() : null, (Boolean) vuaKhoa);
+		OffsetDateTime lanSaiCu = rs.getObject("lan_sai_cu", OffsetDateTime.class);
+		return new KetQuaGiuLuot((khoaCu != null) ? khoaCu.toInstant() : null, (Boolean) vuaKhoa,
+				(lanSaiCu != null) ? lanSaiCu.toInstant() : null);
 	}
 
 }

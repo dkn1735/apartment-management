@@ -113,6 +113,10 @@ app:
     session-cleanup-cron: "0 0 3 * * *"
     # Link đặt lại mật khẩu qua email (spec 0010); trang quên mật khẩu ghi cùng số phút
     password-reset-ttl: PT30M
+  proxy:
+    # Chỉ bật khi backend nằm sau reverse proxy ghi đè X-Forwarded-For (spec 0030); bật mà
+    # không có proxy thì ai cũng tự khai được IP
+    tin-x-forwarded-for: ${APP_PROXY_TIN_X_FORWARDED_FOR:false}
   tep:
     # Thư mục chứa nội dung tệp tải lên (spec 0021); prod bắt buộc khai APP_TEP_THU_MUC
     thu-muc: ${APP_TEP_THU_MUC:./data/tep}

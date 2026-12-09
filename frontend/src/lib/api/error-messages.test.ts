@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ApiError } from "./api";
-import { messageFor, requestIdToShow, thongBaoKhoaTam } from "./error-messages";
+import { messageFor, requestIdToShow, thongBaoChanIp, thongBaoKhoaTam } from "./error-messages";
 
 const error = (status: number, errorCode: string, requestId?: string) =>
   new ApiError({ status, errorCode, message: "raw", requestId });
@@ -39,6 +39,21 @@ describe("thông báo khóa tạm (spec 0009, AC-13)", () => {
     expect(
       messageFor(new ApiError({ status: 429, errorCode: "AUTH_TOO_MANY_ATTEMPTS", message: "x", retryAfter })),
     ).toBe(text);
+  });
+});
+
+describe("thông báo chặn đăng nhập theo IP (spec 0030, AC-16)", () => {
+  it.each([
+    [900, "Có quá nhiều lần đăng nhập sai từ mạng của bạn. Vui lòng thử lại sau 15 phút."],
+    [721, "Có quá nhiều lần đăng nhập sai từ mạng của bạn. Vui lòng thử lại sau 13 phút."],
+    [1, "Có quá nhiều lần đăng nhập sai từ mạng của bạn. Vui lòng thử lại sau 1 phút."],
+    [0, "Có quá nhiều lần đăng nhập sai từ mạng của bạn. Vui lòng thử lại sau ít phút."],
+    [undefined, "Có quá nhiều lần đăng nhập sai từ mạng của bạn. Vui lòng thử lại sau ít phút."],
+  ])("retryAfter %s", (retryAfter, text) => {
+    expect(thongBaoChanIp(retryAfter)).toBe(text);
+    expect(messageFor(new ApiError({ status: 429, errorCode: "AUTH_IP_RATE_LIMITED", message: "x", retryAfter }))).toBe(
+      text,
+    );
   });
 });
 

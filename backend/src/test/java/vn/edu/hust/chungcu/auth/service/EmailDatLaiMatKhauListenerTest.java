@@ -30,7 +30,7 @@ class EmailDatLaiMatKhauListenerTest {
 			new AppProperties.Security("k".repeat(32), Duration.ofMinutes(15), Duration.ofDays(7), 4, true,
 					Duration.ofDays(30), Duration.ofSeconds(30), Duration.ofDays(30), "0 0 3 * * *",
 					Duration.ofMinutes(30)),
-			"https://chungcu.vn", new AppProperties.Mail("x@chungcu.vn"), new AppProperties.Tep("tep", "-")));
+			"https://chungcu.vn", new AppProperties.Mail("x@chungcu.vn"), new AppProperties.Tep("tep", "-"), null));
 
 	private final YeuCauDatLaiDaTao suKien = new YeuCauDatLaiDaTao(42, "ND00000001", "an@chungcu.test", "An <b>&</b>",
 			TOKEN, Instant.parse("2026-11-16T01:30:00Z"));

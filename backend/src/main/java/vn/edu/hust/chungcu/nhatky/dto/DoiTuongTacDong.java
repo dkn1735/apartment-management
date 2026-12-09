@@ -33,6 +33,11 @@ public record DoiTuongTacDong(String loai, String ma) {
 		return new DoiTuongTacDong(NGUOI_DUNG, maNguoiDung);
 	}
 
+	/** Địa chỉ IP bị chặn đăng nhập, không có mã (spec 0030, AC-10). */
+	public static DoiTuongTacDong diaChiIp() {
+		return new DoiTuongTacDong("DiaChiIp", null);
+	}
+
 	/** Tòa nhà {@code ToaNha:<ma>} (spec 0011, AC-14). */
 	public static DoiTuongTacDong toaNha(String maToaNha) {
 		return new DoiTuongTacDong("ToaNha", maToaNha);

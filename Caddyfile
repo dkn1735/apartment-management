@@ -1,0 +1,19 @@
+# Cửa vào duy nhất của bản demo (spec 0030). Không khai trusted_proxies: Caddy bỏ
+# X-Forwarded-For do client gửi và ghi IP kết nối nó thấy; backend chỉ đọc header này khi
+# APP_PROXY_TIN_X_FORWARDED_FOR=true. Khai trusted_proxies là mở lại lỗ giả IP.
+{
+	auto_https off
+}
+
+:3000 {
+	log
+
+	@api path /api /api/*
+	handle @api {
+		reverse_proxy backend:8080
+	}
+
+	handle {
+		reverse_proxy frontend:3000
+	}
+}

@@ -6151,10 +6151,10 @@ export interface operations {
                     "*/*": components["schemas"]["ApiResponseDangNhapResponse"];
                 };
             };
-            /** @description Sai quá nhiều lần, đang khóa tạm đăng nhập (AUTH_TOO_MANY_ATTEMPTS) */
+            /** @description Sai quá nhiều lần: khóa tạm tài khoản (AUTH_TOO_MANY_ATTEMPTS) hoặc chặn theo IP (AUTH_IP_RATE_LIMITED) */
             429: {
                 headers: {
-                    /** @description Số giây còn lại tới khi mở khóa */
+                    /** @description Số giây còn lại tới khi mở khóa hoặc hết chặn */
                     "Retry-After"?: number;
                     [name: string]: unknown;
                 };

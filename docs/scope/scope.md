@@ -44,6 +44,7 @@ Tài liệu nguồn: `sql/database_schema_quan_ly_chung_cu.sql` (38 bảng) và 
 | 29  | Phát hành thông báo phí hàng loạt    | Slice 25   | done        |
 | 30  | Thu tiền mặt, đối soát & gạch nợ     | Slice 26   | in-progress |
 | 31  | Thanh toán trực tuyến (UC05)         | Slice 27   | done        |
+| 32  | Giới hạn đăng nhập theo IP           | Slice 28   | done        |
 
 ## Foundations
 
@@ -623,11 +624,35 @@ spec [0028](../specs/0028-thanh-toan-truc-tuyen/index.md) · cần tính năng 3
 - [x] Review it (fresh model): `/check review thanh toán trực tuyến (UC05)`
 - [x] Document it: `/document thanh toán trực tuyến (UC05)`
 
+## Slice 28: Giới hạn đăng nhập theo IP
+
+### 32. Giới hạn đăng nhập theo IP · done · GA
+
+Chặn dò mật khẩu rải trên nhiều tài khoản từ cùng một nơi, và giảm việc cố tình khóa tài khoản người khác (cái giá của khóa theo tài khoản ở tính năng 12). Gồm cả reverse proxy đứng trước Next.js ở bản prod để backend có IP thật (spec 0029, Option 2), vì hiện mọi request đều mang IP của Next.js. Cần chốt ngưỡng và cửa sổ đếm, phản hồi khi bị chặn, cách đếm khi nhiều người dùng chung một IP (mạng tòa nhà, NAT), hành vi ở dev khi không có proxy, và việc IP thật thay đổi gì ở nhật ký, phiên đăng nhập và `vnp_IpAddr`.
+**Done when:** ở bản prod, backend nhận IP thật từ proxy và người dùng không tự khai IP giả được; vượt ngưỡng sai từ một IP thì `POST /auth/login` bị chặn tạm cho IP đó mà người ở IP khác vẫn đăng nhập bình thường; thông báo lỗi không tiết lộ tài khoản có tồn tại hay không; sự kiện bị chặn có nhật ký kiểm toán.
+
+spec [0030](../specs/0030-gioi-han-dang-nhap-ip/index.md) · từ spec [0009](../specs/0009-khoa-tam-dang-nhap-sai/index.md) Follow-up và spec [0029](../specs/0029-ip-nguoi-goi.md) Option 2 · code in `backend/src/main/java/vn/edu/hust/chungcu/auth/`, `backend/src/main/java/vn/edu/hust/chungcu/common/web/IpNguoiGoiFilter.java`, `Caddyfile`, `docker-compose.prod.yml`, `frontend/src/lib/api/error-messages.ts`
+
+- [x] Design it (spec): `/architect giới hạn đăng nhập theo IP`
+- [x] Build backend: `/develop giới hạn đăng nhập theo IP backend`
+  - [x] Đường mỏng: `V31`, `KhoaIp`, giữ lượt IP đầu luồng đăng nhập, 429 `AUTH_IP_RATE_LIMITED` (AC-1, AC-2, AC-5, AC-6, AC-9)
+  - [x] Làm dày luật: `lanSaiCu` trong `CauGiuLuot`, hoàn lượt, lượt bị khóa tạm vẫn tính, cửa sổ, song song (AC-3, AC-4, AC-7, AC-8)
+  - [x] Nhật ký, log, job dọn, `IpNguoiGoiFilter` (AC-10 đến AC-14)
+  - [x] Caddy trong compose prod, OpenAPI, câu chữ ở 0009, 0029, `README` (AC-15, AC-17, AC-18, AC-19)
+- [x] Verify backend: `/check verify giới hạn đăng nhập theo IP backend`
+- [x] Build frontend: `/develop giới hạn đăng nhập theo IP frontend`
+  - [x] Câu báo chặn IP trên `/dang-nhap`, nhãn và bộ lọc trên `/nhat-ky` (AC-10, AC-16)
+- [x] Verify it: `/check verify giới hạn đăng nhập theo IP`
+- [x] Test it: `/test giới hạn đăng nhập theo IP`
+- [x] Review it (fresh model): `/check review giới hạn đăng nhập theo IP`
+- [x] Document it: `/document giới hạn đăng nhập theo IP`
+
 ## Deferred
 
 Ngoài phạm vi đợt này, ghi lại để kế hoạch trung thực. Mỗi phân hệ sẽ được chia thành các tính năng nhỏ khi bạn chạy lại `/scope` tới lượt nó.
 
-- **Giới hạn đăng nhập theo IP**: chống dò rải trên nhiều tài khoản và giảm việc cố tình khóa tài khoản người khác; IP hiện là IP kết nối, xem 0029, cần reverse proxy (Option 2) · needs a decision · from spec 0009
+- **Giới hạn yêu cầu quên mật khẩu theo IP**: chặn spam email đặt lại; đếm mọi yêu cầu chứ không phải lần sai · needs a decision · from spec 0030
+- **Admin xem và gỡ sớm IP bị chặn đăng nhập**: khi mạng tòa nhà bị chặn nhầm thường xuyên · needs a decision · from spec 0030
 - **Mở, chốt và ghi bù kỳ chỉ số**: kỳ hiện tính theo tháng đang chạy, nên tháng bị lỡ không ghi bù được; làm khi cần khóa sổ kỳ hoặc ghi muộn (ngoài 81 API) · needs a decision · from UC03
 - **Cư dân xem lịch sử tiêu thụ**: cư dân xem chỉ số và lượng điện, nước của căn mình qua các kỳ (ngoài 81 API) · needs a decision · from UC03
 - **Điều chỉnh hoặc thu hồi thông báo phí đã phát hành**: sửa sai sót sau phát hành khi chưa có giao dịch, kèm email đính chính (ngoài 81 API); tính năng 30 đã để lại luật nối (chỉ thu hồi thông báo không có giao dịch nào ngoài 'Đã hủy') · needs a decision · from spec 0026, spec 0027
