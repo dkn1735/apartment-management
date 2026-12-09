@@ -1784,6 +1784,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ip-counters/{loai}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Xóa bộ đếm của một IP đang đếm
+         * @description Chỉ xóa dòng đang đếm của đúng loại đó, lượt kế tiếp đếm lại từ 1. Mọi trường hợp không lỗi đều trả 200 kèm ketQua: DA_XOA, DANG_CHAN (dùng gỡ chặn) hoặc KHONG_CON_DEM.
+         *
+         *     Vai trò được phép: QUAN_TRI_VIEN
+         */
+        delete: operations["xoaDemIp"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ip-blocks/{loai}": {
         parameters: {
             query?: never;
@@ -4008,6 +4030,19 @@ export interface components {
             dangNhapCuoiLuc?: string;
             /** Format: date-time */
             taoLuc: string;
+        };
+        ApiResponseXoaDemIpResponse: {
+            success?: boolean;
+            /** Format: int32 */
+            code?: number;
+            message?: string;
+            data?: components["schemas"]["XoaDemIpResponse"];
+            /** Format: date-time */
+            timestamp?: string;
+        };
+        XoaDemIpResponse: {
+            /** @enum {string} */
+            ketQua: "DA_XOA" | "DANG_CHAN" | "KHONG_CON_DEM";
         };
         ApiResponseGoChanIpResponse: {
             success?: boolean;
@@ -7869,6 +7904,50 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseDongHoCanHoResponse"];
+                };
+            };
+            /** @description Không đủ quyền (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Lỗi theo vỏ bọc chung */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    xoaDemIp: {
+        parameters: {
+            query?: {
+                /** @description Khóa IP gốc, IPv6 viết đầy đủ kèm /64, ví dụ 2001:db8:1:2:0:0:0:0/64 */
+                khoaIp?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Loại bộ đếm */
+                loai: "DANG_NHAP" | "QUEN_MAT_KHAU";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseXoaDemIpResponse"];
                 };
             };
             /** @description Không đủ quyền (FORBIDDEN) */

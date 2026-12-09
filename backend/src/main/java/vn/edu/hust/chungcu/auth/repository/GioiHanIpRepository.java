@@ -16,6 +16,8 @@ public class GioiHanIpRepository {
 	private static final String GIU_LUOT = CauGiuLuot.sql("dang_nhap_sai_ip", "khoa_ip", "so_lan_sai",
 			"lan_sai_cuoi_luc");
 
+	private static final String XOA_DEM = CauXoaDem.sql("dang_nhap_sai_ip", "so_lan_sai", "lan_sai_cuoi_luc");
+
 	private final JdbcClient jdbc;
 
 	public GioiHanIpRepository(JdbcClient jdbc) {
@@ -86,6 +88,17 @@ public class GioiHanIpRepository {
 			.param("moc", CauGiuLuot.utc(moc))
 			.param("now", CauGiuLuot.utc(now))
 			.update();
+	}
+
+	/**
+	 * Xóa bộ đếm của dòng đang đếm (spec 0034, AC-1); rỗng khi không có dòng đang đếm.
+	 */
+	public Optional<DemDaXoa> xoaDem(String khoaIp, Instant now, Instant moc) {
+		return CauXoaDem.xoa(this.jdbc, XOA_DEM, khoaIp, now, moc);
+	}
+
+	public boolean dangChan(String khoaIp, Instant now) {
+		return CauXoaDem.dangChan(this.jdbc, "dang_nhap_sai_ip", khoaIp, now);
 	}
 
 }

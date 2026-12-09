@@ -73,6 +73,8 @@ describe("Tab Đang đếm (spec 0033, AC-8 đến AC-12)", () => {
     expect(screen.getByText("61 phút")).toBeInTheDocument();
     expect(screen.getByText(/Đăng nhập đúng không được tính/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Gỡ chặn/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Xóa bộ đếm đăng nhập cho 203.0.113.7" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Xóa bộ đếm quên mật khẩu cho 2001:db8:1:2::/64" })).toBeInTheDocument();
     expect(get).toHaveBeenCalledTimes(1);
     await expectNoA11yViolations(container);
   });

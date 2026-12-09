@@ -28,3 +28,19 @@ export function notifyError(error: unknown) {
     action: { label: "Đóng", onClick: () => {} },
   });
 }
+
+/**
+ * Cảnh báo kèm một việc làm tiếp: toast không tự tắt, có nút hành động và nút "Đóng" (spec 0034, AC-10, AC-11).
+ * Cùng `id` thì thay toast cũ, không chồng thêm.
+ */
+export function notifyHanhDong(
+  message: string,
+  { id, label, onClick }: { id: string; label: string; onClick: () => void },
+) {
+  return toast.warning(message, {
+    id,
+    duration: Infinity,
+    action: { label, onClick },
+    cancel: { label: "Đóng", onClick: () => {} },
+  });
+}

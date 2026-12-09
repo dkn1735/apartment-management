@@ -5443,6 +5443,65 @@
         }
       }
     },
+    "/api/v1/ip-counters/{loai}" : {
+      "delete" : {
+        "tags" : [ "IP bị chặn" ],
+        "summary" : "Xóa bộ đếm của một IP đang đếm",
+        "description" : "Chỉ xóa dòng đang đếm của đúng loại đó, lượt kế tiếp đếm lại từ 1. Mọi trường hợp không lỗi đều trả 200 kèm ketQua: DA_XOA, DANG_CHAN (dùng gỡ chặn) hoặc KHONG_CON_DEM.\n\nVai trò được phép: QUAN_TRI_VIEN",
+        "operationId" : "xoaDemIp",
+        "parameters" : [ {
+          "name" : "loai",
+          "in" : "path",
+          "description" : "Loại bộ đếm",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "DANG_NHAP", "QUEN_MAT_KHAU" ]
+          }
+        }, {
+          "name" : "khoaIp",
+          "in" : "query",
+          "description" : "Khóa IP gốc, IPv6 viết đầy đủ kèm /64, ví dụ 2001:db8:1:2:0:0:0:0/64",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "maxLength" : 45
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseXoaDemIpResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Không đủ quyền (FORBIDDEN)",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default" : {
+            "description" : "Lỗi theo vỏ bọc chung",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/ip-blocks/{loai}" : {
       "delete" : {
         "tags" : [ "IP bị chặn" ],
@@ -10880,6 +10939,38 @@
           }
         },
         "required" : [ "email", "hoTen", "maNguoiDung", "phaiDoiMatKhau", "soDienThoai", "taoLuc", "trangThaiTaiKhoan", "vaiTro" ]
+      },
+      "ApiResponseXoaDemIpResponse" : {
+        "type" : "object",
+        "properties" : {
+          "success" : {
+            "type" : "boolean"
+          },
+          "code" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/XoaDemIpResponse"
+          },
+          "timestamp" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "XoaDemIpResponse" : {
+        "type" : "object",
+        "properties" : {
+          "ketQua" : {
+            "type" : "string",
+            "enum" : [ "DA_XOA", "DANG_CHAN", "KHONG_CON_DEM" ]
+          }
+        },
+        "required" : [ "ketQua" ]
       },
       "ApiResponseGoChanIpResponse" : {
         "type" : "object",

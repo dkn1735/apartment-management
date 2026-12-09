@@ -68,6 +68,9 @@ export function khoaDong(dong: Pick<ChanIp, "loai" | "khoaIp">): string {
 /** Một dòng IP đang đếm, chưa bị chặn (spec 0033). */
 export type DemIp = components["schemas"]["DemIpResponse"];
 
+/** Kết quả xóa bộ đếm của một IP (spec 0034). */
+export type KetQuaXoaDemIp = components["schemas"]["XoaDemIpResponse"]["ketQua"];
+
 export type CheDo = "dang-chan" | "dang-dem";
 
 /** Tab đang mở theo tham số `che-do`; không có hoặc giá trị lạ là "Đang chặn" (spec 0033, AC-8). */

@@ -2,6 +2,7 @@
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
+import { useMemo } from "react";
 import { DataTable } from "@/components/data/data-table";
 import { dataTableColumns } from "@/components/data/data-table-columns";
 import { parseTableParams, toSortParam, type TableSort } from "@/components/data/table-params";
@@ -13,6 +14,7 @@ import { docLoaiChanIp, khoaDong, NHAN_LOAI_CHAN_IP, phutConLai, type DemIp } fr
 import { formatNgayGio } from "@/lib/format";
 import { LoiBoLoc, OIp, useLuiTrang } from "./phan-chung";
 import { SoLanDem } from "./so-lan-dem";
+import { XoaDemIpDialog } from "./xoa-dem-ip-dialog";
 
 const SAP_XEP_MAC_DINH: TableSort = { field: "mucDo", dir: "desc" };
 
@@ -20,34 +22,48 @@ const TRUONG_SAP_XEP = ["mucDo", "hetDemLuc"];
 
 const col = dataTableColumns<DemIp>();
 
-const COT = col.columns([
-  col.accessor("khoaIp", { header: "IP", cell: (info) => <OIp khoaIp={info.getValue()} /> }),
-  col.accessor("loai", { header: "Loại", cell: (info) => NHAN_LOAI_CHAN_IP[info.getValue()] }),
-  col.accessor("soLan", {
-    header: "Số lần",
-    cell: (info) => {
-      const { soLan, nguong, sapBiChan } = info.row.original;
-      return <SoLanDem soLan={soLan} nguong={nguong} sapBiChan={sapBiChan} />;
-    },
-    meta: { sortField: "mucDo" },
-  }),
-  col.accessor("lanCuoi", {
-    header: "Lần cuối",
-    cell: (info) => <span className="whitespace-nowrap">{formatNgayGio(info.getValue())}</span>,
-  }),
-  col.accessor("hetDemLuc", {
-    header: "Hết đếm lúc",
-    cell: (info) => <span className="whitespace-nowrap">{formatNgayGio(info.getValue())}</span>,
-    meta: { sortField: "hetDemLuc" },
-  }),
-  col.accessor("conLaiGiay", { header: "Còn lại", cell: (info) => `${phutConLai(info.getValue())} phút` }),
-]);
+/** Khóa IP có thể có tới hai dòng, mỗi loại một dòng; cột cuối là nút xóa bộ đếm của đúng dòng đó. */
+function taoCot(onXong: () => void, moTabDangChan: (khoaIp: string) => void) {
+  return col.columns([
+    col.accessor("khoaIp", { header: "IP", cell: (info) => <OIp khoaIp={info.getValue()} /> }),
+    col.accessor("loai", { header: "Loại", cell: (info) => NHAN_LOAI_CHAN_IP[info.getValue()] }),
+    col.accessor("soLan", {
+      header: "Số lần",
+      cell: (info) => {
+        const { soLan, nguong, sapBiChan } = info.row.original;
+        return <SoLanDem soLan={soLan} nguong={nguong} sapBiChan={sapBiChan} />;
+      },
+      meta: { sortField: "mucDo" },
+    }),
+    col.accessor("lanCuoi", {
+      header: "Lần cuối",
+      cell: (info) => <span className="whitespace-nowrap">{formatNgayGio(info.getValue())}</span>,
+    }),
+    col.accessor("hetDemLuc", {
+      header: "Hết đếm lúc",
+      cell: (info) => <span className="whitespace-nowrap">{formatNgayGio(info.getValue())}</span>,
+      meta: { sortField: "hetDemLuc" },
+    }),
+    col.accessor("conLaiGiay", { header: "Còn lại", cell: (info) => `${phutConLai(info.getValue())} phút` }),
+    col.display({
+      id: "hanhDong",
+      header: () => <span className="sr-only">Thao tác</span>,
+      cell: (info) => <XoaDemIpDialog dong={info.row.original} onXong={onXong} moTabDangChan={moTabDangChan} />,
+    }),
+  ]);
+}
 
 /**
- * Tab IP đang đếm (spec 0033), chỉ xem. Số liệu theo lần tải gần nhất: tải lại khi mở tab, khi quay lại cửa sổ và
+ * Tab IP đang đếm (spec 0033), xóa sớm bộ đếm theo spec 0034. Số liệu theo lần tải gần nhất: tải lại khi mở tab, khi quay lại cửa sổ và
  * khi bấm "Tải lại", không tự tải theo chu kỳ.
  */
-export function DangDemTab() {
+export function DangDemTab({
+  idKhungTim,
+  moTabDangChan,
+}: {
+  idKhungTim: string;
+  moTabDangChan: (khoaIp: string) => void;
+}) {
   const searchParams = useSearchParams();
   const { page, size, sort } = parseTableParams(searchParams);
   const loai = docLoaiChanIp(searchParams.get("loai"));
@@ -69,6 +85,16 @@ export function DangDemTab() {
   });
   useLuiTrang(query, page, size, capNhatUrl);
 
+  const columns = useMemo(
+    () =>
+      taoCot(() => {
+        // Dòng vừa xóa biến mất cùng nút đã mở hộp thoại, nên đưa focus về ô tìm (spec 0034, AC-10)
+        const dat = () => document.getElementById(idKhungTim)?.querySelector("input")?.focus();
+        requestAnimationFrame(() => requestAnimationFrame(dat));
+      }, moTabDangChan),
+    [idKhungTim, moTabDangChan],
+  );
+
   if (query.error?.errorCode === "VALIDATION_FAILED") return <LoiBoLoc error={query.error} />;
 
   const dangLoc = !!loai || q !== "";
@@ -81,7 +107,7 @@ export function DangDemTab() {
       <DataTable
         caption="Danh sách IP đang đếm"
         hideCaption
-        columns={COT}
+        columns={columns}
         query={query}
         page={page}
         size={size}

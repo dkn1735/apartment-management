@@ -2,10 +2,7 @@ package vn.edu.hust.chungcu.auth.service;
 
 import java.time.Clock;
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Optional;
-import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -14,7 +11,6 @@ import vn.edu.hust.chungcu.auth.dto.GoChanIpResponse;
 import vn.edu.hust.chungcu.auth.dto.LoaiChanIp;
 import vn.edu.hust.chungcu.auth.repository.GioiHanIpQuenMatKhauRepository;
 import vn.edu.hust.chungcu.auth.repository.GioiHanIpRepository;
-import vn.edu.hust.chungcu.common.error.ErrorResponse.FieldError;
 import vn.edu.hust.chungcu.nhatky.dto.DoiTuongTacDong;
 import vn.edu.hust.chungcu.nhatky.dto.LoaiThaoTac;
 import vn.edu.hust.chungcu.nhatky.dto.SuKienNhatKy;
@@ -29,11 +25,6 @@ import vn.edu.hust.chungcu.nhatky.service.NhatKyService;
 public class GoChanIpService {
 
 	private static final Logger log = LoggerFactory.getLogger(GoChanIpService.class);
-
-	static final int KHOA_IP_TOI_DA = 45;
-
-	/** Cùng regex với CHECK của cột {@code khoa_ip} (V31, V32). */
-	private static final Pattern KHOA_IP = Pattern.compile("^([0-9]{1,3}(\\.[0-9]{1,3}){3}|[0-9a-f:]+/64)$");
 
 	private final GioiHanIpRepository dangNhap;
 
@@ -53,8 +44,7 @@ public class GoChanIpService {
 
 	@Transactional
 	public GoChanIpResponse go(NguoiQuanLy nguoi, String loai, String khoaIp) {
-		LoaiChanIp loaiChan = LoaiChanIp.tu(loai);
-		kiemDauVao(loaiChan, khoaIp);
+		LoaiChanIp loaiChan = KhoaIpThamSo.kiem(loai, khoaIp);
 		Instant now = Instant.now(this.clock);
 		Optional<Instant> chanDen = (loaiChan == LoaiChanIp.DANG_NHAP) ? this.dangNhap.goChan(khoaIp, now)
 				: this.quenMatKhau.goChan(khoaIp, now);
@@ -67,25 +57,6 @@ public class GoChanIpService {
 		this.nhatKy.ghi(new SuKienNhatKy(loaiThaoTac, nguoi.maNguoiDung(), DoiTuongTacDong.diaChiIp(),
 				new ChiTietChanIp(khoaIp, chanDen.get())));
 		return new GoChanIpResponse(true);
-	}
-
-	private static void kiemDauVao(LoaiChanIp loai, String khoaIp) {
-		List<FieldError> loi = new ArrayList<>();
-		if (loai == null) {
-			loi.add(new FieldError("loai", "Loại chặn không tồn tại"));
-		}
-		if (khoaIp == null || khoaIp.isEmpty()) {
-			loi.add(new FieldError("khoaIp", "Khóa IP không được để trống"));
-		}
-		else if (khoaIp.length() > KHOA_IP_TOI_DA) {
-			loi.add(new FieldError("khoaIp", "Khóa IP tối đa 45 ký tự"));
-		}
-		else if (!KHOA_IP.matcher(khoaIp).matches()) {
-			loi.add(new FieldError("khoaIp", "Khóa IP không đúng định dạng"));
-		}
-		if (!loi.isEmpty()) {
-			throw TaiKhoanLoi.duLieuKhongHopLe(loi);
-		}
 	}
 
 }

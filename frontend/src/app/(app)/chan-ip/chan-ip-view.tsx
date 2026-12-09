@@ -2,8 +2,8 @@
 
 import { useIsFetching, useQueryClient } from "@tanstack/react-query";
 import { RefreshCw } from "lucide-react";
-import { useSearchParams } from "next/navigation";
-import { useId } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useCallback, useId } from "react";
 import { ChonLoc, OTimKiem } from "@/components/data/bo-loc";
 import { useCapNhatUrl } from "@/components/data/use-cap-nhat-url";
 import { PageHeader } from "@/components/layout/page-header";
@@ -30,6 +30,20 @@ export function ChanIpView() {
   const queryClient = useQueryClient();
   const queryKey = [GOC_QUERY[cheDo]];
   const dangTai = useIsFetching({ queryKey }) > 0;
+  const router = useRouter();
+  const pathname = usePathname();
+
+  // Toast gọi hàm này sau khi người dùng có thể đã đổi bộ lọc, nên đọc URL lúc bấm (spec 0034, AC-10)
+  const moTabDangChan = useCallback(
+    (khoaIp: string) => {
+      // Bấm toast khi đã sang trang khác thì không mang tham số của trang đó theo
+      const params = new URLSearchParams(window.location.pathname === pathname ? window.location.search : "");
+      ["che-do", "page", "sort"].forEach((ten) => params.delete(ten));
+      params.set("q", khoaIp);
+      router.push(`${pathname}?${params}`, { scroll: false });
+    },
+    [router, pathname],
+  );
 
   function loc(thamSo: Record<string, string | undefined>) {
     capNhatUrl({ ...thamSo, page: undefined }, { themLichSu: true });
@@ -46,7 +60,7 @@ export function ChanIpView() {
     <>
       <PageHeader
         title="IP bị chặn"
-        description="Xem các địa chỉ IP đang bị chặn hoặc sắp bị chặn đăng nhập, quên mật khẩu, và gỡ sớm khi mạng chung bị chặn nhầm."
+        description="Xem các địa chỉ IP đang bị chặn hoặc sắp bị chặn đăng nhập, quên mật khẩu, gỡ chặn hoặc xóa bộ đếm cho mạng chung tin cậy."
         actions={
           <Button
             type="button"
@@ -98,7 +112,7 @@ export function ChanIpView() {
             <DangChanTab idKhungTim={idKhungTim} />
           </TabsContent>
           <TabsContent value="dang-dem">
-            <DangDemTab />
+            <DangDemTab idKhungTim={idKhungTim} moTabDangChan={moTabDangChan} />
           </TabsContent>
         </Tabs>
       </div>
