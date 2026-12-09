@@ -194,6 +194,6 @@ Tracer Bullet: đường mỏng chạy thật từ hai bảng tới màn hình t
 
 ## Follow-up
 
-- [ ] Sau `/develop`: `/sync` ghi chú ở 0030 (AC-19, Negative về gỡ bằng SQL, dòng Follow-up "Admin xem và gỡ sớm IP") và 0031 (AC-15, dòng Follow-up về mục Deferred) rằng spec 0032 đã làm.
+- [x] Sau `/develop`: `/sync` ghi chú ở 0030 (AC-19, Negative về gỡ bằng SQL, dòng Follow-up "Admin xem và gỡ sớm IP") và 0031 (AC-15, dòng Follow-up về mục Deferred) rằng spec 0032 đã làm.
 - [ ] Nếu Quản trị viên cần biết mạng nào sắp bị chặn, cân nhắc thêm chế độ xem IP đang đếm (đã cân nhắc và để ngoài phạm vi ở spec này).
 - [ ] Nếu bản demo Docker Desktop hay tự chặn chính Quản trị viên, cân nhắc một cách gỡ không cần đăng nhập (ví dụ lệnh quản trị chạy trong container); cần qua `/architect`.

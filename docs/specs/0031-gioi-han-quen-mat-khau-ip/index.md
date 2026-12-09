@@ -39,7 +39,7 @@ Spec này chặn một nơi gửi dồn yêu cầu đặt lại mật khẩu cho
 - **AC-12**: Job `YeuCauDatLaiCleanupJob` (lịch `app.security.session-cleanup-cron`) xóa thêm các dòng `yeu_cau_dat_lai_ip` có `lan_cuoi_luc <=` giờ `Clock` trừ `T` và không đang chặn. Mỗi bảng một khối `try` riêng; lỗi được log ERROR chỉ với tên lớp lỗi (như khối có sẵn của 0010, không kèm thông điệp vì thông điệp của DB có thể chứa giá trị khóa) rồi bỏ qua, nên lỗi ở bảng này không chặn việc dọn `yeu_cau_dat_lai_mat_khau` và ngược lại.
 - **AC-13**: Trang `/quen-mat-khau`: khi nhận `ApiError` `AUTH_RESET_IP_RATE_LIMITED`, vùng lỗi có sẵn của form (`FormAlert`, `role="alert"`) hiện "Có quá nhiều yêu cầu đặt lại mật khẩu từ mạng của bạn. Vui lòng thử lại sau {m} phút.", với `m = ceil(retryAfter / 60)`, nhỏ nhất 1. Thiếu `retryAfter` thì hiện câu ở AC-3. Câu được chọn trong `messageFor` của `error-messages.ts` theo mã lỗi, như cách `AUTH_IP_RATE_LIMITED` đang làm. Form vẫn hiện (không chuyển sang trạng thái "đã gửi"), giữ email đã nhập, nút gửi không bị vô hiệu hóa, focus tới vùng lỗi như các lỗi khác của form.
 - **AC-14**: Operation `yeuCauDatLaiMatKhauEmail` khai response 429 kèm header `Retry-After` ("Số giây còn lại tới khi hết chặn") và `description` nêu mã `AUTH_RESET_IP_RATE_LIMITED`; khai lại 200 như `AuthController.dangNhap` đang làm (springdoc bỏ 200 tự sinh khi có response khai tay). Sinh lại `docs/api/openapi.json` và `frontend/src/lib/api/schema.d.ts`.
-- **AC-15**: `README` (phần chạy bản demo), ngay cạnh lệnh gỡ chặn đăng nhập của 0030 AC-19, ghi rằng 10 yêu cầu quên mật khẩu chặn cả bản demo 60 phút (Docker Desktop cho mọi người chung một IP), kèm lệnh gỡ `docker compose -f docker-compose.prod.yml exec db psql -U chungcu -d chungcu -c "DELETE FROM yeu_cau_dat_lai_ip"` (đổi `-U`, `-d` nếu `.env` đặt `POSTGRES_USER`, `POSTGRES_DB` khác). `verify.md` của spec này ghi cùng lệnh. Không thêm endpoint hay cấu hình nào cho việc này.
+- **AC-15**: `README` (phần chạy bản demo), ngay cạnh lệnh gỡ chặn đăng nhập của 0030 AC-19, ghi rằng 10 yêu cầu quên mật khẩu chặn cả bản demo 60 phút (Docker Desktop cho mọi người chung một IP), kèm lệnh gỡ `docker compose -f docker-compose.prod.yml exec db psql -U chungcu -d chungcu -c "DELETE FROM yeu_cau_dat_lai_ip"` (đổi `-U`, `-d` nếu `.env` đặt `POSTGRES_USER`, `POSTGRES_DB` khác). `verify.md` của spec này ghi cùng lệnh. Không thêm endpoint hay cấu hình nào cho việc này. *(Ghi chú sau: spec [0032](../0032-go-chan-ip/index.md) đã thêm trang `/chan-ip` để Quản trị viên xem và gỡ sớm IP bị chặn; lệnh SQL ở đây nay là đường dự phòng khi không vào được trang.)*
 
 ## Decision
 
@@ -168,11 +168,11 @@ Tracer Bullet: lát đầu chạy thật một đường mảnh từ DB tới th
 - Không thêm thư viện; bảng, câu SQL, job dọn và câu báo trên giao diện đều theo mẫu đã chạy của 0009 và 0030.
 
 **Negative / tradeoffs**:
-- Nhiều người sau một NAT (mạng tòa nhà) dùng chung 10 yêu cầu; bị chặn thì chờ tới 60 phút, chỉ gỡ sớm được bằng lệnh SQL (AC-15).
+- Nhiều người sau một NAT (mạng tòa nhà) dùng chung 10 yêu cầu; bị chặn thì chờ tới 60 phút, chỉ gỡ sớm được bằng lệnh SQL (AC-15). *(Spec [0032](../0032-go-chan-ip/index.md) đã thêm màn hình gỡ chặn `/chan-ip`.)*
 - Bộ đếm chỉ về 0 sau 60 phút không có yêu cầu nào, nên ở một mạng đông người mà yêu cầu rải đều (mỗi lần cách nhau dưới 60 phút) thì vẫn cộng dồn tới 10.
 - Ở dev và bản demo trên Docker Desktop mọi người chung một IP, nên 10 yêu cầu chặn tất cả; giới hạn chỉ phân biệt được người dùng khi chạy trên máy chủ Linux nhận kết nối trực tiếp (như 0030).
 - Kẻ có từ 10 IP trở lên (botnet, đổi IPv4 liên tục) vẫn đốt được trần chung 100 mỗi giờ, và khi đó mọi người thật đều nhận 200 mà không có email. Giới hạn theo IP nâng giá của cuộc tấn công, không loại bỏ nó.
-- Kẻ xấu có thể giữ một IP dùng chung (mạng tòa nhà) bị chặn gần như liên tục với chi phí rất thấp: 10 yêu cầu mỗi giờ. Cách gỡ duy nhất là lệnh SQL của AC-15; màn hình gỡ chặn nằm ở Deferred của scope.
+- Kẻ xấu có thể giữ một IP dùng chung (mạng tòa nhà) bị chặn gần như liên tục với chi phí rất thấp: 10 yêu cầu mỗi giờ. Cách gỡ duy nhất là lệnh SQL của AC-15; màn hình gỡ chặn nằm ở Deferred của scope. *(Spec [0032](../0032-go-chan-ip/index.md) đã làm màn hình đó: Quản trị viên gỡ được ở `/chan-ip`, còn việc kẻ xấu chặn lại liên tục với chi phí thấp thì vẫn như cũ.)*
 - Người thật bấm "Gửi lại" cho cùng một email mỗi 61 giây sẽ chạm giới hạn IP sau khoảng 10 phút. Câu "gửi lại sau một phút" trên form giữ nguyên; khi đó họ thấy câu 429 kèm số phút.
 - Mọi yêu cầu từ một IP xếp hàng trên một dòng (`FOR NO KEY UPDATE`) trước khi tra email, và mỗi yêu cầu dùng thêm một kết nối DB cho câu tự commit; chấp nhận ở quy mô một chung cư.
 - 429 cho kẻ spam biết ngưỡng và thời gian chặn. Chấp nhận, vì nó không nói gì về tài khoản.
@@ -196,5 +196,5 @@ Tracer Bullet: lát đầu chạy thật một đường mảnh từ DB tới th
 ## Follow-up
 
 - [ ] `/sync`: ghi chú ở spec 0010 (AC-2, AC-4 và Security model, câu "Chống spam hộp thư: AC-4") rằng spec 0031 thêm giới hạn theo IP và ngoại lệ 429; đánh dấu dòng Follow-up đầu tiên của spec 0030 là đã làm.
-- [ ] Mục Deferred "Admin xem và gỡ sớm IP bị chặn đăng nhập" trong scope nên gộp cả bảng `yeu_cau_dat_lai_ip` khi tới lượt làm.
+- [x] Mục Deferred "Admin xem và gỡ sớm IP bị chặn đăng nhập" trong scope nên gộp cả bảng `yeu_cau_dat_lai_ip` khi tới lượt làm. Đã làm ở spec [0032](../0032-go-chan-ip/index.md) (loại chặn `QUEN_MAT_KHAU`).
 - [ ] Nếu trần chung 100 mỗi giờ thực sự bị đốt (log WARN `GIOI_HAN_CHUNG` xuất hiện), cân nhắc CAPTCHA trên `/quen-mat-khau`; cần qua `/architect`.
