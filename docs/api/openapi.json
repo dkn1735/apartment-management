@@ -4519,6 +4519,95 @@
         }
       }
     },
+    "/api/v1/ip-blocks" : {
+      "get" : {
+        "tags" : [ "IP bị chặn" ],
+        "summary" : "Danh sách IP đang bị chặn",
+        "description" : "Gộp chặn đăng nhập (spec 0030) và chặn quên mật khẩu (spec 0031), chỉ dòng đang chặn. Mặc định hết chặn muộn nhất trước. q là IP (đọc được thì so khớp đúng khóa) hoặc chuỗi con.\n\nVai trò được phép: QUAN_TRI_VIEN",
+        "operationId" : "danhSachChanIp",
+        "parameters" : [ {
+          "name" : "page",
+          "in" : "query",
+          "description" : "Trang, bắt đầu từ 1",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "default" : 1,
+            "minimum" : 1
+          }
+        }, {
+          "name" : "size",
+          "in" : "query",
+          "description" : "Số dòng mỗi trang, tối đa 100",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "default" : 20,
+            "maximum" : 100,
+            "minimum" : 1
+          }
+        }, {
+          "name" : "sort",
+          "in" : "query",
+          "description" : "chanDen, cộng ,asc hoặc ,desc",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "chanDen,desc"
+          }
+        }, {
+          "name" : "loai",
+          "in" : "query",
+          "description" : "Lọc một loại chặn",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "DANG_NHAP", "QUEN_MAT_KHAU" ]
+          }
+        }, {
+          "name" : "q",
+          "in" : "query",
+          "description" : "Tìm theo IP, tối đa 100 ký tự",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "maxLength" : 100
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponsePageResponseChanIpResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Không đủ quyền (FORBIDDEN)",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default" : {
+            "description" : "Lỗi theo vỏ bọc chung",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/common-areas" : {
       "get" : {
         "tags" : [ "Căn hộ" ],
@@ -5238,6 +5327,65 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/ApiResponseDongHoCanHoResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Không đủ quyền (FORBIDDEN)",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default" : {
+            "description" : "Lỗi theo vỏ bọc chung",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ip-blocks/{loai}" : {
+      "delete" : {
+        "tags" : [ "IP bị chặn" ],
+        "summary" : "Gỡ sớm một IP bị chặn",
+        "description" : "Xóa dòng đang chặn của đúng loại đó. Trả 200 cả khi IP không còn bị chặn (daGo là false).\n\nVai trò được phép: QUAN_TRI_VIEN",
+        "operationId" : "goChanIp",
+        "parameters" : [ {
+          "name" : "loai",
+          "in" : "path",
+          "description" : "Loại chặn",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "DANG_NHAP", "QUEN_MAT_KHAU" ]
+          }
+        }, {
+          "name" : "khoaIp",
+          "in" : "query",
+          "description" : "Khóa IP gốc, IPv6 viết đầy đủ kèm /64, ví dụ 2001:db8:1:2:0:0:0:0/64",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "maxLength" : 45
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseGoChanIpResponse"
                 }
               }
             }
@@ -9247,6 +9395,81 @@
         },
         "required" : [ "loaiDongHo", "soDong", "soDongCoTheTinhLai", "soDongTheoTinhTrang", "tongLuongDuSo", "tongLuongTieuThu" ]
       },
+      "ApiResponsePageResponseChanIpResponse" : {
+        "type" : "object",
+        "properties" : {
+          "success" : {
+            "type" : "boolean"
+          },
+          "code" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/PageResponseChanIpResponse"
+          },
+          "timestamp" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "ChanIpResponse" : {
+        "type" : "object",
+        "properties" : {
+          "loai" : {
+            "type" : "string",
+            "enum" : [ "DANG_NHAP", "QUEN_MAT_KHAU" ]
+          },
+          "khoaIp" : {
+            "type" : "string"
+          },
+          "chanTu" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "chanDen" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "conLaiGiay" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "chanDen", "chanTu", "conLaiGiay", "khoaIp", "loai" ]
+      },
+      "PageResponseChanIpResponse" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ChanIpResponse"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "totalItems" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "items", "page", "size", "totalItems", "totalPages" ]
+      },
       "ApiResponsePageResponseKhuVucDungChungResponse" : {
         "type" : "object",
         "properties" : {
@@ -10482,6 +10705,37 @@
           }
         },
         "required" : [ "email", "hoTen", "maNguoiDung", "phaiDoiMatKhau", "soDienThoai", "taoLuc", "trangThaiTaiKhoan", "vaiTro" ]
+      },
+      "ApiResponseGoChanIpResponse" : {
+        "type" : "object",
+        "properties" : {
+          "success" : {
+            "type" : "boolean"
+          },
+          "code" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/GoChanIpResponse"
+          },
+          "timestamp" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "GoChanIpResponse" : {
+        "type" : "object",
+        "properties" : {
+          "daGo" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "daGo" ]
       },
       "ErrorResponse" : {
         "properties" : {

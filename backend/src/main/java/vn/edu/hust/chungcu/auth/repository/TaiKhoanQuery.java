@@ -243,7 +243,7 @@ public class TaiKhoanQuery {
 				dieuKien.add("(" + CU_DAN_THUAN + ")");
 			}
 			if (boLoc.q() != null) {
-				String mau = "%" + thoat(boLoc.q()) + "%";
+				String mau = "%" + MauTimKiem.thoat(boLoc.q()) + "%";
 				List<String> hoac = new ArrayList<>();
 				hoac.add("unaccent(lower(n.ho_ten)) LIKE unaccent(lower(:qTen)) ESCAPE '\\'");
 				hoac.add("n.email LIKE :qEmail ESCAPE '\\'");
@@ -267,11 +267,6 @@ public class TaiKhoanQuery {
 			}
 			String where = dieuKien.isEmpty() ? "" : "WHERE " + String.join(" AND ", dieuKien);
 			return new DieuKien(where, params);
-		}
-
-		/** Thoát {@code \}, {@code %}, {@code _} để so như chữ thường (AC-5). */
-		private static String thoat(String q) {
-			return q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
 		}
 
 	}

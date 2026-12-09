@@ -3,6 +3,8 @@ package vn.edu.hust.chungcu.auth.service;
 import java.net.Inet4Address;
 import java.net.Inet6Address;
 import java.net.InetAddress;
+import java.util.Optional;
+import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -15,13 +17,42 @@ public final class KhoaIp {
 	/** Khóa dùng khi không đọc được IP (không xảy ra với Tomcat). */
 	static final String KHONG_RO = "0.0.0.0";
 
+	private static final Pattern IPV4_DAY_DU = Pattern.compile("^\\d{1,3}(\\.\\d{1,3}){3}$");
+
 	private static final Logger log = LoggerFactory.getLogger(KhoaIp.class);
 
 	private KhoaIp() {
 	}
 
 	public static String tu(String diaChi) {
-		InetAddress ip = phanTich(diaChi);
+		String khoa = khoaCua(phanTich(diaChi));
+		if (khoa == null) {
+			log.warn("Không đọc được IP người gọi, dùng khóa {}", KHONG_RO);
+			return KHONG_RO;
+		}
+		return khoa;
+	}
+
+	/**
+	 * Khóa IP của một chuỗi người dùng nhập khi tìm (spec 0032, AC-3): bỏ một đuôi
+	 * {@code /64}, rồi chỉ coi là IP khi chuỗi có dấu {@code :} hoặc đúng dạng bốn nhóm
+	 * số (nên {@code 203} chỉ là chuỗi con). Không đọc được thì rỗng, không log.
+	 */
+	public static Optional<String> neuLaIp(String chuoi) {
+		if (chuoi == null) {
+			return Optional.empty();
+		}
+		String goc = chuoi.strip();
+		if (goc.endsWith("/64")) {
+			goc = goc.substring(0, goc.length() - 3);
+		}
+		if (!goc.contains(":") && !IPV4_DAY_DU.matcher(goc).matches()) {
+			return Optional.empty();
+		}
+		return Optional.ofNullable(khoaCua(phanTich(goc)));
+	}
+
+	private static String khoaCua(InetAddress ip) {
 		if (ip instanceof Inet4Address) {
 			return ip.getHostAddress();
 		}
@@ -36,8 +67,7 @@ public final class KhoaIp {
 				throw new IllegalStateException(ex);
 			}
 		}
-		log.warn("Không đọc được IP người gọi, dùng khóa {}", KHONG_RO);
-		return KHONG_RO;
+		return null;
 	}
 
 	private static InetAddress phanTich(String diaChi) {
