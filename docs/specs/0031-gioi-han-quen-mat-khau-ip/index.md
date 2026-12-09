@@ -1,7 +1,7 @@
 # 0031. Giới hạn quên mật khẩu theo IP: đếm mọi yêu cầu bằng câu giữ lượt có sẵn, quá 10 thì trả 429 trong 60 phút
 
 **Date**: 2026-12-09
-**Status**: In Progress
+**Status**: Accepted
 
 ## Summary
 

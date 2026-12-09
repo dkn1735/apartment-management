@@ -45,7 +45,7 @@ Tài liệu nguồn: `sql/database_schema_quan_ly_chung_cu.sql` (38 bảng) và 
 | 30  | Thu tiền mặt, đối soát & gạch nợ     | Slice 26   | in-progress |
 | 31  | Thanh toán trực tuyến (UC05)         | Slice 27   | done        |
 | 32  | Giới hạn đăng nhập theo IP           | Slice 28   | done        |
-| 33  | Giới hạn quên mật khẩu theo IP       | Slice 29   | in-progress |
+| 33  | Giới hạn quên mật khẩu theo IP       | Slice 29   | done        |
 
 ## Foundations
 
@@ -650,7 +650,7 @@ spec [0030](../specs/0030-gioi-han-dang-nhap-ip/index.md) · từ spec [0009](..
 
 ## Slice 29: Giới hạn quên mật khẩu theo IP
 
-### 33. Giới hạn quên mật khẩu theo IP · in-progress · GA
+### 33. Giới hạn quên mật khẩu theo IP · done · GA
 
 Chặn một nơi gửi dồn yêu cầu đặt lại mật khẩu cho nhiều email khác nhau để spam hộp thư người khác hoặc đốt hết trần chung 100 yêu cầu mỗi giờ (spec 0010 AC-4), khiến người thật không nhận được email. Khác tính năng 32 ở chỗ đếm mọi yêu cầu chứ không chỉ lần sai, và dùng lại IP thật từ proxy của spec 0029, 0030. Cần chốt ngưỡng và cửa sổ đếm, có giữ phản hồi giống hệt nhau như AC-2 của spec 0010 hay được trả 429, cách đếm khi nhiều người chung một IP, và quan hệ với giới hạn theo tài khoản và trần chung đang có.
 **Done when:** vượt ngưỡng từ một IP thì `POST` yêu cầu đặt lại không tạo dòng và không gửi email cho IP đó, còn người ở IP khác vẫn yêu cầu bình thường; phản hồi không tiết lộ email có tài khoản hay không; sự kiện bị chặn có dấu vết trong nhật ký hoặc log.
@@ -664,7 +664,7 @@ spec [0031](../specs/0031-gioi-han-quen-mat-khau-ip/index.md) · từ spec [0030
   - [x] Nhật ký, log và job dọn (AC-9, AC-10, AC-12)
   - [x] OpenAPI, lệnh gỡ chặn trong `README`, `verify.md` (AC-14, AC-15)
 - [ ] Verify it: `/check verify giới hạn quên mật khẩu theo IP`
-- [ ] Test it: `/test giới hạn quên mật khẩu theo IP`
+- [x] Test it: `/test giới hạn quên mật khẩu theo IP`
 - [ ] Review it (fresh model): `/check review giới hạn quên mật khẩu theo IP`
 - [ ] Document it: `/document giới hạn quên mật khẩu theo IP`
 
