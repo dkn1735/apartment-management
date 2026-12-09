@@ -30,6 +30,21 @@ public class GioiHanIpQuenMatKhauRepository {
 		return CauGiuLuot.chay(this.jdbc, GIU_LUOT, khoaIp, now, n, thoiGian);
 	}
 
+	/**
+	 * Gỡ chặn (spec 0032, AC-4): xóa đúng dòng đang chặn, điều kiện nằm trong chính câu
+	 * {@code DELETE}. Trả mốc hết chặn vừa xóa; rỗng khi không có dòng đang chặn.
+	 */
+	public Optional<Instant> goChan(String khoaIp, Instant now) {
+		return this.jdbc.sql("""
+				DELETE FROM yeu_cau_dat_lai_ip
+				WHERE khoa_ip = :khoa AND khoa_tam_den > CAST(:now AS timestamptz)
+				RETURNING khoa_tam_den""")
+			.param("khoa", khoaIp)
+			.param("now", CauGiuLuot.utc(now))
+			.query((rs, rowNum) -> rs.getObject("khoa_tam_den", java.time.OffsetDateTime.class).toInstant())
+			.optional();
+	}
+
 	/** Xóa dòng đã hết tác dụng (AC-12). */
 	public int xoaHetTacDung(Instant moc, Instant now) {
 		return this.jdbc.sql("""

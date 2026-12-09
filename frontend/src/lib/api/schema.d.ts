@@ -1478,6 +1478,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ip-blocks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Danh sách IP đang bị chặn
+         * @description Gộp chặn đăng nhập (spec 0030) và chặn quên mật khẩu (spec 0031), chỉ dòng đang chặn. Mặc định hết chặn muộn nhất trước. q là IP (đọc được thì so khớp đúng khóa) hoặc chuỗi con.
+         *
+         *     Vai trò được phép: QUAN_TRI_VIEN
+         */
+        get: operations["danhSachChanIp"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/common-areas": {
         parameters: {
             query?: never;
@@ -1735,6 +1757,28 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ip-blocks/{loai}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Gỡ sớm một IP bị chặn
+         * @description Xóa dòng đang chặn của đúng loại đó. Trả 200 cả khi IP không còn bị chặn (daGo là false).
+         *
+         *     Vai trò được phép: QUAN_TRI_VIEN
+         */
+        delete: operations["goChanIp"];
         options?: never;
         head?: never;
         patch?: never;
@@ -3408,6 +3452,37 @@ export interface components {
             /** Format: int64 */
             soDongCoTheTinhLai: number;
         };
+        ApiResponsePageResponseChanIpResponse: {
+            success?: boolean;
+            /** Format: int32 */
+            code?: number;
+            message?: string;
+            data?: components["schemas"]["PageResponseChanIpResponse"];
+            /** Format: date-time */
+            timestamp?: string;
+        };
+        ChanIpResponse: {
+            /** @enum {string} */
+            loai: "DANG_NHAP" | "QUEN_MAT_KHAU";
+            khoaIp: string;
+            /** Format: date-time */
+            chanTu: string;
+            /** Format: date-time */
+            chanDen: string;
+            /** Format: int64 */
+            conLaiGiay: number;
+        };
+        PageResponseChanIpResponse: {
+            items: components["schemas"]["ChanIpResponse"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalItems: number;
+            /** Format: int32 */
+            totalPages: number;
+        };
         ApiResponsePageResponseKhuVucDungChungResponse: {
             success?: boolean;
             /** Format: int32 */
@@ -3875,6 +3950,18 @@ export interface components {
             dangNhapCuoiLuc?: string;
             /** Format: date-time */
             taoLuc: string;
+        };
+        ApiResponseGoChanIpResponse: {
+            success?: boolean;
+            /** Format: int32 */
+            code?: number;
+            message?: string;
+            data?: components["schemas"]["GoChanIpResponse"];
+            /** Format: date-time */
+            timestamp?: string;
+        };
+        GoChanIpResponse: {
+            daGo: boolean;
         };
         ErrorResponse: {
             success?: boolean;
@@ -7138,6 +7225,55 @@ export interface operations {
             };
         };
     };
+    danhSachChanIp: {
+        parameters: {
+            query?: {
+                /** @description Trang, bắt đầu từ 1 */
+                page?: number;
+                /** @description Số dòng mỗi trang, tối đa 100 */
+                size?: number;
+                /** @description chanDen, cộng ,asc hoặc ,desc */
+                sort?: string;
+                /** @description Lọc một loại chặn */
+                loai?: "DANG_NHAP" | "QUEN_MAT_KHAU";
+                /** @description Tìm theo IP, tối đa 100 ký tự */
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponsePageResponseChanIpResponse"];
+                };
+            };
+            /** @description Không đủ quyền (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Lỗi theo vỏ bọc chung */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     danhSach_6: {
         parameters: {
             query?: {
@@ -7626,6 +7762,50 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseDongHoCanHoResponse"];
+                };
+            };
+            /** @description Không đủ quyền (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Lỗi theo vỏ bọc chung */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    goChanIp: {
+        parameters: {
+            query?: {
+                /** @description Khóa IP gốc, IPv6 viết đầy đủ kèm /64, ví dụ 2001:db8:1:2:0:0:0:0/64 */
+                khoaIp?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Loại chặn */
+                loai: "DANG_NHAP" | "QUEN_MAT_KHAU";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseGoChanIpResponse"];
                 };
             };
             /** @description Không đủ quyền (FORBIDDEN) */

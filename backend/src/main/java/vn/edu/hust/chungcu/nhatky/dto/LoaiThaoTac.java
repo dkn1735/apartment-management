@@ -22,6 +22,8 @@ public enum LoaiThaoTac {
 	AUTH_KHOA_TAM_DANG_NHAP("Tạm khóa đăng nhập do nhập sai nhiều lần"),
 	AUTH_MO_KHOA_TAM_DANG_NHAP("Mở khóa đăng nhập"), AUTH_CHAN_IP_DANG_NHAP("Chặn đăng nhập từ một địa chỉ IP"),
 	AUTH_CHAN_IP_DAT_LAI_MAT_KHAU("Chặn yêu cầu đặt lại mật khẩu từ một địa chỉ IP"),
+	AUTH_GO_CHAN_IP_DANG_NHAP("Gỡ chặn đăng nhập cho một địa chỉ IP"),
+	AUTH_GO_CHAN_IP_DAT_LAI_MAT_KHAU("Gỡ chặn yêu cầu đặt lại mật khẩu cho một địa chỉ IP"),
 	AUTH_YEU_CAU_DAT_LAI_MAT_KHAU("Yêu cầu đặt lại mật khẩu qua email"),
 	AUTH_DAT_LAI_MAT_KHAU_QUA_EMAIL("Đặt lại mật khẩu qua email"), AUTH_PHAN_CONG_TOA_NHA("Cập nhật tòa phụ trách"),
 

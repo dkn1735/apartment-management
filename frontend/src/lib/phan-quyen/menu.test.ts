@@ -52,10 +52,10 @@ describe("nhomMenu (spec 0006, AC-10)", () => {
     ]);
   });
 
-  it("Admin thấy nhóm Quản trị viên có Nhật ký hệ thống và Tài khoản", () => {
+  it("Admin thấy nhóm Quản trị viên có Nhật ký hệ thống, Tài khoản và IP bị chặn (spec 0032)", () => {
     expect(tenNhom(["QUAN_TRI_VIEN"])).toEqual([
       [undefined, ["Tổng quan", "Hồ sơ"]],
-      ["Quản trị viên", ["Nhật ký hệ thống", "Tài khoản"]],
+      ["Quản trị viên", ["Nhật ký hệ thống", "Tài khoản", "IP bị chặn"]],
     ]);
   });
 
@@ -91,9 +91,9 @@ describe("nhomMenu (spec 0006, AC-10)", () => {
     expect(hrefs).not.toContain("/c");
   });
 
-  it("ma trận có 30 dòng, href không trùng", () => {
-    expect(MUC_CHUC_NANG).toHaveLength(30);
-    expect(new Set(MUC_CHUC_NANG.map((m) => m.href)).size).toBe(30);
+  it("ma trận có 31 dòng, href không trùng", () => {
+    expect(MUC_CHUC_NANG).toHaveLength(31);
+    expect(new Set(MUC_CHUC_NANG.map((m) => m.href)).size).toBe(31);
   });
 });
 

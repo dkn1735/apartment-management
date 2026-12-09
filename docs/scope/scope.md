@@ -46,6 +46,7 @@ Tài liệu nguồn: `sql/database_schema_quan_ly_chung_cu.sql` (38 bảng) và 
 | 31  | Thanh toán trực tuyến (UC05)         | Slice 27   | done        |
 | 32  | Giới hạn đăng nhập theo IP           | Slice 28   | done        |
 | 33  | Giới hạn quên mật khẩu theo IP       | Slice 29   | done        |
+| 34  | Admin xem & gỡ sớm IP bị chặn        | Slice 30   | in-progress |
 
 ## Foundations
 
@@ -668,11 +669,32 @@ spec [0031](../specs/0031-gioi-han-quen-mat-khau-ip/index.md) · từ spec [0030
 - [x] Review it (fresh model): `/check review giới hạn quên mật khẩu theo IP`
 - [x] Document it: `/document giới hạn quên mật khẩu theo IP`
 
+## Slice 30: Admin xem & gỡ sớm IP bị chặn
+
+### 34. Admin xem & gỡ sớm IP bị chặn · in-progress · GA
+
+Admin xem danh sách IP đang bị chặn đăng nhập (`dang_nhap_sai_ip`, spec 0030) và chặn quên mật khẩu (`yeu_cau_dat_lai_ip`, spec 0031), rồi gỡ sớm một IP khi mạng tòa nhà bị chặn nhầm, thay cho lệnh SQL trong `README`. Cần chốt hiển thị khóa IP thế nào (IPv6 gộp theo /64), gỡ riêng từng loại hay cả hai, có xem cả IP đang đếm nhưng chưa bị chặn không, và trang nằm ở đâu trong ma trận phân quyền.
+**Done when:** Admin thấy các IP đang bị chặn của cả hai loại kèm thời điểm hết chặn; gỡ một IP thì người ở IP đó đăng nhập hoặc yêu cầu đặt lại được ngay; vai trò khác bị chặn cả API lẫn trang; mỗi lần gỡ có nhật ký kiểm toán.
+
+spec [0032](../specs/0032-go-chan-ip/index.md) · từ spec [0030](../specs/0030-gioi-han-dang-nhap-ip/index.md), [0031](../specs/0031-gioi-han-quen-mat-khau-ip/index.md) Follow-up · code in `backend/src/main/java/vn/edu/hust/chungcu/auth/`, `frontend/src/app/(app)/chan-ip/`, `frontend/src/lib/chan-ip.ts`
+
+- [x] Design it (spec): `/architect admin xem & gỡ sớm IP bị chặn`
+- [x] Build it: `/develop admin xem & gỡ sớm IP bị chặn`
+  - [x] Đường mỏng xem: `GET /api/v1/ip-blocks` gộp hai bảng, chỉ Quản trị viên, mục `/chan-ip` trong ma trận, trang với bảng và các trạng thái (AC-1, AC-2, AC-7, AC-11)
+  - [x] Đường gỡ xuyên suốt: `DELETE /api/v1/ip-blocks/{loai}`, nhật ký hai loại mới, hộp thoại xác nhận, toast (AC-4, AC-5, AC-8, AC-9, AC-13)
+  - [x] Làm dày: lọc loại, tìm IP có chuẩn hóa, kiểm đầu vào, gỡ song song, IPv6 rút gọn, sắp xếp và phân trang trên URL (AC-2, AC-3, AC-6, AC-10, AC-12)
+  - [x] Khóa lại: OpenAPI, bàn phím và tên đọc được, `README` (trang là cách chính, SQL dự phòng) (AC-14, AC-15, AC-16)
+- [x] Verify it: `/check verify admin xem & gỡ sớm IP bị chặn`
+- [x] Test it: `/test admin xem & gỡ sớm IP bị chặn`
+- [x] Review it (fresh model): `/check review admin xem & gỡ sớm IP bị chặn`
+- [x] Document it: `/document admin xem & gỡ sớm IP bị chặn`
+
 ## Deferred
 
 Ngoài phạm vi đợt này, ghi lại để kế hoạch trung thực. Mỗi phân hệ sẽ được chia thành các tính năng nhỏ khi bạn chạy lại `/scope` tới lượt nó.
 
-- **Admin xem và gỡ sớm IP bị chặn đăng nhập và quên mật khẩu**: khi mạng tòa nhà bị chặn nhầm thường xuyên; gồm cả bảng `yeu_cau_dat_lai_ip` · needs a decision · from spec 0030, 0031
+- **Xem IP đang đếm (sắp bị chặn)**: nếu Quản trị viên cần biết trước mạng nào sắp bị chặn, thêm chế độ xem IP có bộ đếm lớn hơn 0 trên `/chan-ip` · needs a decision · from spec 0032
+- **Gỡ chặn IP không cần đăng nhập**: nếu bản demo hay tự chặn chính Quản trị viên, một lệnh quản trị chạy trong container thay cho SQL tay · needs a decision · from spec 0032
 - **CAPTCHA trên trang quên mật khẩu**: nếu trần chung 100 mỗi giờ thực sự bị đốt từ nhiều IP (log WARN `GIOI_HAN_CHUNG`) · needs a decision · from spec 0031
 - **Mở, chốt và ghi bù kỳ chỉ số**: kỳ hiện tính theo tháng đang chạy, nên tháng bị lỡ không ghi bù được; làm khi cần khóa sổ kỳ hoặc ghi muộn (ngoài 81 API) · needs a decision · from UC03
 - **Cư dân xem lịch sử tiêu thụ**: cư dân xem chỉ số và lượng điện, nước của căn mình qua các kỳ (ngoài 81 API) · needs a decision · from UC03
