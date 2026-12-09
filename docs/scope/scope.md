@@ -663,10 +663,10 @@ spec [0031](../specs/0031-gioi-han-quen-mat-khau-ip/index.md) · từ spec [0030
   - [x] Làm dày luật: đếm mọi nhánh của 0010, cửa sổ, song song, khóa IP, lỗi DB ra 500 (AC-4 đến AC-8, AC-11)
   - [x] Nhật ký, log và job dọn (AC-9, AC-10, AC-12)
   - [x] OpenAPI, lệnh gỡ chặn trong `README`, `verify.md` (AC-14, AC-15)
-- [ ] Verify it: `/check verify giới hạn quên mật khẩu theo IP`
+- [x] Verify it: `/check verify giới hạn quên mật khẩu theo IP`
 - [x] Test it: `/test giới hạn quên mật khẩu theo IP`
-- [ ] Review it (fresh model): `/check review giới hạn quên mật khẩu theo IP`
-- [ ] Document it: `/document giới hạn quên mật khẩu theo IP`
+- [x] Review it (fresh model): `/check review giới hạn quên mật khẩu theo IP`
+- [x] Document it: `/document giới hạn quên mật khẩu theo IP`
 
 ## Deferred
 
