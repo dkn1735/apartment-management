@@ -214,7 +214,7 @@ export const MUC_CHUC_NANG: readonly MucChucNang[] = [
     label: "IP bị chặn",
     vaiTro: ["QUAN_TRI_VIEN"],
     sanSang: true,
-    moTa: "Xem và gỡ sớm địa chỉ IP bị chặn đăng nhập hoặc quên mật khẩu",
+    moTa: "Xem IP bị chặn và IP sắp bị chặn đăng nhập hoặc quên mật khẩu, gỡ sớm khi mạng chung bị chặn nhầm",
     icon: ShieldBan,
   },
 ];

@@ -33,14 +33,6 @@ public class ChanIpQuery {
 		this.jdbc = jdbc;
 	}
 
-	/**
-	 * @param loai lọc một loại, null là cả hai
-	 * @param khoaChinhXac so khớp đúng {@code khoa_ip} khi {@code q} là một IP
-	 * @param mau mẫu {@code ILIKE} đã thoát, dùng khi {@code q} không đọc được thành IP
-	 */
-	public record BoLocChanIp(LoaiChanIp loai, String khoaChinhXac, String mau) {
-	}
-
 	public record DongChanIp(LoaiChanIp loai, String khoaIp, Instant khoaTamDen) {
 	}
 
@@ -74,26 +66,10 @@ public class ChanIpQuery {
 			Map<String, Object> params = new LinkedHashMap<>();
 			dieuKien.add("c.khoa_tam_den > CAST(:now AS timestamptz)");
 			params.put("now", CauGiuLuot.utc(now));
-			if (boLoc.loai() != null) {
-				dieuKien.add("c.loai = :loai");
-				params.put("loai", boLoc.loai().name());
-			}
-			if (boLoc.khoaChinhXac() != null) {
-				dieuKien.add("c.khoa_ip = :khoa");
-				params.put("khoa", boLoc.khoaChinhXac());
-			}
-			else if (boLoc.mau() != null) {
-				dieuKien.add("c.khoa_ip ILIKE :mau ESCAPE '\\'");
-				params.put("mau", boLoc.mau());
-			}
+			DieuKienBoLocIp.them(boLoc, dieuKien, params);
 			return new DieuKien("WHERE " + String.join(" AND ", dieuKien), params);
 		}
 
-	}
-
-	/** Mẫu {@code %q%} đã thoát cho tìm chuỗi con. */
-	public static String mauChuoiCon(String q) {
-		return "%" + MauTimKiem.thoat(q) + "%";
 	}
 
 }

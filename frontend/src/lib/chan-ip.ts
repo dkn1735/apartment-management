@@ -64,3 +64,13 @@ export function phutConLai(conLaiGiay: number): number {
 export function khoaDong(dong: Pick<ChanIp, "loai" | "khoaIp">): string {
   return `${dong.loai}|${dong.khoaIp}`;
 }
+
+/** Một dòng IP đang đếm, chưa bị chặn (spec 0033). */
+export type DemIp = components["schemas"]["DemIpResponse"];
+
+export type CheDo = "dang-chan" | "dang-dem";
+
+/** Tab đang mở theo tham số `che-do`; không có hoặc giá trị lạ là "Đang chặn" (spec 0033, AC-8). */
+export function docCheDo(giaTri: string | null | undefined): CheDo {
+  return giaTri === "dang-dem" ? "dang-dem" : "dang-chan";
+}

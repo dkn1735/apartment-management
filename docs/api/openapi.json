@@ -4519,6 +4519,95 @@
         }
       }
     },
+    "/api/v1/ip-counters" : {
+      "get" : {
+        "tags" : [ "IP bị chặn" ],
+        "summary" : "Danh sách IP đang đếm",
+        "description" : "IP có bộ đếm lớn hơn 0, lượt cuối còn trong cửa sổ và không đang chặn, của cả đăng nhập sai (spec 0030) và quên mật khẩu (spec 0031). Cửa sổ trượt: bộ đếm tự về 0 lúc hetDemLuc, mỗi lượt mới làm mốc này lùi lại. Mặc định gần ngưỡng nhất trước.\n\nVai trò được phép: QUAN_TRI_VIEN",
+        "operationId" : "danhSachDemIp",
+        "parameters" : [ {
+          "name" : "page",
+          "in" : "query",
+          "description" : "Trang, bắt đầu từ 1",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "default" : 1,
+            "minimum" : 1
+          }
+        }, {
+          "name" : "size",
+          "in" : "query",
+          "description" : "Số dòng mỗi trang, tối đa 100",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "default" : 20,
+            "maximum" : 100,
+            "minimum" : 1
+          }
+        }, {
+          "name" : "sort",
+          "in" : "query",
+          "description" : "mucDo hoặc hetDemLuc, cộng ,asc hoặc ,desc",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "mucDo,desc"
+          }
+        }, {
+          "name" : "loai",
+          "in" : "query",
+          "description" : "Lọc một loại",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "DANG_NHAP", "QUEN_MAT_KHAU" ]
+          }
+        }, {
+          "name" : "q",
+          "in" : "query",
+          "description" : "Tìm theo IP, tối đa 100 ký tự",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "maxLength" : 100
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponsePageResponseDemIpResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Không đủ quyền (FORBIDDEN)",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default" : {
+            "description" : "Lỗi theo vỏ bọc chung",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/ip-blocks" : {
       "get" : {
         "tags" : [ "IP bị chặn" ],
@@ -9394,6 +9483,92 @@
           }
         },
         "required" : [ "loaiDongHo", "soDong", "soDongCoTheTinhLai", "soDongTheoTinhTrang", "tongLuongDuSo", "tongLuongTieuThu" ]
+      },
+      "ApiResponsePageResponseDemIpResponse" : {
+        "type" : "object",
+        "properties" : {
+          "success" : {
+            "type" : "boolean"
+          },
+          "code" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/PageResponseDemIpResponse"
+          },
+          "timestamp" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "DemIpResponse" : {
+        "type" : "object",
+        "properties" : {
+          "loai" : {
+            "type" : "string",
+            "enum" : [ "DANG_NHAP", "QUEN_MAT_KHAU" ]
+          },
+          "khoaIp" : {
+            "type" : "string"
+          },
+          "soLan" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "nguong" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "lanCuoi" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "hetDemLuc" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "conLaiGiay" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "sapBiChan" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "conLaiGiay", "hetDemLuc", "khoaIp", "lanCuoi", "loai", "nguong", "sapBiChan", "soLan" ]
+      },
+      "PageResponseDemIpResponse" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/DemIpResponse"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "totalItems" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "items", "page", "size", "totalItems", "totalPages" ]
       },
       "ApiResponsePageResponseChanIpResponse" : {
         "type" : "object",
