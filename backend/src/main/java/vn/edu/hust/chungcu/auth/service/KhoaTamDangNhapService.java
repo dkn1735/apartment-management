@@ -42,7 +42,7 @@ public class KhoaTamDangNhapService {
 				: this.dinhDanh.giuLuot(RefreshTokenGenerator.sha256Hex(dinhDanh.value()), now,
 						KhoaTamDangNhap.SO_LAN_SAI_TOI_DA, KhoaTamDangNhap.THOI_GIAN_KHOA);
 		// Không có dòng (tài khoản bị xóa giữa chừng): coi như lượt thường
-		return ketQua.map((k) -> luot(k, now)).orElseGet(LuotThu.LuotThuong::new);
+		return ketQua.map((k) -> LuotThu.tu(k, now, KhoaTamDangNhap.THOI_GIAN_KHOA)).orElseGet(LuotThu.LuotThuong::new);
 	}
 
 	/** Mật khẩu khớp: bộ đếm về 0, xóa khóa (AC-4). */
@@ -69,14 +69,6 @@ public class KhoaTamDangNhapService {
 	public int donDep() {
 		Instant now = Instant.now(this.clock);
 		return this.dinhDanh.xoaHetTacDung(now.minus(KhoaTamDangNhap.THOI_GIAN_KHOA), now);
-	}
-
-	private static LuotThu luot(KetQuaGiuLuot ketQua, Instant now) {
-		if (ketQua.vuaKhoa() == null) {
-			return (ketQua.khoaCu() != null) ? new LuotThu.DangKhoa(ketQua.khoaCu()) : new LuotThu.LuotThuong();
-		}
-		return ketQua.vuaKhoa() ? new LuotThu.LuotCuoi(now.plus(KhoaTamDangNhap.THOI_GIAN_KHOA))
-				: new LuotThu.LuotThuong();
 	}
 
 }

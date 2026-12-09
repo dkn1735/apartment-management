@@ -1,6 +1,7 @@
 # Demo: build và chạy cả ba phần bằng một lệnh
 #   docker compose -f docker-compose.prod.yml up --build
-# Chỉ frontend mở cổng ra ngoài (http://localhost:3000); backend và db nằm trong mạng Docker.
+# Chỉ proxy (Caddy) mở cổng ra ngoài (http://localhost:3000); frontend, backend và db nằm trong
+# mạng Docker. Caddy ghi IP thật vào X-Forwarded-For cho backend (spec 0030).
 services:
   db:
     image: postgres:18.7
@@ -42,6 +43,8 @@ services:
       APP_THANH_TOAN_CONG: gia-lap
       # Khóa HMAC biên nhận điện tử, ít nhất 32 ký tự; đổi khóa làm biên nhận cũ báo không khớp
       APP_BIEN_NHAN_KHOA: ${APP_BIEN_NHAN_KHOA:?Thiếu APP_BIEN_NHAN_KHOA trong .env}
+      # Backend chỉ tin X-Forwarded-For vì không mở cổng và chỉ Caddy gọi tới (spec 0030)
+      APP_PROXY_TIN_X_FORWARDED_FOR: "true"
     volumes:
       - tep-data-prod:/var/lib/chungcu/tep
     depends_on:
@@ -53,10 +56,18 @@ services:
       context: ./frontend
       args:
         BACKEND_URL: http://backend:8080
-    ports:
-      - "3000:3000"
     depends_on:
       - backend
+
+  proxy:
+    image: caddy:2.11.9-alpine
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+    depends_on:
+      - backend
+      - frontend
 
 volumes:
   db-data-prod:

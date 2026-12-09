@@ -25,13 +25,16 @@ public record AppProperties(@NotNull(message = "Thiếu APP_TIMEZONE (múi giờ
 				regexp = "^https?://.+",
 				message = "APP_PUBLIC_URL phải bắt đầu bằng http:// hoặc https://") String publicUrl,
 		@Valid @NotNull(message = "Thiếu MAIL_FROM (địa chỉ người gửi email)") Mail mail,
-		@Valid @NotNull(message = "Thiếu APP_TEP_THU_MUC (thư mục lưu tệp)") Tep tep) {
+		@Valid @NotNull(message = "Thiếu APP_TEP_THU_MUC (thư mục lưu tệp)") Tep tep, Proxy proxy) {
 
 	/**
 	 * Bỏ dấu {@code /} ở cuối {@code publicUrl}, để link dựng bằng cách nối chuỗi không
 	 * có hai dấu {@code /} (spec 0010, AC-14).
 	 */
 	public AppProperties {
+		if (proxy == null) {
+			proxy = new Proxy(false);
+		}
 		if (publicUrl != null) {
 			publicUrl = publicUrl.strip();
 			while (publicUrl.endsWith("/")) {
@@ -48,6 +51,16 @@ public record AppProperties(@NotNull(message = "Thiếu APP_TIMEZONE (múi giờ
 	 */
 	public record Mail(@NotBlank(message = "Thiếu MAIL_FROM (địa chỉ người gửi email)") String from) {
 
+	}
+
+	/**
+	 * Cấu hình reverse proxy đứng trước backend (spec 0030).
+	 *
+	 * @param tinXForwardedFor {@code true} chỉ khi backend không mở cổng ra ngoài và
+	 * proxy luôn ghi đè {@code X-Forwarded-For}; bật mà không có proxy thì ai cũng tự
+	 * khai được IP
+	 */
+	public record Proxy(boolean tinXForwardedFor) {
 	}
 
 	/**

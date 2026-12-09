@@ -39,7 +39,7 @@ class TepServiceTest {
 	private final TepRepository repository = mock(TepRepository.class);
 
 	private final TepService service = new TepService(this.luuTru, this.repository, Clock.fixed(BAY_GIO, VN),
-			new AppProperties(VN, null, "http://x", null, new AppProperties.Tep("tep", "-")),
+			new AppProperties(VN, null, "http://x", null, new AppProperties.Tep("tep", "-"), null),
 			mock(PlatformTransactionManager.class));
 
 	// covers: AC-2

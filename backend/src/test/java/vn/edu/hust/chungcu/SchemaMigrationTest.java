@@ -834,11 +834,12 @@ class SchemaMigrationTest {
 	// AC-1, AC-3; spec 0009 thêm dang_nhap_sai_dinh_danh, spec 0028 thêm
 	// yeu_cau_thanh_toan_cong
 	@Test
-	void flywayTaoDuBonMuoiChinBang() {
+	void flywayTaoDuNamMuoiMotBang() {
 		List<String> bang = tenCacBang();
-		assertThat(bang).hasSize(50)
+		assertThat(bang).hasSize(51)
 			.contains("quan_tri_vien", "nhan_vien_bao_ve", "phien_dang_nhap", "yeu_cau_dat_lai_mat_khau",
-					"dang_nhap_sai_dinh_danh", "phan_cong_toa_nha", "bac_gia_bieu_phi", "yeu_cau_thanh_toan_cong");
+					"dang_nhap_sai_dinh_danh", "dang_nhap_sai_ip", "phan_cong_toa_nha", "bac_gia_bieu_phi",
+					"yeu_cau_thanh_toan_cong");
 	}
 
 	// AC-3

@@ -190,3 +190,34 @@ describe("Khóa tạm đăng nhập (spec 0009, AC-13)", () => {
     expect(screen.queryByText(GOI_Y)).not.toBeInTheDocument();
   });
 });
+
+describe("Chặn đăng nhập theo IP (spec 0030, AC-16)", () => {
+  const GOI_Y = "Nhập sai 5 lần liên tiếp sẽ bị tạm khóa đăng nhập 15 phút.";
+
+  it("429 AUTH_IP_RATE_LIMITED có Retry-After hiện số phút trong role=alert, giữ nút bật, không hiện câu gợi ý", async () => {
+    apiMock.mockRejectedValueOnce(
+      new ApiError({ status: 429, errorCode: "AUTH_IP_RATE_LIMITED", message: "x", retryAfter: 900 }),
+    );
+    const { user, container } = setup();
+    await dienVaGui(user);
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Có quá nhiều lần đăng nhập sai từ mạng của bạn. Vui lòng thử lại sau 15 phút.");
+    expect(screen.getByRole("button", { name: "Đăng nhập" })).toBeEnabled();
+    expect(screen.queryByText(GOI_Y)).not.toBeInTheDocument();
+    expect(matKhau()).toHaveValue("");
+    expect(taiKhoan()).toHaveValue("0900000007");
+    await expectNoA11yViolations(container);
+  });
+
+  it("429 AUTH_IP_RATE_LIMITED thiếu Retry-After hiện câu mặc định, giữ nút bật, không hiện câu gợi ý", async () => {
+    apiMock.mockRejectedValueOnce(new ApiError({ status: 429, errorCode: "AUTH_IP_RATE_LIMITED", message: "x" }));
+    const { user } = setup();
+    await dienVaGui(user);
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Có quá nhiều lần đăng nhập sai từ mạng của bạn. Vui lòng thử lại sau ít phút.");
+    expect(screen.getByRole("button", { name: "Đăng nhập" })).toBeEnabled();
+    expect(screen.queryByText(GOI_Y)).not.toBeInTheDocument();
+  });
+});

@@ -644,8 +644,8 @@ spec [0030](../specs/0030-gioi-han-dang-nhap-ip/index.md) · từ spec [0009](..
   - [x] Câu báo chặn IP trên `/dang-nhap`, nhãn và bộ lọc trên `/nhat-ky` (AC-10, AC-16)
 - [x] Verify it: `/check verify giới hạn đăng nhập theo IP`
 - [x] Test it: `/test giới hạn đăng nhập theo IP`
-- [ ] Review it (fresh model): `/check review giới hạn đăng nhập theo IP`
-- [ ] Document it: `/document giới hạn đăng nhập theo IP`
+- [x] Review it (fresh model): `/check review giới hạn đăng nhập theo IP`
+- [x] Document it: `/document giới hạn đăng nhập theo IP`
 
 ## Deferred
 

@@ -21,7 +21,7 @@ public final class KhoaTamTestSupport {
 		jdbc.update("""
 				UPDATE nguoi_dung_he_thong SET so_lan_dang_nhap_sai = 0, khoa_tam_den = NULL, lan_sai_cuoi_luc = NULL
 				WHERE so_lan_dang_nhap_sai <> 0 OR khoa_tam_den IS NOT NULL OR lan_sai_cuoi_luc IS NOT NULL""");
-		jdbc.update("TRUNCATE dang_nhap_sai_dinh_danh");
+		jdbc.update("TRUNCATE dang_nhap_sai_dinh_danh, dang_nhap_sai_ip");
 	}
 
 	/** Ba cột khóa tạm cùng các cột không được đổi của một tài khoản. */

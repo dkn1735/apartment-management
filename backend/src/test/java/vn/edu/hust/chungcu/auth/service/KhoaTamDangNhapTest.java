@@ -38,7 +38,8 @@ class KhoaTamDangNhapTest {
 	void jobDonLoiThiLogErrorVaKhongNem(CapturedOutput output) {
 		KhoaTamDangNhapService service = mock(KhoaTamDangNhapService.class);
 		when(service.donDep()).thenThrow(new IllegalStateException("DB tạm thời không kết nối được"));
-		assertThatCode(new DangNhapSaiCleanupJob(service)::chay).doesNotThrowAnyException();
+		assertThatCode(new DangNhapSaiCleanupJob(service, mock(GioiHanIpDangNhapService.class))::chay)
+			.doesNotThrowAnyException();
 		assertThat(output.getAll()).contains("ERROR")
 			.contains("Dọn định danh đăng nhập sai thất bại: IllegalStateException: DB tạm thời không kết nối được");
 	}

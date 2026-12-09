@@ -8,7 +8,8 @@ import vn.edu.hust.chungcu.common.web.RequestIdFilter;
 
 /**
  * Đọc request id từ MDC của {@link RequestIdFilter} và IP từ {@code getRemoteAddr()} (IP
- * kết nối theo spec 0029, không đọc {@code X-Forwarded-For}). IP theo cùng quy tắc với
+ * kết nối, hoặc IP do proxy ghi khi {@code app.proxy.tin-x-forwarded-for} bật theo spec
+ * 0030; không đọc {@code X-Forwarded-For} ở đây). IP theo cùng quy tắc với
  * {@code ThongTinThietBi} của {@code auth}: cắt về 45 ký tự, chuỗi rỗng thành
  * {@code null}.
  */

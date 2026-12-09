@@ -80,7 +80,9 @@ Quyền theo spec 0006. Bạn có thể làm theo ba bước sau mỗi khi thêm
 
 ## Chạy bản demo
 
-`docker compose -f docker-compose.prod.yml up --build`, mở http://localhost:3000. Cần `.env` ở gốc có `POSTGRES_PASSWORD` và `JWT_SECRET`.
+`docker compose -f docker-compose.prod.yml up --build`, mở http://localhost:3000. Cần `.env` ở gốc có `POSTGRES_PASSWORD` và `JWT_SECRET`. Cổng 3000 là của Caddy (reverse proxy), cửa vào duy nhất: Caddy chuyển `/api` tới backend và các đường khác tới frontend, đồng thời ghi IP thật cho backend (spec 0030).
+
+Đăng nhập sai 20 lần từ cùng một IP thì IP đó bị chặn đăng nhập 15 phút. Ở Docker Desktop mọi người dùng chung một IP, nên 20 lần sai chặn cả bản demo. Gỡ chặn ngay bằng: `docker compose -f docker-compose.prod.yml exec db psql -U chungcu -d chungcu -c "DELETE FROM dang_nhap_sai_ip"` (đổi `-U`, `-d` nếu `.env` đặt `POSTGRES_USER`, `POSTGRES_DB` khác).
 
 ## Kiểm tra code
 

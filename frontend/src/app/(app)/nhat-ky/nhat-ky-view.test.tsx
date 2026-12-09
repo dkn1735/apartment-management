@@ -193,6 +193,34 @@ describe("Trang Nhật ký hệ thống (spec 0007, AC-11, AC-12, AC-14)", () =>
     hienThi();
     expect(await screen.findByRole("button", { name: "Thử lại" })).toBeInTheDocument();
   });
+
+  it("hiển thị và lọc được sự kiện AUTH_CHAN_IP_DANG_NHAP (spec 0030, AC-10)", async () => {
+    const loaiCoChanIp = [...LOAI, { ma: "AUTH_CHAN_IP_DANG_NHAP", nhan: "Chặn đăng nhập từ một địa chỉ IP" }];
+    const dongChanIp: NhatKy = {
+      maLog: "LOG00000003",
+      maNguoiDung: null,
+      hoTen: null,
+      loaiThaoTac: "AUTH_CHAN_IP_DANG_NHAP",
+      tenThaoTac: "Chặn đăng nhập từ một địa chỉ IP",
+      doiTuongTacDong: "DiaChiIp",
+      chiTietThayDoi: { khoaIp: "203.0.113.7", chanDen: "2026-12-09T12:15:00Z" },
+      diaChiIp: "203.0.113.7",
+      requestId: "req-ip-1",
+      thoiGianGhi: "2026-12-09T12:00:00Z",
+    };
+    get.mockImplementation((path: string) =>
+      path.endsWith("/action-types") ? Promise.resolve(loaiCoChanIp) : Promise.resolve(trang([dongChanIp])),
+    );
+
+    hienThi("loaiThaoTac=AUTH_CHAN_IP_DANG_NHAP");
+    expect(await screen.findByRole("cell", { name: "DiaChiIp" })).toBeInTheDocument();
+    expect(screen.getByRole("cell", { name: "Chặn đăng nhập từ một địa chỉ IP" })).toBeInTheDocument();
+    expect(screen.getByRole("cell", { name: "203.0.113.7" })).toBeInTheDocument();
+    expect(screen.getByText(/khoaIp: 203\.0\.113\.7/)).toBeInTheDocument();
+    expect(get).toHaveBeenCalledWith("/api/v1/system/audit-logs", {
+      params: { query: { page: 1, size: 20, sort: undefined, loaiThaoTac: "AUTH_CHAN_IP_DANG_NHAP" } },
+    });
+  });
 });
 
 describe("tomTatChiTiet", () => {

@@ -72,8 +72,8 @@ public class AuthController {
 	@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "OK",
 			useReturnTypeSchema = true)
 	@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "429",
-			description = "Sai quá nhiều lần, đang khóa tạm đăng nhập (AUTH_TOO_MANY_ATTEMPTS)",
-			headers = @Header(name = "Retry-After", description = "Số giây còn lại tới khi mở khóa",
+			description = "Sai quá nhiều lần: khóa tạm tài khoản (AUTH_TOO_MANY_ATTEMPTS) hoặc chặn theo IP (AUTH_IP_RATE_LIMITED)",
+			headers = @Header(name = "Retry-After", description = "Số giây còn lại tới khi mở khóa hoặc hết chặn",
 					schema = @Schema(type = "integer", minimum = "1")),
 			content = @Content(mediaType = "application/json",
 					schema = @Schema(ref = "#/components/schemas/ErrorResponse")))
@@ -156,8 +156,8 @@ public class AuthController {
 		}
 	}
 
-	// getRemoteAddr là IP kết nối (spec 0029), thường là IP của Next.js, không đọc
-	// X-Forwarded-For
+	// getRemoteAddr là IP kết nối, hoặc IP do proxy ghi khi app.proxy.tin-x-forwarded-for
+	// bật (spec 0030, IpNguoiGoiFilter); không đọc X-Forwarded-For ở đây (spec 0029)
 	private static ThongTinThietBi thietBi(HttpServletRequest http) {
 		return new ThongTinThietBi(http.getRemoteAddr(), http.getHeader(HttpHeaders.USER_AGENT));
 	}
