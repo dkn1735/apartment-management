@@ -47,6 +47,8 @@ Tài liệu nguồn: `sql/database_schema_quan_ly_chung_cu.sql` (38 bảng) và 
 | 32  | Giới hạn đăng nhập theo IP           | Slice 28   | done        |
 | 33  | Giới hạn quên mật khẩu theo IP       | Slice 29   | done        |
 | 34  | Admin xem & gỡ sớm IP bị chặn        | Slice 30   | in-progress |
+| 35  | Xem IP đang đếm (sắp bị chặn)        | Slice 31   | in-progress |
+| 36  | Xóa bộ đếm IP đang đếm               | Slice 32   | in-progress |
 
 ## Foundations
 
@@ -689,11 +691,51 @@ spec [0032](../specs/0032-go-chan-ip/index.md) · từ spec [0030](../specs/0030
 - [x] Review it (fresh model): `/check review admin xem & gỡ sớm IP bị chặn`
 - [x] Document it: `/document admin xem & gỡ sớm IP bị chặn`
 
+## Slice 31: Xem IP đang đếm (sắp bị chặn)
+
+### 35. Xem IP đang đếm (sắp bị chặn) · done
+
+Quản trị viên thấy trước mạng nào sắp bị chặn: chế độ xem trên `/chan-ip` liệt kê IP có bộ đếm lớn hơn 0 nhưng chưa tới ngưỡng, ở cả hai loại (đăng nhập sai của spec 0030, quên mật khẩu của spec 0031), thay vì chỉ phản ứng sau khi cả tòa đã bị chặn. Cần chốt hiển thị số lần so với ngưỡng và lúc cửa sổ đếm hết, cách tách với danh sách đang chặn (tab, bộ lọc hay trang riêng), có cho xóa bộ đếm sớm không (spec 0032 cố ý không đụng dòng đang đếm), và có cảnh báo khi một IP gần ngưỡng không.
+**Done when:** Quản trị viên thấy các IP đang đếm của cả hai loại kèm số lần, ngưỡng và lúc cửa sổ đếm kết thúc; dòng đang chặn hoặc đã hết cửa sổ không lẫn vào; vai trò khác bị chặn cả API lẫn trang; luật đếm của 0030, 0031 giữ nguyên.
+
+spec [0033](../specs/0033-xem-ip-dang-dem/index.md) · từ spec [0032](../specs/0032-go-chan-ip/index.md) Follow-up · code in `backend/src/main/java/vn/edu/hust/chungcu/auth/`, `frontend/src/app/(app)/chan-ip/`, `frontend/src/lib/chan-ip.ts`
+
+- [x] Design it (spec): `/architect xem IP đang đếm (sắp bị chặn)`
+- [x] Build it: `/develop xem IP đang đếm (sắp bị chặn)`
+  - [x] Đường mỏng: `GET /api/v1/ip-counters` chỉ Quản trị viên, định nghĩa đang đếm, tab "Đang đếm" trên `/chan-ip` với bảng và các trạng thái (AC-1, AC-2, AC-6, AC-8, AC-11)
+  - [x] Làm dày backend: `sapBiChan`, sắp xếp `mucDo`/`hetDemLuc`, bộ lọc dùng chung với 0032, chỉ đọc (AC-2 đến AC-5, AC-7)
+  - [x] Làm dày giao diện: ô Số lần với thanh mức và nhãn cảnh báo, sắp xếp, luật URL của tab, bàn phím (AC-8 đến AC-12)
+  - [x] Khóa lại: OpenAPI, sinh lại `openapi.json` và `schema.d.ts` (AC-13)
+- [x] Verify it: `/check verify xem IP đang đếm (sắp bị chặn)`
+- [x] Test it: `/test xem IP đang đếm (sắp bị chặn)`
+
+## Slice 32: Xóa bộ đếm IP đang đếm
+
+### 36. Xóa bộ đếm IP đang đếm · done · GA
+
+Quản trị viên xóa sớm bộ đếm của một IP trong tab "Đang đếm" trên `/chan-ip` (spec 0033), khi biết đó là mạng tin cậy (ví dụ mạng tòa nhà) sắp chạm ngưỡng, để khỏi phải chờ bị chặn rồi mới gỡ theo spec 0032. Cần chốt xóa riêng từng loại hay cả hai, có giới hạn số lần xóa hoặc bắt nhập lý do không (để chống lạm dụng, vì đây là nới lỏng một lớp bảo vệ), nhật ký kiểm toán ghi gì, và cách xử lý khi dòng vừa chuyển sang đang chặn hoặc hết cửa sổ ngay lúc bấm.
+**Done when:** Quản trị viên xóa bộ đếm của một IP đang đếm thì lần sai hoặc yêu cầu kế tiếp từ IP đó đếm lại từ đầu; dòng đang chặn vẫn đi theo luồng gỡ chặn của 0032; vai trò khác bị chặn cả API lẫn trang; mỗi lần xóa có nhật ký kiểm toán; luật đếm của 0030, 0031 giữ nguyên.
+
+spec [0034](../specs/0034-xoa-bo-dem-ip/index.md) · từ spec [0033](../specs/0033-xem-ip-dang-dem/index.md) Follow-up · code in `backend/src/main/java/vn/edu/hust/chungcu/auth/`, `frontend/src/app/(app)/chan-ip/`, `frontend/src/lib/chan-ip.ts`
+
+- [x] Design it (spec): `/architect xóa bộ đếm IP đang đếm`
+- [x] Build it: `/develop xóa bộ đếm IP đang đếm`
+  - [x] Đường mỏng: `DELETE /api/v1/ip-counters/{loai}` chỉ xóa dòng đang đếm, chỉ Quản trị viên, nút và hộp thoại trên tab "Đang đếm" (AC-1, AC-2, AC-5, AC-9)
+  - [x] Làm dày backend: kết quả `DANG_CHAN`/`KHONG_CON_DEM`, kiểm đầu vào dùng chung với 0032, nhật ký hai loại mới, log, ca biên và song song (AC-3, AC-4, AC-6 đến AC-8)
+  - [x] Làm dày giao diện: ba nhánh toast, nút sang tab "Đang chặn", focus, bàn phím, `moTa` (AC-10 đến AC-12)
+  - [x] Khóa lại: OpenAPI, sinh lại `openapi.json` và `schema.d.ts` (AC-13)
+- [x] Verify it: `/check verify xóa bộ đếm IP đang đếm`
+- [x] Test it: `/test xóa bộ đếm IP đang đếm`
+- [ ] Review it (fresh model): `/check review xóa bộ đếm IP đang đếm`
+- [ ] Document it: `/document xóa bộ đếm IP đang đếm`
+
 ## Deferred
 
 Ngoài phạm vi đợt này, ghi lại để kế hoạch trung thực. Mỗi phân hệ sẽ được chia thành các tính năng nhỏ khi bạn chạy lại `/scope` tới lượt nó.
 
-- **Xem IP đang đếm (sắp bị chặn)**: nếu Quản trị viên cần biết trước mạng nào sắp bị chặn, thêm chế độ xem IP có bộ đếm lớn hơn 0 trên `/chan-ip` · needs a decision · from spec 0032
+- **Cảnh báo chủ động khi IP sắp bị chặn**: email hoặc thông báo trong app thay vì phải mở tab "Đang đếm" · needs a decision · from spec 0033
+- **Danh sách IP tin cậy miễn đếm**: nếu một mạng tin cậy phải xóa bộ đếm lặp lại nhiều lần (bảng mới, hạn dùng, nhật ký) · needs a decision · from spec 0034
+- **Lý do hoặc giới hạn số lần xóa bộ đếm IP**: nếu nhật ký cho thấy xóa bộ đếm bị lạm dụng · needs a decision · from spec 0034
 - **Gỡ chặn IP không cần đăng nhập**: nếu bản demo hay tự chặn chính Quản trị viên, một lệnh quản trị chạy trong container thay cho SQL tay · needs a decision · from spec 0032
 - **CAPTCHA trên trang quên mật khẩu**: nếu trần chung 100 mỗi giờ thực sự bị đốt từ nhiều IP (log WARN `GIOI_HAN_CHUNG`) · needs a decision · from spec 0031
 - **Mở, chốt và ghi bù kỳ chỉ số**: kỳ hiện tính theo tháng đang chạy, nên tháng bị lỡ không ghi bù được; làm khi cần khóa sổ kỳ hoặc ghi muộn (ngoài 81 API) · needs a decision · from UC03

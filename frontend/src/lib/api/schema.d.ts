@@ -1478,6 +1478,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ip-counters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Danh sách IP đang đếm
+         * @description IP có bộ đếm lớn hơn 0, lượt cuối còn trong cửa sổ và không đang chặn, của cả đăng nhập sai (spec 0030) và quên mật khẩu (spec 0031). Cửa sổ trượt: bộ đếm tự về 0 lúc hetDemLuc, mỗi lượt mới làm mốc này lùi lại. Mặc định gần ngưỡng nhất trước.
+         *
+         *     Vai trò được phép: QUAN_TRI_VIEN
+         */
+        get: operations["danhSachDemIp"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ip-blocks": {
         parameters: {
             query?: never;
@@ -1757,6 +1779,28 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ip-counters/{loai}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Xóa bộ đếm của một IP đang đếm
+         * @description Chỉ xóa dòng đang đếm của đúng loại đó, lượt kế tiếp đếm lại từ 1. Mọi trường hợp không lỗi đều trả 200 kèm ketQua: DA_XOA, DANG_CHAN (dùng gỡ chặn) hoặc KHONG_CON_DEM.
+         *
+         *     Vai trò được phép: QUAN_TRI_VIEN
+         */
+        delete: operations["xoaDemIp"];
         options?: never;
         head?: never;
         patch?: never;
@@ -3452,6 +3496,42 @@ export interface components {
             /** Format: int64 */
             soDongCoTheTinhLai: number;
         };
+        ApiResponsePageResponseDemIpResponse: {
+            success?: boolean;
+            /** Format: int32 */
+            code?: number;
+            message?: string;
+            data?: components["schemas"]["PageResponseDemIpResponse"];
+            /** Format: date-time */
+            timestamp?: string;
+        };
+        DemIpResponse: {
+            /** @enum {string} */
+            loai: "DANG_NHAP" | "QUEN_MAT_KHAU";
+            khoaIp: string;
+            /** Format: int32 */
+            soLan: number;
+            /** Format: int32 */
+            nguong: number;
+            /** Format: date-time */
+            lanCuoi: string;
+            /** Format: date-time */
+            hetDemLuc: string;
+            /** Format: int64 */
+            conLaiGiay: number;
+            sapBiChan: boolean;
+        };
+        PageResponseDemIpResponse: {
+            items: components["schemas"]["DemIpResponse"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalItems: number;
+            /** Format: int32 */
+            totalPages: number;
+        };
         ApiResponsePageResponseChanIpResponse: {
             success?: boolean;
             /** Format: int32 */
@@ -3950,6 +4030,19 @@ export interface components {
             dangNhapCuoiLuc?: string;
             /** Format: date-time */
             taoLuc: string;
+        };
+        ApiResponseXoaDemIpResponse: {
+            success?: boolean;
+            /** Format: int32 */
+            code?: number;
+            message?: string;
+            data?: components["schemas"]["XoaDemIpResponse"];
+            /** Format: date-time */
+            timestamp?: string;
+        };
+        XoaDemIpResponse: {
+            /** @enum {string} */
+            ketQua: "DA_XOA" | "DANG_CHAN" | "KHONG_CON_DEM";
         };
         ApiResponseGoChanIpResponse: {
             success?: boolean;
@@ -7225,6 +7318,55 @@ export interface operations {
             };
         };
     };
+    danhSachDemIp: {
+        parameters: {
+            query?: {
+                /** @description Trang, bắt đầu từ 1 */
+                page?: number;
+                /** @description Số dòng mỗi trang, tối đa 100 */
+                size?: number;
+                /** @description mucDo hoặc hetDemLuc, cộng ,asc hoặc ,desc */
+                sort?: string;
+                /** @description Lọc một loại */
+                loai?: "DANG_NHAP" | "QUEN_MAT_KHAU";
+                /** @description Tìm theo IP, tối đa 100 ký tự */
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponsePageResponseDemIpResponse"];
+                };
+            };
+            /** @description Không đủ quyền (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Lỗi theo vỏ bọc chung */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     danhSachChanIp: {
         parameters: {
             query?: {
@@ -7762,6 +7904,50 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseDongHoCanHoResponse"];
+                };
+            };
+            /** @description Không đủ quyền (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Lỗi theo vỏ bọc chung */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    xoaDemIp: {
+        parameters: {
+            query?: {
+                /** @description Khóa IP gốc, IPv6 viết đầy đủ kèm /64, ví dụ 2001:db8:1:2:0:0:0:0/64 */
+                khoaIp?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Loại bộ đếm */
+                loai: "DANG_NHAP" | "QUEN_MAT_KHAU";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseXoaDemIpResponse"];
                 };
             };
             /** @description Không đủ quyền (FORBIDDEN) */
