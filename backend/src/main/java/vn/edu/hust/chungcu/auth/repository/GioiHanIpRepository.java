@@ -13,7 +13,8 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class GioiHanIpRepository {
 
-	private static final String GIU_LUOT = CauGiuLuot.sql("dang_nhap_sai_ip", "khoa_ip", "so_lan_sai");
+	private static final String GIU_LUOT = CauGiuLuot.sql("dang_nhap_sai_ip", "khoa_ip", "so_lan_sai",
+			"lan_sai_cuoi_luc");
 
 	private final JdbcClient jdbc;
 

@@ -21,13 +21,14 @@ final class CauGiuLuot {
 	}
 
 	/**
-	 * Câu SQL cho bảng {@code bang}, khóa chính {@code cotKhoa}, bộ đếm {@code cotDem}.
+	 * Câu SQL cho bảng {@code bang}, khóa chính {@code cotKhoa}, bộ đếm {@code cotDem},
+	 * cột mốc giờ lượt cuối {@code cotMoc}.
 	 */
-	static String sql(String bang, String cotKhoa, String cotDem) {
+	static String sql(String bang, String cotKhoa, String cotDem, String cotMoc) {
 		return """
 				WITH cu AS (
-				    SELECT %2$s, khoa_tam_den, lan_sai_cuoi_luc,
-				           CASE WHEN lan_sai_cuoi_luc > CAST(:moc AS timestamptz) THEN %3$s ELSE 0 END AS dem
+				    SELECT %2$s, khoa_tam_den, %4$s,
+				           CASE WHEN %4$s > CAST(:moc AS timestamptz) THEN %3$s ELSE 0 END AS dem
 				    FROM %1$s
 				    WHERE %2$s = :khoa
 				    FOR NO KEY UPDATE
@@ -35,14 +36,14 @@ final class CauGiuLuot {
 				    UPDATE %1$s t
 				    SET %3$s = CASE WHEN cu.dem + 1 >= :n THEN 0 ELSE cu.dem + 1 END,
 				        khoa_tam_den = CASE WHEN cu.dem + 1 >= :n THEN CAST(:den AS timestamptz) END,
-				        lan_sai_cuoi_luc = CAST(:now AS timestamptz)
+				        %4$s = CAST(:now AS timestamptz)
 				    FROM cu
 				    WHERE t.%2$s = cu.%2$s
 				      AND (cu.khoa_tam_den IS NULL OR cu.khoa_tam_den <= CAST(:now AS timestamptz))
 				    RETURNING (t.khoa_tam_den IS NOT NULL) AS vua_khoa
 				)
-				SELECT cu.khoa_tam_den AS khoa_cu, giu.vua_khoa, cu.lan_sai_cuoi_luc AS lan_sai_cu
-				FROM cu LEFT JOIN giu ON true""".formatted(bang, cotKhoa, cotDem);
+				SELECT cu.khoa_tam_den AS khoa_cu, giu.vua_khoa, cu.%4$s AS lan_sai_cu
+				FROM cu LEFT JOIN giu ON true""".formatted(bang, cotKhoa, cotDem, cotMoc);
 	}
 
 	/** Chạy câu đã dựng với giá trị khóa {@code khoa}; không có dòng thì rỗng. */

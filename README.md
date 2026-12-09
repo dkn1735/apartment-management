@@ -84,6 +84,8 @@ Quyền theo spec 0006. Bạn có thể làm theo ba bước sau mỗi khi thêm
 
 Đăng nhập sai 20 lần từ cùng một IP thì IP đó bị chặn đăng nhập 15 phút. Ở Docker Desktop mọi người dùng chung một IP, nên 20 lần sai chặn cả bản demo. Gỡ chặn ngay bằng: `docker compose -f docker-compose.prod.yml exec db psql -U chungcu -d chungcu -c "DELETE FROM dang_nhap_sai_ip"` (đổi `-U`, `-d` nếu `.env` đặt `POSTGRES_USER`, `POSTGRES_DB` khác).
 
+Gửi 10 yêu cầu quên mật khẩu từ cùng một IP thì IP đó bị chặn yêu cầu đặt lại mật khẩu 60 phút, và ở Docker Desktop điều này chặn cả bản demo. Gỡ chặn ngay bằng: `docker compose -f docker-compose.prod.yml exec db psql -U chungcu -d chungcu -c "DELETE FROM yeu_cau_dat_lai_ip"` (đổi `-U`, `-d` nếu `.env` đặt `POSTGRES_USER`, `POSTGRES_DB` khác).
+
 ## Kiểm tra code
 
 - Frontend: `pnpm lint`, `pnpm format:check`, `pnpm typecheck` (sửa nhanh: `pnpm lint:fix`, `pnpm format`)

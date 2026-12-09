@@ -6021,6 +6021,17 @@ export interface operations {
                     "*/*": components["schemas"]["ApiResponseVoid"];
                 };
             };
+            /** @description Một IP yêu cầu quá nhiều lần: chặn theo IP (AUTH_RESET_IP_RATE_LIMITED) */
+            429: {
+                headers: {
+                    /** @description Số giây còn lại tới khi hết chặn */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Lỗi theo vỏ bọc chung */
             default: {
                 headers: {

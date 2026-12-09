@@ -17,6 +17,7 @@ import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.dao.DataAccessResourceFailureException;
 import vn.edu.hust.chungcu.MutableClock;
 import vn.edu.hust.chungcu.auth.repository.QuenMatKhauRepository;
+import vn.edu.hust.chungcu.auth.service.GioiHanIpQuenMatKhauService;
 import vn.edu.hust.chungcu.auth.service.YeuCauDatLaiCleanupJob;
 
 /** Job dọn xóa yêu cầu cũ hơn 7 ngày (spec 0010, AC-12). */
@@ -25,6 +26,9 @@ class QuenMatKhauDonDepIntegrationTest extends QuenMatKhauTestBase {
 
 	@Autowired
 	YeuCauDatLaiCleanupJob job;
+
+	@Autowired
+	GioiHanIpQuenMatKhauService gioiHanIp;
 
 	void them(Duration tuoi, String hash) {
 		Instant tao = MutableClock.MAC_DINH.minus(tuoi);
@@ -47,7 +51,7 @@ class QuenMatKhauDonDepIntegrationTest extends QuenMatKhauTestBase {
 	void loiTrongJobDuocLogKhongNemRa(CapturedOutput output) {
 		QuenMatKhauRepository hong = mock(QuenMatKhauRepository.class);
 		when(hong.xoaTruoc(any())).thenThrow(new DataAccessResourceFailureException("mất kết nối"));
-		new YeuCauDatLaiCleanupJob(hong, Clock.systemUTC()).chay();
+		new YeuCauDatLaiCleanupJob(hong, Clock.systemUTC(), this.gioiHanIp).chay();
 		assertThat(output.getAll()).contains("Dọn yêu cầu đặt lại mật khẩu thất bại");
 	}
 

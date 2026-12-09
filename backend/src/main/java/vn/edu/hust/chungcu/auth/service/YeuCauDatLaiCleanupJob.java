@@ -24,9 +24,13 @@ public class YeuCauDatLaiCleanupJob {
 
 	private final Clock clock;
 
-	public YeuCauDatLaiCleanupJob(QuenMatKhauRepository repository, Clock clock) {
+	private final GioiHanIpQuenMatKhauService gioiHanIp;
+
+	public YeuCauDatLaiCleanupJob(QuenMatKhauRepository repository, Clock clock,
+			GioiHanIpQuenMatKhauService gioiHanIp) {
 		this.repository = repository;
 		this.clock = clock;
+		this.gioiHanIp = gioiHanIp;
 	}
 
 	@Scheduled(cron = "${app.security.session-cleanup-cron}", zone = "${app.timezone}")
@@ -37,6 +41,13 @@ public class YeuCauDatLaiCleanupJob {
 		}
 		catch (RuntimeException ex) {
 			log.error("Dọn yêu cầu đặt lại mật khẩu thất bại: {}", ex.getClass().getName());
+		}
+		try {
+			int daXoa = this.gioiHanIp.donDep();
+			log.info("Dọn bộ đếm IP quên mật khẩu: daXoa={}", daXoa);
+		}
+		catch (RuntimeException ex) {
+			log.error("Dọn bộ đếm IP quên mật khẩu thất bại: {}", ex.getClass().getName());
 		}
 	}
 

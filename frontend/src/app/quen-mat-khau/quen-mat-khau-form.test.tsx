@@ -84,4 +84,20 @@ describe("Trang quên mật khẩu (spec 0010, AC-13)", () => {
     expect(await screen.findByText("Email không hợp lệ")).toBeInTheDocument();
     expect(email()).toHaveFocus();
   });
+
+  it("429 AUTH_RESET_IP_RATE_LIMITED hiện số phút trong role=alert, giữ email, vẫn là form, nút bật", async () => {
+    apiMock.mockRejectedValueOnce(
+      new ApiError({ status: 429, errorCode: "AUTH_RESET_IP_RATE_LIMITED", message: "x", retryAfter: 3000 }),
+    );
+    const { user } = setup();
+    await user.type(email(), "cudan@chungcu.test");
+    await user.click(screen.getByRole("button", { name: "Gửi link đặt lại" }));
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(
+      "Có quá nhiều yêu cầu đặt lại mật khẩu từ mạng của bạn. Vui lòng thử lại sau 50 phút.",
+    );
+    expect(email()).toHaveValue("cudan@chungcu.test");
+    expect(screen.getByRole("button", { name: "Gửi link đặt lại" })).toBeEnabled();
+    expect(screen.queryByText(CAU_PHAN_HOI_CHUNG)).not.toBeInTheDocument();
+  });
 });

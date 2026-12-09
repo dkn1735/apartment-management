@@ -1,7 +1,11 @@
 package vn.edu.hust.chungcu.auth.controller;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.headers.Header;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -43,10 +47,23 @@ public class QuenMatKhauController {
 	@Operation(operationId = "yeuCauDatLaiMatKhauEmail", summary = "Yêu cầu link đặt lại mật khẩu qua email",
 			description = "Luôn trả cùng một câu dù email có thuộc tài khoản nào hay không. Email gửi sau khi trả "
 					+ "phản hồi; link sống 30 phút và chỉ dùng được một lần.")
+	// Khai báo 429 làm springdoc bỏ 200 tự sinh, nên khai lại 200 theo kiểu trả về
+	@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "OK",
+			useReturnTypeSchema = true)
+	@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "429",
+			description = "Một IP yêu cầu quá nhiều lần: chặn theo IP (AUTH_RESET_IP_RATE_LIMITED)",
+			headers = @Header(name = "Retry-After", description = "Số giây còn lại tới khi hết chặn",
+					schema = @Schema(type = "integer", minimum = "1")),
+			content = @Content(mediaType = "application/json",
+					schema = @Schema(ref = "#/components/schemas/ErrorResponse")))
 	@CongKhai
 	@PostMapping("/request")
-	public ResponseEntity<ApiResponse<Void>> yeuCau(@Valid @RequestBody YeuCauDatLaiRequest request) {
-		this.quenMatKhau.yeuCau(request);
+	public ResponseEntity<ApiResponse<Void>> yeuCau(@Valid @RequestBody YeuCauDatLaiRequest request,
+			HttpServletRequest http) {
+		// getRemoteAddr là IP kết nối, hoặc IP do proxy ghi khi
+		// app.proxy.tin-x-forwarded-for
+		// bật (spec 0029, 0031)
+		this.quenMatKhau.yeuCau(request, http.getRemoteAddr());
 		return ApiResponse.ok(null, QuenMatKhauService.PHAN_HOI_CHUNG);
 	}
 

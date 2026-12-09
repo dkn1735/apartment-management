@@ -58,6 +58,7 @@ public final class QuenMatKhauThu {
 	 */
 	public static void datLai(JdbcTemplate jdbc, GreenMail greenMail) throws Exception {
 		jdbc.update("DELETE FROM yeu_cau_dat_lai_mat_khau");
+		jdbc.update("DELETE FROM yeu_cau_dat_lai_ip");
 		greenMail.purgeEmailFromAllMailboxes();
 	}
 

@@ -39,6 +39,8 @@ export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
   AUTH_TOO_MANY_ATTEMPTS: "Bạn đã nhập sai quá nhiều lần. Vui lòng thử lại sau ít phút hoặc liên hệ ban quản lý.",
   // Spec 0030: chặn đăng nhập theo IP; có Retry-After thì dùng thongBaoChanIp để nêu số phút
   AUTH_IP_RATE_LIMITED: "Có quá nhiều lần đăng nhập sai từ mạng của bạn. Vui lòng thử lại sau ít phút.",
+  // Spec 0031: chặn yêu cầu quên mật khẩu theo IP; có Retry-After thì dùng thongBaoChanIpDatLai để nêu số phút
+  AUTH_RESET_IP_RATE_LIMITED: "Có quá nhiều yêu cầu đặt lại mật khẩu từ mạng của bạn. Vui lòng thử lại sau ít phút.",
   // Spec 0010: mọi lý do link đặt lại mật khẩu không dùng được dùng chung câu này
   AUTH_RESET_TOKEN_INVALID: "Link đặt lại mật khẩu không hợp lệ hoặc đã hết hạn. Vui lòng yêu cầu link mới.",
   // Spec 0022: gán nhân viên vào tòa nhà
@@ -160,6 +162,15 @@ export function thongBaoChanIp(retryAfter: number | undefined): string {
   return `Có quá nhiều lần đăng nhập sai từ mạng của bạn. Vui lòng thử lại sau ${phut} phút.`;
 }
 
+/** Câu khi bị chặn yêu cầu đặt lại mật khẩu theo IP, có số phút làm tròn lên từ `Retry-After` (spec 0031, AC-13); thiếu thì câu mặc định. */
+export function thongBaoChanIpDatLai(retryAfter: number | undefined): string {
+  if (retryAfter === undefined || !Number.isFinite(retryAfter) || retryAfter <= 0) {
+    return ERROR_MESSAGES.AUTH_RESET_IP_RATE_LIMITED;
+  }
+  const phut = Math.max(1, Math.ceil(retryAfter / 60));
+  return `Có quá nhiều yêu cầu đặt lại mật khẩu từ mạng của bạn. Vui lòng thử lại sau ${phut} phút.`;
+}
+
 /** Câu chung theo mã HTTP khi errorCode chưa có trong từ điển. */
 function messageForStatus(status: number): string {
   switch (status) {
@@ -185,6 +196,7 @@ function messageForStatus(status: number): string {
 export function messageFor(error: ApiError): string {
   if (error.errorCode === "AUTH_TOO_MANY_ATTEMPTS") return thongBaoKhoaTam(error.retryAfter);
   if (error.errorCode === "AUTH_IP_RATE_LIMITED") return thongBaoChanIp(error.retryAfter);
+  if (error.errorCode === "AUTH_RESET_IP_RATE_LIMITED") return thongBaoChanIpDatLai(error.retryAfter);
   if (MA_LOI_DUNG_MESSAGE_SERVER.has(error.errorCode) && error.message.trim().length > 0) {
     return error.message.trim();
   }

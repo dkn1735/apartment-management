@@ -2828,6 +2828,26 @@
               }
             }
           },
+          "429" : {
+            "description" : "Một IP yêu cầu quá nhiều lần: chặn theo IP (AUTH_RESET_IP_RATE_LIMITED)",
+            "headers" : {
+              "Retry-After" : {
+                "description" : "Số giây còn lại tới khi hết chặn",
+                "style" : "simple",
+                "schema" : {
+                  "type" : "integer",
+                  "minimum" : 1
+                }
+              }
+            },
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "default" : {
             "description" : "Lỗi theo vỏ bọc chung",
             "content" : {
