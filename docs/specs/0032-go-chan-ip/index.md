@@ -1,7 +1,7 @@
 # 0032. Admin xem và gỡ sớm IP bị chặn: trang `/chan-ip` đọc thẳng hai bảng bộ đếm, gỡ là xóa dòng đang chặn
 
 **Date**: 2026-12-09
-**Status**: In Progress
+**Status**: Accepted
 
 ## Summary
 
