@@ -46,9 +46,10 @@ Tài liệu nguồn: `sql/database_schema_quan_ly_chung_cu.sql` (38 bảng) và 
 | 31  | Thanh toán trực tuyến (UC05)         | Slice 27   | done        |
 | 32  | Giới hạn đăng nhập theo IP           | Slice 28   | done        |
 | 33  | Giới hạn quên mật khẩu theo IP       | Slice 29   | done        |
-| 34  | Admin xem & gỡ sớm IP bị chặn        | Slice 30   | in-progress |
-| 35  | Xem IP đang đếm (sắp bị chặn)        | Slice 31   | in-progress |
-| 36  | Xóa bộ đếm IP đang đếm               | Slice 32   | in-progress |
+| 34  | Admin xem & gỡ sớm IP bị chặn        | Slice 30   | done        |
+| 35  | Xem IP đang đếm (sắp bị chặn)        | Slice 31   | done        |
+| 36  | Xóa bộ đếm IP đang đếm               | Slice 32   | done        |
+| 37  | Cảnh báo chủ động khi IP sắp bị chặn | Slice 33   | in-progress |
 
 ## Foundations
 
@@ -673,7 +674,7 @@ spec [0031](../specs/0031-gioi-han-quen-mat-khau-ip/index.md) · từ spec [0030
 
 ## Slice 30: Admin xem & gỡ sớm IP bị chặn
 
-### 34. Admin xem & gỡ sớm IP bị chặn · in-progress · GA
+### 34. Admin xem & gỡ sớm IP bị chặn · done · GA
 
 Admin xem danh sách IP đang bị chặn đăng nhập (`dang_nhap_sai_ip`, spec 0030) và chặn quên mật khẩu (`yeu_cau_dat_lai_ip`, spec 0031), rồi gỡ sớm một IP khi mạng tòa nhà bị chặn nhầm, thay cho lệnh SQL trong `README`. Cần chốt hiển thị khóa IP thế nào (IPv6 gộp theo /64), gỡ riêng từng loại hay cả hai, có xem cả IP đang đếm nhưng chưa bị chặn không, và trang nằm ở đâu trong ma trận phân quyền.
 **Done when:** Admin thấy các IP đang bị chặn của cả hai loại kèm thời điểm hết chặn; gỡ một IP thì người ở IP đó đăng nhập hoặc yêu cầu đặt lại được ngay; vai trò khác bị chặn cả API lẫn trang; mỗi lần gỡ có nhật ký kiểm toán.
@@ -726,14 +727,34 @@ spec [0034](../specs/0034-xoa-bo-dem-ip/index.md) · từ spec [0033](../specs/0
   - [x] Khóa lại: OpenAPI, sinh lại `openapi.json` và `schema.d.ts` (AC-13)
 - [x] Verify it: `/check verify xóa bộ đếm IP đang đếm`
 - [x] Test it: `/test xóa bộ đếm IP đang đếm`
-- [ ] Review it (fresh model): `/check review xóa bộ đếm IP đang đếm`
-- [ ] Document it: `/document xóa bộ đếm IP đang đếm`
+- [x] Review it (fresh model): `/check review xóa bộ đếm IP đang đếm`
+- [x] Document it: `/document xóa bộ đếm IP đang đếm`
+
+## Slice 33: Cảnh báo chủ động khi IP sắp bị chặn
+
+### 37. Cảnh báo chủ động khi IP sắp bị chặn · in-progress · GA
+
+Quản trị viên nhận email khi một IP đang đếm chạm mức `sapBiChan` (spec 0033), ở cả hai loại đăng nhập sai (spec 0030) và quên mật khẩu (spec 0031), để kịp xóa bộ đếm (spec 0034) trước khi cả mạng tòa nhà bị chặn, thay vì phải tự mở tab "Đang đếm". Cần chốt lúc nào thì gửi (ngay khi chạm mức hay gom theo lô), cách chống gửi lặp cho cùng một IP trong một cửa sổ đếm và giới hạn tổng số email khi bị dò từ nhiều IP, gửi cho những Quản trị viên nào, nội dung email (không lộ thông tin tài khoản bị dò), có ghi nhật ký kiểm toán không, và có gửi khi IP thực sự bị chặn không.
+**Done when:** một IP vượt mức sắp bị chặn thì Quản trị viên nhận đúng một email cho IP đó trong cửa sổ đếm, kèm link tới `/chan-ip`; bị dò từ nhiều IP thì số email có trần, không thành spam; email gửi sau commit qua `EmailSender`, gửi hỏng không làm hỏng luồng đăng nhập hay quên mật khẩu; luật đếm của 0030, 0031 giữ nguyên.
+
+spec [0035](../specs/0035-canh-bao-ip-sap-chan/index.md) · từ spec [0033](../specs/0033-xem-ip-dang-dem/index.md) Follow-up · code in `backend/src/main/java/vn/edu/hust/chungcu/auth/`, `backend/src/main/resources/db/migration/`
+
+- [x] Design it (spec): `/architect cảnh báo chủ động khi IP sắp bị chặn`
+- [x] Build it: `/develop cảnh báo chủ động khi IP sắp bị chặn`
+  - [x] Đường mỏng đăng nhập: `V33`, `CauGiuLuot` trả `dem_moi` và `chua_canh_bao`, đánh dấu đợt, email tới Quản trị viên sau commit (AC-1, AC-3, AC-6, AC-8)
+  - [x] Làm dày luật: móc quên mật khẩu, trần 10 mỗi giờ với khóa advisory, không gửi khi chặn, cô lập lỗi, hồi quy 0030 đến 0034 (AC-2, AC-3, AC-4, AC-5, AC-9, AC-10)
+  - [x] Hoàn thiện: nội dung email đầy đủ, `KhoaIp.hienThi`, log, job dọn lịch sử (AC-7, AC-11, AC-12, AC-13)
+- [ ] Verify it: `/check verify cảnh báo chủ động khi IP sắp bị chặn`
+- [ ] Test it: `/test cảnh báo chủ động khi IP sắp bị chặn`
+- [ ] Review it (fresh model): `/check review cảnh báo chủ động khi IP sắp bị chặn`
+- [ ] Document it: `/document cảnh báo chủ động khi IP sắp bị chặn`
 
 ## Deferred
 
 Ngoài phạm vi đợt này, ghi lại để kế hoạch trung thực. Mỗi phân hệ sẽ được chia thành các tính năng nhỏ khi bạn chạy lại `/scope` tới lượt nó.
 
-- **Cảnh báo chủ động khi IP sắp bị chặn**: email hoặc thông báo trong app thay vì phải mở tab "Đang đếm" · needs a decision · from spec 0033
+- **Tùy chọn nhận cảnh báo IP trên tài khoản Quản trị viên**: nếu có người muốn tắt cảnh báo hoặc nhận cả khi IP bị chặn (cờ trên tài khoản, migration, giao diện) · needs a decision · from spec 0035
+- **Email tóm tắt khi cảnh báo IP vượt trần**: nếu log WARN vượt trần xuất hiện thường xuyên, gửi một thư "đang bị dò từ nhiều IP" thay vì bỏ im lặng · needs a decision · from spec 0035
 - **Danh sách IP tin cậy miễn đếm**: nếu một mạng tin cậy phải xóa bộ đếm lặp lại nhiều lần (bảng mới, hạn dùng, nhật ký) · needs a decision · from spec 0034
 - **Lý do hoặc giới hạn số lần xóa bộ đếm IP**: nếu nhật ký cho thấy xóa bộ đếm bị lạm dụng · needs a decision · from spec 0034
 - **Gỡ chặn IP không cần đăng nhập**: nếu bản demo hay tự chặn chính Quản trị viên, một lệnh quản trị chạy trong container thay cho SQL tay · needs a decision · from spec 0032

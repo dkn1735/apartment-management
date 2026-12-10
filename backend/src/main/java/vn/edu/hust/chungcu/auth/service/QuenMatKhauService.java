@@ -7,6 +7,7 @@ import java.time.temporal.ChronoUnit;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+import vn.edu.hust.chungcu.auth.dto.LoaiChanIp;
 import vn.edu.hust.chungcu.auth.dto.YeuCauDatLaiRequest;
 import vn.edu.hust.chungcu.auth.repository.QuenMatKhauRepository;
 import vn.edu.hust.chungcu.auth.repository.QuenMatKhauRepository.TaiKhoanNhanEmail;
@@ -20,7 +21,8 @@ import vn.edu.hust.chungcu.nhatky.service.NhatKyService;
  * gọi luôn trả cùng một câu, dù email có tài khoản hay không (AC-2). Email gửi sau commit
  * trên luồng nền, nên thời gian phản hồi không phụ thuộc SMTP (AC-3). Log không chứa
  * email người dùng gõ. Trước mọi bước, mỗi yêu cầu giữ một lượt theo IP (spec 0031) và bị
- * chặn bằng 429 khi IP đã quá ngưỡng.
+ * chặn bằng 429 khi IP đã quá ngưỡng. Sau mọi bước mới xét cảnh báo IP sắp bị chặn (spec
+ * 0035), để thời gian phản hồi không khác nhau theo việc email có tài khoản hay không.
  */
 @Service
 public class QuenMatKhauService {
@@ -50,8 +52,11 @@ public class QuenMatKhauService {
 
 	private final Clock clock;
 
+	private final CanhBaoIpService canhBaoIp;
+
 	public QuenMatKhauService(QuenMatKhauRepository repository, GhiYeuCauDatLaiService ghi,
-			GioiHanIpQuenMatKhauService gioiHanIp, NhatKyService nhatKy, Clock clock) {
+			GioiHanIpQuenMatKhauService gioiHanIp, NhatKyService nhatKy, Clock clock, CanhBaoIpService canhBaoIp) {
+		this.canhBaoIp = canhBaoIp;
 		this.repository = repository;
 		this.ghi = ghi;
 		this.gioiHanIp = gioiHanIp;
@@ -64,7 +69,8 @@ public class QuenMatKhauService {
 		// đúng
 		// từng micro giây
 		Instant now = Instant.now(this.clock).truncatedTo(ChronoUnit.MICROS);
-		kiemTraIp(KhoaIp.tu(diaChiIp), now);
+		String khoaIp = KhoaIp.tu(diaChiIp);
+		LuotIp luotIp = kiemTraIp(khoaIp, now);
 		TaiKhoanNhanEmail tk = this.repository.timTheoEmail(request.email()).orElse(null);
 		KetQuaYeuCauDatLai ketQua;
 		if (tk == null) {
@@ -83,14 +89,16 @@ public class QuenMatKhauService {
 				log.warn("Không tạo yêu cầu đặt lại mật khẩu: lyDo=GIOI_HAN_CHUNG, maNguoiDung={}", maNguoiDung);
 			default -> log.info("Không tạo yêu cầu đặt lại mật khẩu: lyDo={}, maNguoiDung={}", ketQua, maNguoiDung);
 		}
+		this.canhBaoIp.xet(LoaiChanIp.QUEN_MAT_KHAU, khoaIp, luotIp, now);
 	}
 
 	/**
 	 * Giữ lượt IP trước mọi bước khác (AC-1). Lỗi DB đi thẳng ra 500 (AC-11); đang chặn
 	 * thì trả 429 mà không chạm bảng tài khoản (AC-2).
 	 */
-	private void kiemTraIp(String khoaIp, Instant now) {
-		switch (this.gioiHanIp.giuLuot(khoaIp, now)) {
+	private LuotIp kiemTraIp(String khoaIp, Instant now) {
+		LuotIp luotIp = this.gioiHanIp.giuLuot(khoaIp, now);
+		switch (luotIp.luot()) {
 			case LuotThu.DangKhoa dang -> {
 				log.info("Không tạo yêu cầu đặt lại mật khẩu: lyDo=CHAN_IP, khoaIp={}", khoaIp);
 				throw GioiHanIpQuenMatKhau.biChan(now, dang.khoaDen());
@@ -104,6 +112,7 @@ public class QuenMatKhauService {
 				// Lượt thường: đi tiếp luồng 0010
 			}
 		}
+		return luotIp;
 	}
 
 }

@@ -3,6 +3,7 @@ package vn.edu.hust.chungcu.auth.service;
 import java.net.Inet4Address;
 import java.net.Inet6Address;
 import java.net.InetAddress;
+import java.util.Arrays;
 import java.util.Optional;
 import java.util.regex.Pattern;
 import org.slf4j.Logger;
@@ -50,6 +51,44 @@ public final class KhoaIp {
 			return Optional.empty();
 		}
 		return Optional.ofNullable(khoaCua(phanTich(goc)));
+	}
+
+	/**
+	 * Dạng hiển thị của khóa (spec 0035, AC-7), cùng kết quả với {@code hienThiKhoaIp}
+	 * của frontend: IPv4 giữ nguyên; khóa {@code /64} rút gọn theo RFC 5952, thay dãy
+	 * nhóm {@code 0} liên tiếp dài nhất (ít nhất 2, bằng nhau thì lấy dãy đầu) bằng
+	 * {@code ::}.
+	 */
+	static String hienThi(String khoa) {
+		if (!khoa.endsWith("/64")) {
+			return khoa;
+		}
+		String[] nhom = khoa.substring(0, khoa.length() - 3).split(":");
+		if (nhom.length != 8) {
+			return khoa;
+		}
+		int batDau = -1;
+		int doDai = 0;
+		for (int i = 0; i < nhom.length;) {
+			if (!nhom[i].equals("0")) {
+				i++;
+				continue;
+			}
+			int j = i;
+			while (j < nhom.length && nhom[j].equals("0")) {
+				j++;
+			}
+			if (j - i > doDai) {
+				batDau = i;
+				doDai = j - i;
+			}
+			i = j;
+		}
+		if (doDai < 2) {
+			return khoa;
+		}
+		return String.join(":", Arrays.copyOfRange(nhom, 0, batDau)) + "::"
+				+ String.join(":", Arrays.copyOfRange(nhom, batDau + doDai, nhom.length)) + "/64";
 	}
 
 	private static String khoaCua(InetAddress ip) {

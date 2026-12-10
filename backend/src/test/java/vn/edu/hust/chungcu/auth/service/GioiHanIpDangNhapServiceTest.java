@@ -33,7 +33,7 @@ class GioiHanIpDangNhapServiceTest {
 		when(this.repository.giuLuot(eq("203.0.113.7"), eq(NOW), eq(20), eq(Duration.ofMinutes(15))))
 			.thenReturn(Optional.empty());
 
-		GioiHanIpDangNhapService.LuotIp ketQua = this.service.giuLuot("203.0.113.7", NOW);
+		LuotIp ketQua = this.service.giuLuot("203.0.113.7", NOW);
 
 		assertThat(ketQua.luot()).isInstanceOf(LuotThu.LuotThuong.class);
 		assertThat(ketQua.lanSaiCu()).isNull();
@@ -45,7 +45,7 @@ class GioiHanIpDangNhapServiceTest {
 		when(this.repository.giuLuot(eq("203.0.113.7"), eq(NOW), eq(20), eq(Duration.ofMinutes(15))))
 			.thenReturn(Optional.of(new KetQuaGiuLuot(khoaCu, null, NOW.minusSeconds(30))));
 
-		GioiHanIpDangNhapService.LuotIp ketQua = this.service.giuLuot("203.0.113.7", NOW);
+		LuotIp ketQua = this.service.giuLuot("203.0.113.7", NOW);
 
 		assertThat(ketQua.luot()).isEqualTo(new LuotThu.DangKhoa(khoaCu));
 		assertThat(ketQua.lanSaiCu()).isEqualTo(NOW.minusSeconds(30));
@@ -57,7 +57,7 @@ class GioiHanIpDangNhapServiceTest {
 		when(this.repository.giuLuot(eq("203.0.113.7"), eq(NOW), eq(20), eq(Duration.ofMinutes(15))))
 			.thenReturn(Optional.of(new KetQuaGiuLuot(null, true, lanSaiCu)));
 
-		GioiHanIpDangNhapService.LuotIp ketQua = this.service.giuLuot("203.0.113.7", NOW);
+		LuotIp ketQua = this.service.giuLuot("203.0.113.7", NOW);
 
 		assertThat(ketQua.luot()).isEqualTo(new LuotThu.LuotCuoi(NOW.plus(Duration.ofMinutes(15))));
 		assertThat(ketQua.lanSaiCu()).isEqualTo(lanSaiCu);
@@ -69,7 +69,7 @@ class GioiHanIpDangNhapServiceTest {
 	@Test
 	void luotThuongHoanLuotBangLanSaiTruoc() {
 		Instant lanSaiCu = NOW.minusSeconds(30);
-		GioiHanIpDangNhapService.LuotIp luot = new GioiHanIpDangNhapService.LuotIp(new LuotThu.LuotThuong(), lanSaiCu);
+		LuotIp luot = new LuotIp(new LuotThu.LuotThuong(), lanSaiCu);
 
 		this.service.hoanLuot("203.0.113.7", luot, NOW);
 
@@ -78,8 +78,7 @@ class GioiHanIpDangNhapServiceTest {
 
 	@Test
 	void luotDangKhoaKhongHoanGi() {
-		GioiHanIpDangNhapService.LuotIp luot = new GioiHanIpDangNhapService.LuotIp(
-				new LuotThu.DangKhoa(NOW.plus(Duration.ofMinutes(10))), NOW);
+		LuotIp luot = new LuotIp(new LuotThu.DangKhoa(NOW.plus(Duration.ofMinutes(10))), NOW);
 
 		verifyNoInteractions(this.repository);
 		this.service.hoanLuot("203.0.113.7", luot, NOW);

@@ -86,6 +86,8 @@ Quyền theo spec 0006. Bạn có thể làm theo ba bước sau mỗi khi thêm
 
 Gửi 10 yêu cầu quên mật khẩu từ cùng một IP thì IP đó bị chặn yêu cầu đặt lại mật khẩu 60 phút, và ở Docker Desktop điều này chặn cả bản demo. Quản trị viên gỡ chặn ở trang `/chan-ip` (spec 0032); lệnh dự phòng khi không vào được trang: `docker compose -f docker-compose.prod.yml exec db psql -U chungcu -d chungcu -c "DELETE FROM yeu_cau_dat_lai_ip"` (đổi `-U`, `-d` nếu `.env` đặt `POSTGRES_USER`, `POSTGRES_DB` khác).
 
+Khi một IP chạm 75% ngưỡng (15 lần đăng nhập sai hoặc 8 yêu cầu quên mật khẩu), mọi Quản trị viên đang hoạt động có email nhận một thư cảnh báo kèm link tới tab "Đang đếm" của `/chan-ip`, để kịp xóa bộ đếm trước khi bị chặn (spec 0035). Mỗi IP chỉ báo một lần mỗi đợt đếm, cả hệ thống tối đa 10 cảnh báo mỗi giờ. Ở dev, thư nằm trong Mailpit.
+
 ## Kiểm tra code
 
 - Frontend: `pnpm lint`, `pnpm format:check`, `pnpm typecheck` (sửa nhanh: `pnpm lint:fix`, `pnpm format`)

@@ -10,12 +10,14 @@ import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import vn.edu.hust.chungcu.GreenMailTestConfiguration;
 import vn.edu.hust.chungcu.MutableClock;
 import vn.edu.hust.chungcu.MutableClockConfiguration;
 import vn.edu.hust.chungcu.SeedTestcontainersConfiguration;
+import vn.edu.hust.chungcu.auth.service.CanhBaoIpService;
 
 /**
  * Lớp gốc của integration test quên mật khẩu (spec 0010): PostgreSQL đã seed, đồng hồ
@@ -44,6 +46,11 @@ abstract class QuenMatKhauTestBase {
 
 	@Autowired
 	GreenMail greenMail;
+
+	// Cảnh báo IP (spec 0035) tắt ở đây: thư gửi Quản trị viên sẽ lẫn vào hộp thư mà các
+	// test quên mật khẩu đang đếm. CanhBaoIpIntegrationTest kiểm cảnh báo với bean thật.
+	@MockitoBean
+	CanhBaoIpService canhBaoIp;
 
 	AuthApi auth;
 
