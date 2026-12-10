@@ -21,6 +21,7 @@ import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -29,10 +30,14 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.RequestBuilder;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import vn.edu.hust.chungcu.GreenMailTestConfiguration;
 import vn.edu.hust.chungcu.MutableClock;
 import vn.edu.hust.chungcu.MutableClockConfiguration;
 import vn.edu.hust.chungcu.SeedTestcontainersConfiguration;
+import vn.edu.hust.chungcu.auth.dto.LoaiChanIp;
+import vn.edu.hust.chungcu.auth.service.CanhBaoIpDaXep;
 import vn.edu.hust.chungcu.auth.service.CanhBaoIpCleanupJob;
 import vn.edu.hust.chungcu.nhatky.NhatKyDb;
 
@@ -70,6 +75,12 @@ class CanhBaoIpIntegrationTest {
 
 	@Autowired
 	GreenMail greenMail;
+
+	@Autowired
+	ApplicationEventPublisher suKien;
+
+	@Autowired
+	PlatformTransactionManager transactionManager;
 
 	private TaiKhoanThu taiKhoan;
 
@@ -174,7 +185,8 @@ class CanhBaoIpIntegrationTest {
 			.containsExactly("QUEN_MAT_KHAU");
 		MimeMessage thu = QuenMatKhauThu.choEmail(this.greenMail, soQuanTriHoatDong())[0];
 		assertThat(thu.getSubject()).endsWith("sắp bị chặn quên mật khẩu");
-		assertThat(QuenMatKhauThu.noiDung(thu).chuThuong()).contains("8 / 10 lần", "09:00 16/11/2026");
+		assertThat(QuenMatKhauThu.noiDung(thu).chuThuong()).contains("8 / 10 lần", "09:00 16/11/2026")
+			.doesNotContain("khong-co@chungcu.test");
 
 		datDemDangNhap(IP_A, 14);
 		dangNhapSai(IP_A);
@@ -222,11 +234,24 @@ class CanhBaoIpIntegrationTest {
 		String biBo = this.jdbc.queryForObject(
 				"SELECT khoa_ip FROM dang_nhap_sai_ip WHERE canh_bao_luc IS NULL ORDER BY khoa_ip LIMIT 1",
 				String.class);
-		this.clock.advance(Duration.ofMinutes(61));
+		this.clock.advance(Duration.ofMinutes(60));
 		this.jdbc.update("UPDATE dang_nhap_sai_ip SET so_lan_sai = 15, lan_sai_cuoi_luc = ? WHERE khoa_ip = ?",
 				Timestamp.from(this.clock.instant()), biBo);
 		dangNhapSai(biBo);
 		assertThat(soCanhBao()).isEqualTo(11);
+	}
+
+	// AC-8: sự kiện trong transaction bị rollback thì không gửi email
+	@Test
+	void rollbackKhongGuiEmail() {
+		TransactionTemplate transaction = new TransactionTemplate(this.transactionManager);
+		transaction.executeWithoutResult((status) -> {
+			this.suKien.publishEvent(new CanhBaoIpDaXep(LoaiChanIp.DANG_NHAP, IP_A, 15, 20,
+					this.clock.instant().plus(Duration.ofMinutes(15)), List.of("admin@chungcu.test")));
+			status.setRollbackOnly();
+		});
+
+		assertThat(this.greenMail.getReceivedMessages()).isEmpty();
 	}
 
 	// AC-12: dọn dòng cũ hơn 1 ngày, giữ dòng mới
@@ -234,10 +259,10 @@ class CanhBaoIpIntegrationTest {
 	void donDepXoaLichSuCu() throws Exception {
 		datDemDangNhap(IP_A, 14);
 		dangNhapSai(IP_A);
-		this.clock.advance(Duration.ofHours(23));
+		this.clock.advance(Duration.ofHours(24));
 		this.donDep.chay();
 		assertThat(soCanhBao()).isEqualTo(1);
-		this.clock.advance(Duration.ofHours(2));
+		this.clock.advance(Duration.ofSeconds(1));
 		this.donDep.chay();
 		assertThat(soCanhBao()).isZero();
 	}

@@ -1,7 +1,7 @@
 # 0035. Cảnh báo chủ động khi IP sắp bị chặn: email ngay khi chạm mức, một lần mỗi đợt đếm, có trần chung
 
 **Date**: 2026-12-10
-**Status**: In Progress
+**Status**: Accepted
 
 ## Summary
 

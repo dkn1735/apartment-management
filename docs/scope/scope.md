@@ -49,7 +49,7 @@ Tài liệu nguồn: `sql/database_schema_quan_ly_chung_cu.sql` (38 bảng) và 
 | 34  | Admin xem & gỡ sớm IP bị chặn        | Slice 30   | done        |
 | 35  | Xem IP đang đếm (sắp bị chặn)        | Slice 31   | done        |
 | 36  | Xóa bộ đếm IP đang đếm               | Slice 32   | done        |
-| 37  | Cảnh báo chủ động khi IP sắp bị chặn | Slice 33   | in-progress |
+| 37  | Cảnh báo chủ động khi IP sắp bị chặn | Slice 33   | done        |
 
 ## Foundations
 
@@ -732,7 +732,7 @@ spec [0034](../specs/0034-xoa-bo-dem-ip/index.md) · từ spec [0033](../specs/0
 
 ## Slice 33: Cảnh báo chủ động khi IP sắp bị chặn
 
-### 37. Cảnh báo chủ động khi IP sắp bị chặn · in-progress · GA
+### 37. Cảnh báo chủ động khi IP sắp bị chặn · done · GA
 
 Quản trị viên nhận email khi một IP đang đếm chạm mức `sapBiChan` (spec 0033), ở cả hai loại đăng nhập sai (spec 0030) và quên mật khẩu (spec 0031), để kịp xóa bộ đếm (spec 0034) trước khi cả mạng tòa nhà bị chặn, thay vì phải tự mở tab "Đang đếm". Cần chốt lúc nào thì gửi (ngay khi chạm mức hay gom theo lô), cách chống gửi lặp cho cùng một IP trong một cửa sổ đếm và giới hạn tổng số email khi bị dò từ nhiều IP, gửi cho những Quản trị viên nào, nội dung email (không lộ thông tin tài khoản bị dò), có ghi nhật ký kiểm toán không, và có gửi khi IP thực sự bị chặn không.
 **Done when:** một IP vượt mức sắp bị chặn thì Quản trị viên nhận đúng một email cho IP đó trong cửa sổ đếm, kèm link tới `/chan-ip`; bị dò từ nhiều IP thì số email có trần, không thành spam; email gửi sau commit qua `EmailSender`, gửi hỏng không làm hỏng luồng đăng nhập hay quên mật khẩu; luật đếm của 0030, 0031 giữ nguyên.
@@ -744,8 +744,8 @@ spec [0035](../specs/0035-canh-bao-ip-sap-chan/index.md) · từ spec [0033](../
   - [x] Đường mỏng đăng nhập: `V33`, `CauGiuLuot` trả `dem_moi` và `chua_canh_bao`, đánh dấu đợt, email tới Quản trị viên sau commit (AC-1, AC-3, AC-6, AC-8)
   - [x] Làm dày luật: móc quên mật khẩu, trần 10 mỗi giờ với khóa advisory, không gửi khi chặn, cô lập lỗi, hồi quy 0030 đến 0034 (AC-2, AC-3, AC-4, AC-5, AC-9, AC-10)
   - [x] Hoàn thiện: nội dung email đầy đủ, `KhoaIp.hienThi`, log, job dọn lịch sử (AC-7, AC-11, AC-12, AC-13)
-- [ ] Verify it: `/check verify cảnh báo chủ động khi IP sắp bị chặn`
-- [ ] Test it: `/test cảnh báo chủ động khi IP sắp bị chặn`
+- [x] Verify it: `/check verify cảnh báo chủ động khi IP sắp bị chặn`
+- [x] Test it: `/test cảnh báo chủ động khi IP sắp bị chặn`
 - [ ] Review it (fresh model): `/check review cảnh báo chủ động khi IP sắp bị chặn`
 - [ ] Document it: `/document cảnh báo chủ động khi IP sắp bị chặn`
 
