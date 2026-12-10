@@ -114,7 +114,7 @@ class QuenMatKhauGioiHanIpIntegrationTest extends QuenMatKhauTestBase {
 		assertThat(dong(IP_A).get("so_yeu_cau")).isEqualTo(1);
 		assertThat(dong(IP_A).get("khoa_tam_den")).isNull();
 
-		QuenMatKhauThu.datLai(this.jdbc, this.greenMail);
+		QuenMatKhauThu.datLai(this.jdbc, this.greenMail, this.emailExecutor);
 		this.clock.reset();
 		for (int i = 0; i < 9; i++) {
 			goi(IP_A, "khong-co@chungcu.test");

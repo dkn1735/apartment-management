@@ -50,6 +50,18 @@ public class VaiTroQuery {
 			.orElse(VaiTroNguoiDung.KHONG_CO);
 	}
 
+	/**
+	 * Email của mọi Quản trị viên đang hoạt động và có email, người nhận cảnh báo IP
+	 * (spec 0035, AC-6).
+	 */
+	public List<String> emailQuanTriVienHoatDong() {
+		return this.jdbc.sql("""
+				SELECT n.email FROM quan_tri_vien q
+				JOIN nguoi_dung_he_thong n ON n.ma_nguoi_dung = q.ma_nguoi_dung
+				WHERE n.trang_thai_tai_khoan = 'Hoạt động' AND btrim(n.email) <> ''
+				ORDER BY n.ma_nguoi_dung""").query(String.class).list();
+	}
+
 	private static VaiTroNguoiDung map(ResultSet rs) throws SQLException {
 		ChiTietVaiTro chiTiet = new ChiTietVaiTro(
 				(rs.getString("ma_quan_tri_vien") != null)

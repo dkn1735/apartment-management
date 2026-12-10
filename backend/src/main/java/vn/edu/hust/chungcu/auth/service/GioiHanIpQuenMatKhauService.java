@@ -22,14 +22,14 @@ public class GioiHanIpQuenMatKhauService {
 		this.clock = clock;
 	}
 
-	public LuotThu giuLuot(String khoaIp, Instant now) {
+	public LuotIp giuLuot(String khoaIp, Instant now) {
 		KetQuaGiuLuot ketQua = this.repository
 			.giuLuot(khoaIp, now, GioiHanIpQuenMatKhau.SO_YEU_CAU_TOI_DA, GioiHanIpQuenMatKhau.THOI_GIAN_CHAN)
 			.orElse(null);
 		if (ketQua == null) {
-			return new LuotThu.LuotThuong();
+			return new LuotIp(new LuotThu.LuotThuong(), null);
 		}
-		return LuotThu.tu(ketQua, now, GioiHanIpQuenMatKhau.THOI_GIAN_CHAN);
+		return LuotIp.tu(ketQua, now, GioiHanIpQuenMatKhau.THOI_GIAN_CHAN);
 	}
 
 	/** Xóa dòng đã hết tác dụng (AC-12); trả số dòng đã xóa. */

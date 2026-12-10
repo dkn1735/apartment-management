@@ -11,13 +11,16 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
@@ -27,6 +30,7 @@ import vn.edu.hust.chungcu.MutableClock;
 import vn.edu.hust.chungcu.MutableClockConfiguration;
 import vn.edu.hust.chungcu.SeedTestcontainersConfiguration;
 import vn.edu.hust.chungcu.auth.service.RefreshTokenGenerator;
+import vn.edu.hust.chungcu.common.config.AsyncConfig;
 import vn.edu.hust.chungcu.nhatky.NhatKyDb;
 
 /**
@@ -56,6 +60,10 @@ class QuenMatKhauIntegrationTest {
 	@Autowired
 	GreenMail greenMail;
 
+	@Autowired
+	@Qualifier(AsyncConfig.EMAIL_EXECUTOR)
+	ThreadPoolTaskExecutor emailExecutor;
+
 	AuthApi auth;
 
 	TaiKhoanThu.TaiKhoan tk;
@@ -63,10 +71,15 @@ class QuenMatKhauIntegrationTest {
 	@BeforeEach
 	void setUp() throws Exception {
 		KhoaTamTestSupport.datLai(this.jdbc);
-		QuenMatKhauThu.datLai(this.jdbc, this.greenMail);
+		QuenMatKhauThu.datLai(this.jdbc, this.greenMail, this.emailExecutor);
 		this.clock.reset();
 		this.auth = new AuthApi(this.mockMvc);
 		this.tk = new TaiKhoanThu(this.jdbc).tao(this.passwordEncoder.encode(AuthApi.MAT_KHAU_SEED));
+	}
+
+	@AfterEach
+	void choEmailGuiXong() {
+		QuenMatKhauThu.choGuiXong(this.emailExecutor);
 	}
 
 	@Test

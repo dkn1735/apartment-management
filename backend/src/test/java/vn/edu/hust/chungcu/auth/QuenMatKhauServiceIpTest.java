@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataAccessResourceFailureException;
 import vn.edu.hust.chungcu.auth.dto.YeuCauDatLaiRequest;
 import vn.edu.hust.chungcu.auth.repository.QuenMatKhauRepository;
+import vn.edu.hust.chungcu.auth.service.CanhBaoIpService;
 import vn.edu.hust.chungcu.auth.service.GhiYeuCauDatLaiService;
 import vn.edu.hust.chungcu.auth.service.GioiHanIpQuenMatKhauService;
 import vn.edu.hust.chungcu.auth.service.QuenMatKhauService;
@@ -29,7 +30,8 @@ class QuenMatKhauServiceIpTest {
 		NhatKyService nhatKy = mock(NhatKyService.class);
 		when(gioiHan.giuLuot(any(), any())).thenThrow(new DataAccessResourceFailureException("mất kết nối"));
 		Clock clock = Clock.fixed(Instant.parse("2026-12-01T00:00:00Z"), ZoneOffset.UTC);
-		QuenMatKhauService service = new QuenMatKhauService(repository, ghi, gioiHan, nhatKy, clock);
+		QuenMatKhauService service = new QuenMatKhauService(repository, ghi, gioiHan, nhatKy, clock,
+				mock(CanhBaoIpService.class));
 
 		assertThatThrownBy(() -> service.yeuCau(new YeuCauDatLaiRequest("a@chungcu.test"), "203.0.113.7"))
 			.isInstanceOf(DataAccessResourceFailureException.class);

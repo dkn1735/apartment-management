@@ -1,0 +1,62 @@
+package vn.edu.hust.chungcu.auth.service;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.core.task.TaskExecutor;
+import org.springframework.core.task.TaskRejectedException;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.event.TransactionPhase;
+import org.springframework.transaction.event.TransactionalEventListener;
+import vn.edu.hust.chungcu.common.config.AsyncConfig;
+import vn.edu.hust.chungcu.common.email.EmailSender;
+
+/**
+ * Gửi email cảnh báo IP sau khi cảnh báo đã commit, trên {@code emailExecutor} (spec
+ * 0035, AC-8). Không gửi lại; lỗi chỉ được log kèm tên lớp lỗi, không kèm địa chỉ người
+ * nhận hay thông điệp SMTP. Một người nhận hỏng không chặn những người còn lại.
+ */
+@Component
+public class EmailCanhBaoIpListener {
+
+	private static final Logger log = LoggerFactory.getLogger(EmailCanhBaoIpListener.class);
+
+	private final EmailSender sender;
+
+	private final EmailCanhBaoIp mau;
+
+	private final TaskExecutor executor;
+
+	public EmailCanhBaoIpListener(EmailSender sender, EmailCanhBaoIp mau,
+			@Qualifier(AsyncConfig.EMAIL_EXECUTOR) TaskExecutor executor) {
+		this.sender = sender;
+		this.mau = mau;
+		this.executor = executor;
+	}
+
+	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = false)
+	public void khiXep(CanhBaoIpDaXep suKien) {
+		try {
+			this.executor.execute(() -> suKien.nguoiNhan().forEach((nguoiNhan) -> gui(suKien, nguoiNhan)));
+		}
+		catch (TaskRejectedException ex) {
+			logThatBai(suKien, ex);
+		}
+	}
+
+	private void gui(CanhBaoIpDaXep suKien, String nguoiNhan) {
+		try {
+			this.sender.gui(this.mau.dung(suKien, nguoiNhan));
+			log.info("Đã gửi cảnh báo IP sắp bị chặn: loai={}, khoaIp={}", suKien.loai(), suKien.khoaIp());
+		}
+		catch (RuntimeException ex) {
+			logThatBai(suKien, ex);
+		}
+	}
+
+	private static void logThatBai(CanhBaoIpDaXep suKien, RuntimeException ex) {
+		log.error("Gửi cảnh báo IP sắp bị chặn thất bại: loai={}, khoaIp={}, loi={}", suKien.loai(), suKien.khoaIp(),
+				ex.getClass().getName());
+	}
+
+}

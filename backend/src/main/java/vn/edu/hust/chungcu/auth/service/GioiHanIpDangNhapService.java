@@ -22,13 +22,6 @@ public class GioiHanIpDangNhapService {
 		this.clock = clock;
 	}
 
-	/**
-	 * Kết quả giữ lượt kèm mốc lần sai cuối trước lượt này, để hoàn lượt trả lại đúng mốc
-	 * (AC-3).
-	 */
-	public record LuotIp(LuotThu luot, Instant lanSaiCu) {
-	}
-
 	public LuotIp giuLuot(String khoaIp, Instant now) {
 		KetQuaGiuLuot ketQua = this.repository
 			.giuLuot(khoaIp, now, GioiHanIpDangNhap.SO_LAN_SAI_TOI_DA, GioiHanIpDangNhap.THOI_GIAN_CHAN)
@@ -36,7 +29,7 @@ public class GioiHanIpDangNhapService {
 		if (ketQua == null) {
 			return new LuotIp(new LuotThu.LuotThuong(), null);
 		}
-		return new LuotIp(LuotThu.tu(ketQua, now, GioiHanIpDangNhap.THOI_GIAN_CHAN), ketQua.lanSaiCu());
+		return LuotIp.tu(ketQua, now, GioiHanIpDangNhap.THOI_GIAN_CHAN);
 	}
 
 	/** Mật khẩu khớp: trả lại lượt vừa giữ (AC-3). */

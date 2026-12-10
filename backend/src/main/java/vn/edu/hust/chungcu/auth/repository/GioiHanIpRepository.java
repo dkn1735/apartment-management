@@ -14,7 +14,7 @@ import org.springframework.stereotype.Repository;
 public class GioiHanIpRepository {
 
 	private static final String GIU_LUOT = CauGiuLuot.sql("dang_nhap_sai_ip", "khoa_ip", "so_lan_sai",
-			"lan_sai_cuoi_luc");
+			"lan_sai_cuoi_luc", "canh_bao_luc");
 
 	private static final String XOA_DEM = CauXoaDem.sql("dang_nhap_sai_ip", "so_lan_sai", "lan_sai_cuoi_luc");
 

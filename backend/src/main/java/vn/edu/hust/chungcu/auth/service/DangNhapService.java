@@ -13,13 +13,13 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import vn.edu.hust.chungcu.auth.dto.DangNhapRequest;
 import vn.edu.hust.chungcu.auth.dto.DangNhapResponse;
+import vn.edu.hust.chungcu.auth.dto.LoaiChanIp;
 import vn.edu.hust.chungcu.auth.dto.VaiTro;
 import vn.edu.hust.chungcu.auth.entity.NguoiDungHeThong;
 import vn.edu.hust.chungcu.auth.repository.NguoiDungHeThongRepository;
 import vn.edu.hust.chungcu.auth.repository.VaiTroQuery;
 import vn.edu.hust.chungcu.common.config.AppProperties;
 import vn.edu.hust.chungcu.common.error.ApiException;
-import vn.edu.hust.chungcu.auth.service.GioiHanIpDangNhapService.LuotIp;
 import vn.edu.hust.chungcu.nhatky.dto.DoiTuongTacDong;
 import vn.edu.hust.chungcu.nhatky.dto.LoaiThaoTac;
 import vn.edu.hust.chungcu.nhatky.dto.SuKienNhatKy;
@@ -60,10 +60,14 @@ public class DangNhapService {
 
 	private final GioiHanIpDangNhapService gioiHanIp;
 
+	private final CanhBaoIpService canhBaoIp;
+
 	public DangNhapService(NguoiDungHeThongRepository nguoiDung, MatKhauService matKhau,
 			PhienDangNhapService phienService, VaiTroQuery vaiTroQuery, AccessTokenService accessTokens,
 			RefreshTokenGenerator refreshTokens, Clock clock, AppProperties properties, NhatKyService nhatKy,
-			NhatKyDangNhap nhatKyDangNhap, KhoaTamDangNhapService khoaTam, GioiHanIpDangNhapService gioiHanIp) {
+			NhatKyDangNhap nhatKyDangNhap, KhoaTamDangNhapService khoaTam, GioiHanIpDangNhapService gioiHanIp,
+			CanhBaoIpService canhBaoIp) {
+		this.canhBaoIp = canhBaoIp;
 		this.nhatKy = nhatKy;
 		this.nhatKyDangNhap = nhatKyDangNhap;
 		this.khoaTam = khoaTam;
@@ -159,12 +163,14 @@ public class DangNhapService {
 	/**
 	 * Lỗi trả cho client: lượt thứ 20 của IP kết thúc bằng lỗi thì luôn là 429 chặn IP,
 	 * bất kể nhánh tài khoản (spec 0030, AC-5); ngược lại là lỗi của nhánh tài khoản.
+	 * Lượt thường thất bại thì xét cảnh báo IP sắp bị chặn (spec 0035, AC-1).
 	 */
 	private ApiException loi(ApiException loiTaiKhoan, LuotIp luotIp, String khoaIp, Instant now) {
 		if (luotIp.luot() instanceof LuotThu.LuotCuoi cuoi) {
 			this.nhatKyDangNhap.ghiChanIp(khoaIp, cuoi.khoaDen());
 			return GioiHanIpDangNhap.biChan(now, cuoi.khoaDen());
 		}
+		this.canhBaoIp.xet(LoaiChanIp.DANG_NHAP, khoaIp, luotIp, now);
 		return loiTaiKhoan;
 	}
 
