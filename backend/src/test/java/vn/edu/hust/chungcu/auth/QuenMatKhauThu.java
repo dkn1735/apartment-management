@@ -10,10 +10,16 @@ import jakarta.mail.internet.MimeMessage;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.BrokenBarrierException;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -61,6 +67,51 @@ public final class QuenMatKhauThu {
 		jdbc.update("DELETE FROM yeu_cau_dat_lai_ip");
 		jdbc.update("DELETE FROM canh_bao_ip_da_gui");
 		greenMail.purgeEmailFromAllMailboxes();
+	}
+
+	/**
+	 * Chờ {@code emailExecutor} gửi xong mọi email đang xếp hàng rồi mới xóa bảng và hộp
+	 * thư, tránh email của test trước rơi vào GreenMail sau khi đã xóa.
+	 */
+	public static void datLai(JdbcTemplate jdbc, GreenMail greenMail, ThreadPoolTaskExecutor emailExecutor)
+			throws Exception {
+		choGuiXong(emailExecutor);
+		datLai(jdbc, greenMail);
+	}
+
+	/**
+	 * Chờ mọi tác vụ email đã xếp trên {@code emailExecutor} hoàn tất bằng rào chắn trên
+	 * đủ số luồng lõi.
+	 */
+	public static void choGuiXong(ThreadPoolTaskExecutor emailExecutor) {
+		int soLuong = emailExecutor.getCorePoolSize();
+		CyclicBarrier rao = new CyclicBarrier(soLuong);
+		CountDownLatch xong = new CountDownLatch(soLuong);
+		for (int i = 0; i < soLuong; i++) {
+			emailExecutor.execute(() -> {
+				try {
+					rao.await(10, TimeUnit.SECONDS);
+				}
+				catch (InterruptedException ex) {
+					Thread.currentThread().interrupt();
+				}
+				catch (BrokenBarrierException | TimeoutException ex) {
+					throw new IllegalStateException("Chờ emailExecutor xả hàng đợi quá hạn", ex);
+				}
+				finally {
+					xong.countDown();
+				}
+			});
+		}
+		try {
+			if (!xong.await(15, TimeUnit.SECONDS)) {
+				throw new AssertionError("emailExecutor không xả xong hàng đợi trong 15 giây");
+			}
+		}
+		catch (InterruptedException ex) {
+			Thread.currentThread().interrupt();
+			throw new AssertionError("Bị ngắt khi chờ emailExecutor", ex);
+		}
 	}
 
 	/** Chờ đúng {@code soEmail} email, rồi trả chúng. */

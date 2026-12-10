@@ -2,12 +2,15 @@ package vn.edu.hust.chungcu.auth;
 
 import com.icegreen.greenmail.util.GreenMail;
 import java.util.Map;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -18,6 +21,7 @@ import vn.edu.hust.chungcu.MutableClock;
 import vn.edu.hust.chungcu.MutableClockConfiguration;
 import vn.edu.hust.chungcu.SeedTestcontainersConfiguration;
 import vn.edu.hust.chungcu.auth.service.CanhBaoIpService;
+import vn.edu.hust.chungcu.common.config.AsyncConfig;
 
 /**
  * Lớp gốc của integration test quên mật khẩu (spec 0010): PostgreSQL đã seed, đồng hồ
@@ -47,6 +51,10 @@ abstract class QuenMatKhauTestBase {
 	@Autowired
 	GreenMail greenMail;
 
+	@Autowired
+	@Qualifier(AsyncConfig.EMAIL_EXECUTOR)
+	ThreadPoolTaskExecutor emailExecutor;
+
 	// Cảnh báo IP (spec 0035) tắt ở đây: thư gửi Quản trị viên sẽ lẫn vào hộp thư mà các
 	// test quên mật khẩu đang đếm. CanhBaoIpIntegrationTest kiểm cảnh báo với bean thật.
 	@MockitoBean
@@ -61,11 +69,16 @@ abstract class QuenMatKhauTestBase {
 	@BeforeEach
 	void setUpQuenMatKhau() throws Exception {
 		KhoaTamTestSupport.datLai(this.jdbc);
-		QuenMatKhauThu.datLai(this.jdbc, this.greenMail);
+		QuenMatKhauThu.datLai(this.jdbc, this.greenMail, this.emailExecutor);
 		this.clock.reset();
 		this.auth = new AuthApi(this.mockMvc);
 		this.taiKhoan = new TaiKhoanThu(this.jdbc);
 		this.tk = this.taiKhoan.tao(this.passwordEncoder.encode(AuthApi.MAT_KHAU_SEED));
+	}
+
+	@AfterEach
+	void choEmailQuenMatKhauGuiXong() {
+		QuenMatKhauThu.choGuiXong(this.emailExecutor);
 	}
 
 	/**

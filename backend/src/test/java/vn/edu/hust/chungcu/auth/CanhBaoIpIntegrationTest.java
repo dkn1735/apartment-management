@@ -17,6 +17,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.system.OutputCaptureExtension;
@@ -24,6 +25,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
@@ -39,6 +41,7 @@ import vn.edu.hust.chungcu.SeedTestcontainersConfiguration;
 import vn.edu.hust.chungcu.auth.dto.LoaiChanIp;
 import vn.edu.hust.chungcu.auth.service.CanhBaoIpDaXep;
 import vn.edu.hust.chungcu.auth.service.CanhBaoIpCleanupJob;
+import vn.edu.hust.chungcu.common.config.AsyncConfig;
 import vn.edu.hust.chungcu.nhatky.NhatKyDb;
 
 /**
@@ -77,6 +80,10 @@ class CanhBaoIpIntegrationTest {
 	GreenMail greenMail;
 
 	@Autowired
+	@Qualifier(AsyncConfig.EMAIL_EXECUTOR)
+	ThreadPoolTaskExecutor emailExecutor;
+
+	@Autowired
 	ApplicationEventPublisher suKien;
 
 	@Autowired
@@ -89,7 +96,7 @@ class CanhBaoIpIntegrationTest {
 	@BeforeEach
 	void setUp() throws Exception {
 		KhoaTamTestSupport.datLai(this.jdbc);
-		QuenMatKhauThu.datLai(this.jdbc, this.greenMail);
+		QuenMatKhauThu.datLai(this.jdbc, this.greenMail, this.emailExecutor);
 		this.clock.reset();
 		this.taiKhoan = new TaiKhoanThu(this.jdbc);
 		this.tk = this.taiKhoan.tao(this.passwordEncoder.encode(AuthApi.MAT_KHAU_SEED));
@@ -97,6 +104,7 @@ class CanhBaoIpIntegrationTest {
 
 	@AfterEach
 	void goQuanTriThem() {
+		QuenMatKhauThu.choGuiXong(this.emailExecutor);
 		this.quanTriThem.forEach((ma) -> this.jdbc.update("DELETE FROM quan_tri_vien WHERE ma_nguoi_dung = ?", ma));
 		this.quanTriThem.clear();
 	}
