@@ -69,6 +69,31 @@ public class VaiTroQuery {
 				ORDER BY n.ma_nguoi_dung""".formatted(DIEU_KIEN_NHAN_EMAIL, congTac)).query(String.class).list();
 	}
 
+	/** Người nhận thư tóm tắt cảnh báo IP cùng hai công tắc của họ (spec 0037, AC-6). */
+	public record NguoiNhanTomTat(String email, boolean nhanSapChan, boolean nhanDaChan) {
+
+		@Override
+		public String toString() {
+			return "NguoiNhanTomTat[***]";
+		}
+
+	}
+
+	/**
+	 * Quản trị viên đang hoạt động, có email và bật ít nhất một công tắc cảnh báo IP,
+	 * theo thứ tự mã người dùng (spec 0037, AC-6).
+	 */
+	public List<NguoiNhanTomTat> nguoiNhanTomTat() {
+		return this.jdbc.sql("""
+				SELECT n.email, q.nhan_canh_bao_sap_chan, q.nhan_canh_bao_da_chan FROM quan_tri_vien q
+				JOIN nguoi_dung_he_thong n ON n.ma_nguoi_dung = q.ma_nguoi_dung
+				WHERE %s AND (q.nhan_canh_bao_sap_chan OR q.nhan_canh_bao_da_chan)
+				ORDER BY n.ma_nguoi_dung""".formatted(DIEU_KIEN_NHAN_EMAIL))
+			.query((rs, rowNum) -> new NguoiNhanTomTat(rs.getString("email"), rs.getBoolean("nhan_canh_bao_sap_chan"),
+					rs.getBoolean("nhan_canh_bao_da_chan")))
+			.list();
+	}
+
 	private static VaiTroNguoiDung map(ResultSet rs) throws SQLException {
 		ChiTietVaiTro chiTiet = new ChiTietVaiTro(
 				(rs.getString("ma_quan_tri_vien") != null)

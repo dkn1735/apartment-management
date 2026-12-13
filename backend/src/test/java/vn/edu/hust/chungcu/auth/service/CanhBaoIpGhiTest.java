@@ -22,6 +22,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import vn.edu.hust.chungcu.auth.dto.LoaiChanIp;
 import vn.edu.hust.chungcu.auth.repository.CanhBaoIpRepository;
 import vn.edu.hust.chungcu.auth.repository.CanhBaoIpRepository.DongDanhDau;
+import vn.edu.hust.chungcu.auth.repository.HangChoCanhBaoIpRepository;
 import vn.edu.hust.chungcu.auth.repository.MucCanhBaoIp;
 import vn.edu.hust.chungcu.auth.repository.VaiTroQuery;
 
@@ -34,11 +35,13 @@ class CanhBaoIpGhiTest {
 
 	private final CanhBaoIpRepository repository = mock(CanhBaoIpRepository.class);
 
+	private final HangChoCanhBaoIpRepository hangCho = mock(HangChoCanhBaoIpRepository.class);
+
 	private final VaiTroQuery vaiTroQuery = mock(VaiTroQuery.class);
 
 	private final ApplicationEventPublisher suKien = mock(ApplicationEventPublisher.class);
 
-	private final CanhBaoIpGhi ghi = new CanhBaoIpGhi(this.repository, this.vaiTroQuery, this.suKien);
+	private final CanhBaoIpGhi ghi = new CanhBaoIpGhi(this.repository, this.hangCho, this.vaiTroQuery, this.suKien);
 
 	@Test
 	void khongCoNguoiNhanVanGhiLichSuVaPhatSuKien(CapturedOutput output) {

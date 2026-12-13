@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 import vn.edu.hust.chungcu.auth.dto.LoaiChanIp;
 import vn.edu.hust.chungcu.auth.repository.CanhBaoIpRepository;
 import vn.edu.hust.chungcu.auth.repository.GioiHanLoai;
+import vn.edu.hust.chungcu.auth.repository.HangChoCanhBaoIpRepository;
 import vn.edu.hust.chungcu.auth.repository.MucCanhBaoIp;
 import vn.edu.hust.chungcu.auth.repository.VaiTroQuery;
 
@@ -35,12 +36,16 @@ public class CanhBaoIpGhi {
 
 	private final CanhBaoIpRepository repository;
 
+	private final HangChoCanhBaoIpRepository hangCho;
+
 	private final VaiTroQuery vaiTroQuery;
 
 	private final ApplicationEventPublisher suKien;
 
-	public CanhBaoIpGhi(CanhBaoIpRepository repository, VaiTroQuery vaiTroQuery, ApplicationEventPublisher suKien) {
+	public CanhBaoIpGhi(CanhBaoIpRepository repository, HangChoCanhBaoIpRepository hangCho, VaiTroQuery vaiTroQuery,
+			ApplicationEventPublisher suKien) {
 		this.repository = repository;
+		this.hangCho = hangCho;
 		this.vaiTroQuery = vaiTroQuery;
 		this.suKien = suKien;
 	}
@@ -50,12 +55,14 @@ public class CanhBaoIpGhi {
 		this.repository.khoaTran();
 		if (this.repository.demDaGuiTu(MucCanhBaoIp.SAP_CHAN, now.minus(CUA_SO_TRAN)) >= TRAN_MOI_GIO) {
 			log.warn("Bỏ cảnh báo IP sắp bị chặn vì vượt trần: loai={}, khoaIp={}", loai, khoaIp);
+			this.hangCho.ghiBiBo(MucCanhBaoIp.SAP_CHAN, loai, khoaIp, now);
 			return;
 		}
 		GioiHanLoai gioiHan = new GioiHanLoai(GioiHanTheoLoai.nguong(loai), GioiHanTheoLoai.thoiGian(loai));
 		this.repository.danhDau(loai, khoaIp, now, gioiHan).ifPresent((dong) -> {
 			List<String> nguoiNhan = this.vaiTroQuery.emailQuanTriVienNhan(MucCanhBaoIp.SAP_CHAN);
 			this.repository.ghiDaGui(MucCanhBaoIp.SAP_CHAN, loai, khoaIp, now);
+			this.hangCho.rutKhoi(MucCanhBaoIp.SAP_CHAN, loai, khoaIp);
 			this.suKien.publishEvent(new CanhBaoIpDaXep(loai, khoaIp, dong.soLan(), gioiHan.nguong(),
 					dong.lanCuoi().plus(gioiHan.thoiGian()), nguoiNhan));
 			if (nguoiNhan.isEmpty()) {
@@ -80,6 +87,7 @@ public class CanhBaoIpGhi {
 		this.repository.khoaTran();
 		if (this.repository.demDaGuiTu(MucCanhBaoIp.DA_CHAN, now.minus(CUA_SO_TRAN)) >= TRAN_DA_CHAN_MOI_GIO) {
 			log.warn("Bỏ cảnh báo IP đã bị chặn vì vượt trần: loai={}, khoaIp={}", loai, khoaIp);
+			this.hangCho.ghiBiBo(MucCanhBaoIp.DA_CHAN, loai, khoaIp, now);
 			return;
 		}
 		this.repository.ghiDaGui(MucCanhBaoIp.DA_CHAN, loai, khoaIp, now);

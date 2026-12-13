@@ -111,6 +111,9 @@ app:
     # Phải không nhỏ hơn session-max-lifetime
     session-retention: P30D
     session-cleanup-cron: "0 0 3 * * *"
+    # Job gom cảnh báo IP bị bỏ vì vượt trần thành thư tóm tắt (spec 0037); hai thư cách nhau
+    # tối thiểu 60 phút; đặt "-" để tắt
+    ip-alert-summary-cron: "0 */15 * * * *"
     # Link đặt lại mật khẩu qua email (spec 0010); trang quên mật khẩu ghi cùng số phút
     password-reset-ttl: PT30M
   proxy:

@@ -833,14 +833,16 @@ class SchemaMigrationTest {
 
 	// AC-1, AC-3; spec 0009 thêm dang_nhap_sai_dinh_danh, spec 0028 thêm
 	// yeu_cau_thanh_toan_cong, spec 0031 thêm yeu_cau_dat_lai_ip,
-	// spec 0035 thêm canh_bao_ip_da_gui
+	// spec 0035 thêm canh_bao_ip_da_gui, spec 0037 thêm tom_tat_canh_bao_ip và
+	// canh_bao_ip_bi_bo
 	@Test
-	void flywayTaoDuNamMuoiBaBang() {
+	void flywayTaoDuNamMuoiLamBang() {
 		List<String> bang = tenCacBang();
-		assertThat(bang).hasSize(53)
+		assertThat(bang).hasSize(55)
 			.contains("quan_tri_vien", "nhan_vien_bao_ve", "phien_dang_nhap", "yeu_cau_dat_lai_mat_khau",
 					"dang_nhap_sai_dinh_danh", "dang_nhap_sai_ip", "phan_cong_toa_nha", "bac_gia_bieu_phi",
-					"yeu_cau_thanh_toan_cong", "yeu_cau_dat_lai_ip", "canh_bao_ip_da_gui");
+					"yeu_cau_thanh_toan_cong", "yeu_cau_dat_lai_ip", "canh_bao_ip_da_gui", "tom_tat_canh_bao_ip",
+					"canh_bao_ip_bi_bo");
 	}
 
 	// AC-3
@@ -863,15 +865,15 @@ class SchemaMigrationTest {
 		assertThat(cot).isEmpty();
 	}
 
-	// AC-2, AC-4: 41 bảng có tiền tố (cả yêu cầu cổng của spec 0028 và cảnh báo IP của
-	// 0035), mỗi bảng một
+	// AC-2, AC-4: 43 bảng có tiền tố (cả yêu cầu cổng của spec 0028, cảnh báo IP của
+	// 0035 và hàng chờ, thư tóm tắt của 0037), mỗi bảng một
 	// sequence,
 	// cộng seq_phieu_thu của spec 0027
 	@Test
 	void moiBangCoTienToCoMotSequence() {
 		assertThat(
 				count("SELECT count(*) FROM pg_sequences WHERE schemaname = 'public' AND sequencename LIKE 'seq\\_%'"))
-			.isEqualTo(42);
+			.isEqualTo(44);
 	}
 
 	// AC-2: mục sửa 7, mọi cột khóa ngoại có index bắt đầu bằng nó
