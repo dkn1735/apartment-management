@@ -22,6 +22,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import vn.edu.hust.chungcu.auth.dto.LoaiChanIp;
 import vn.edu.hust.chungcu.auth.repository.CanhBaoIpRepository;
 import vn.edu.hust.chungcu.auth.repository.CanhBaoIpRepository.DongDanhDau;
+import vn.edu.hust.chungcu.auth.repository.MucCanhBaoIp;
 import vn.edu.hust.chungcu.auth.repository.VaiTroQuery;
 
 @ExtendWith(OutputCaptureExtension.class)
@@ -41,15 +42,15 @@ class CanhBaoIpGhiTest {
 
 	@Test
 	void khongCoNguoiNhanVanGhiLichSuVaPhatSuKien(CapturedOutput output) {
-		when(this.repository.demDaGuiTu(NOW.minus(Duration.ofMinutes(60)))).thenReturn(0L);
+		when(this.repository.demDaGuiTu(MucCanhBaoIp.SAP_CHAN, NOW.minus(Duration.ofMinutes(60)))).thenReturn(0L);
 		when(this.repository.danhDau(eq(LoaiChanIp.DANG_NHAP), eq(IP), eq(NOW), any()))
 			.thenReturn(Optional.of(new DongDanhDau(15, NOW.minus(Duration.ofMinutes(1)))));
-		when(this.vaiTroQuery.emailQuanTriVienHoatDong()).thenReturn(List.of());
+		when(this.vaiTroQuery.emailQuanTriVienNhan(MucCanhBaoIp.SAP_CHAN)).thenReturn(List.of());
 
 		this.ghi.xepGui(LoaiChanIp.DANG_NHAP, IP, NOW);
 
 		verify(this.repository).khoaTran();
-		verify(this.repository).ghiDaGui(LoaiChanIp.DANG_NHAP, IP, NOW);
+		verify(this.repository).ghiDaGui(MucCanhBaoIp.SAP_CHAN, LoaiChanIp.DANG_NHAP, IP, NOW);
 		ArgumentCaptor<CanhBaoIpDaXep> suKienCaptor = ArgumentCaptor.forClass(CanhBaoIpDaXep.class);
 		verify(this.suKien).publishEvent(suKienCaptor.capture());
 		assertThat(suKienCaptor.getValue().nguoiNhan()).isEmpty();
@@ -59,15 +60,61 @@ class CanhBaoIpGhiTest {
 
 	@Test
 	void tranDaDuThiKhongDanhDauHayPhatSuKien(CapturedOutput output) {
-		when(this.repository.demDaGuiTu(NOW.minus(Duration.ofMinutes(60)))).thenReturn(10L);
+		when(this.repository.demDaGuiTu(MucCanhBaoIp.SAP_CHAN, NOW.minus(Duration.ofMinutes(60)))).thenReturn(10L);
 
 		this.ghi.xepGui(LoaiChanIp.DANG_NHAP, IP, NOW);
 
 		verify(this.repository).khoaTran();
-		verify(this.repository).demDaGuiTu(NOW.minus(Duration.ofMinutes(60)));
+		verify(this.repository).demDaGuiTu(MucCanhBaoIp.SAP_CHAN, NOW.minus(Duration.ofMinutes(60)));
 		verify(this.repository, never()).danhDau(any(), any(), any(), any());
 		verifyNoInteractions(this.vaiTroQuery, this.suKien);
 		assertThat(output.getAll()).contains("Bỏ cảnh báo IP sắp bị chặn vì vượt trần");
+	}
+
+	@Test
+	void daChanKhongCoNguoiNhanThiKhongGhiHayPhatSuKien() {
+		when(this.vaiTroQuery.emailQuanTriVienNhan(MucCanhBaoIp.DA_CHAN)).thenReturn(List.of());
+
+		this.ghi.xepGuiDaChan(LoaiChanIp.DANG_NHAP, IP, NOW.plusSeconds(900), NOW);
+
+		verify(this.repository, never()).khoaTran();
+		verify(this.repository, never()).demDaGuiTu(any(), any());
+		verify(this.repository, never()).ghiDaGui(any(), any(), any(), any());
+		verifyNoInteractions(this.suKien);
+	}
+
+	@Test
+	void daChanVuotTranThiKhongGhiHayPhatSuKien(CapturedOutput output) {
+		when(this.vaiTroQuery.emailQuanTriVienNhan(MucCanhBaoIp.DA_CHAN)).thenReturn(List.of("admin@chungcu.test"));
+		when(this.repository.demDaGuiTu(MucCanhBaoIp.DA_CHAN, NOW.minus(Duration.ofMinutes(60)))).thenReturn(10L);
+
+		this.ghi.xepGuiDaChan(LoaiChanIp.DANG_NHAP, IP, NOW.plusSeconds(900), NOW);
+
+		verify(this.repository).khoaTran();
+		verify(this.repository).demDaGuiTu(MucCanhBaoIp.DA_CHAN, NOW.minus(Duration.ofMinutes(60)));
+		verify(this.repository, never()).ghiDaGui(any(), any(), any(), any());
+		verifyNoInteractions(this.suKien);
+		assertThat(output.getAll()).contains("Bỏ cảnh báo IP đã bị chặn vì vượt trần");
+	}
+
+	@Test
+	void daChanCoNguoiNhanThiGhiLichSuVaPhatSuKien() {
+		List<String> nguoiNhan = List.of("admin@chungcu.test");
+		when(this.vaiTroQuery.emailQuanTriVienNhan(MucCanhBaoIp.DA_CHAN)).thenReturn(nguoiNhan);
+		when(this.repository.demDaGuiTu(MucCanhBaoIp.DA_CHAN, NOW.minus(Duration.ofMinutes(60)))).thenReturn(9L);
+
+		this.ghi.xepGuiDaChan(LoaiChanIp.DANG_NHAP, IP, NOW.plusSeconds(900), NOW);
+
+		verify(this.repository).khoaTran();
+		verify(this.repository).demDaGuiTu(MucCanhBaoIp.DA_CHAN, NOW.minus(Duration.ofMinutes(60)));
+		verify(this.repository).ghiDaGui(MucCanhBaoIp.DA_CHAN, LoaiChanIp.DANG_NHAP, IP, NOW);
+		ArgumentCaptor<CanhBaoIpDaChan> suKienCaptor = ArgumentCaptor.forClass(CanhBaoIpDaChan.class);
+		verify(this.suKien).publishEvent(suKienCaptor.capture());
+		CanhBaoIpDaChan suKien = suKienCaptor.getValue();
+		assertThat(suKien.loai()).isEqualTo(LoaiChanIp.DANG_NHAP);
+		assertThat(suKien.khoaIp()).isEqualTo(IP);
+		assertThat(suKien.chanDen()).isEqualTo(NOW.plusSeconds(900));
+		assertThat(suKien.nguoiNhan()).isEqualTo(nguoiNhan);
 	}
 
 }
