@@ -1,8 +1,10 @@
 package vn.edu.hust.chungcu.auth.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -70,8 +72,22 @@ class CanhBaoIpGhiTest {
 		verify(this.repository).khoaTran();
 		verify(this.repository).demDaGuiTu(MucCanhBaoIp.SAP_CHAN, NOW.minus(Duration.ofMinutes(60)));
 		verify(this.repository, never()).danhDau(any(), any(), any(), any());
+		verify(this.hangCho).ghiBiBo(MucCanhBaoIp.SAP_CHAN, LoaiChanIp.DANG_NHAP, IP, NOW);
 		verifyNoInteractions(this.vaiTroQuery, this.suKien);
 		assertThat(output.getAll()).contains("Bỏ cảnh báo IP sắp bị chặn vì vượt trần");
+	}
+
+	@Test
+	void loiGhiDongChoSapChanThiKhongPhatSuKien() {
+		when(this.repository.demDaGuiTu(MucCanhBaoIp.SAP_CHAN, NOW.minus(Duration.ofMinutes(60)))).thenReturn(10L);
+		doThrow(new IllegalStateException("db loi")).when(this.hangCho)
+			.ghiBiBo(MucCanhBaoIp.SAP_CHAN, LoaiChanIp.DANG_NHAP, IP, NOW);
+
+		assertThatThrownBy(() -> this.ghi.xepGui(LoaiChanIp.DANG_NHAP, IP, NOW))
+			.isInstanceOf(IllegalStateException.class);
+
+		verify(this.hangCho).ghiBiBo(MucCanhBaoIp.SAP_CHAN, LoaiChanIp.DANG_NHAP, IP, NOW);
+		verifyNoInteractions(this.suKien);
 	}
 
 	@Test
@@ -96,6 +112,7 @@ class CanhBaoIpGhiTest {
 		verify(this.repository).khoaTran();
 		verify(this.repository).demDaGuiTu(MucCanhBaoIp.DA_CHAN, NOW.minus(Duration.ofMinutes(60)));
 		verify(this.repository, never()).ghiDaGui(any(), any(), any(), any());
+		verify(this.hangCho).ghiBiBo(MucCanhBaoIp.DA_CHAN, LoaiChanIp.DANG_NHAP, IP, NOW);
 		verifyNoInteractions(this.suKien);
 		assertThat(output.getAll()).contains("Bỏ cảnh báo IP đã bị chặn vì vượt trần");
 	}

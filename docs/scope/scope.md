@@ -51,7 +51,7 @@ Tài liệu nguồn: `sql/database_schema_quan_ly_chung_cu.sql` (38 bảng) và 
 | 36  | Xóa bộ đếm IP đang đếm               | Slice 32   | done        |
 | 37  | Cảnh báo chủ động khi IP sắp bị chặn | Slice 33   | done        |
 | 38  | Tùy chọn nhận cảnh báo IP của Admin  | Slice 34   | done |
-| 39  | Email tóm tắt khi cảnh báo IP vượt trần | Slice 35 | in-progress |
+| 39  | Email tóm tắt khi cảnh báo IP vượt trần | Slice 35 | done |
 
 ## Foundations
 
@@ -772,7 +772,7 @@ spec [0036](../specs/0036-tuy-chon-canh-bao-ip/index.md) · từ spec [0035](../
 
 ## Slice 35: Email tóm tắt khi cảnh báo IP vượt trần
 
-### 39. Email tóm tắt khi cảnh báo IP vượt trần · in-progress · GA
+### 39. Email tóm tắt khi cảnh báo IP vượt trần · done · GA
 
 Khi trần 10 cảnh báo mỗi 60 phút của spec 0035 đã đầy (hoặc trần riêng của thư "đã bị chặn" ở spec 0036), các cảnh báo sau hiện chỉ để lại log WARN `Bỏ cảnh báo IP sắp bị chặn vì vượt trần`, nên Quản trị viên không biết hệ thống đang bị dò rải từ nhiều IP. Tính năng gửi một thư tóm tắt "đang bị dò từ nhiều IP" thay vì bỏ im lặng. Cần chốt lúc nào gửi (ngay lần vượt trần đầu tiên hay cuối cửa sổ), thư tóm tắt có trần riêng thế nào để chính nó không thành spam, nội dung (số IP bị bỏ, theo loại, vài khóa IP tiêu biểu, link tới `/chan-ip`) mà không lộ tài khoản bị dò, áp cho cả thư sắp chặn lẫn đã chặn hay không, có tôn trọng công tắc của spec 0036 không, và có cần ghi lại các cảnh báo bị bỏ để đếm chính xác thay vì đọc log.
 **Done when:** trần cảnh báo IP đầy thì Quản trị viên (theo tùy chọn của 0036) nhận một thư tóm tắt cho biết đang bị dò từ nhiều IP, kèm số lượng và link tới `/chan-ip`; bị dò kéo dài thì số thư tóm tắt có trần riêng; thư gửi sau commit qua `EmailSender`, gửi hỏng không làm hỏng luồng đăng nhập hay quên mật khẩu; trần và luật chống gửi lặp của 0035, 0036 cùng luật đếm của 0030, 0031 giữ nguyên.
@@ -784,8 +784,8 @@ spec [0037](../specs/0037-tom-tat-canh-bao-ip/index.md) · từ spec [0035](../s
   - [x] Đường mỏng: `V35`, hàng chờ khi bỏ thư sắp chặn, job gom bằng `UPDATE ... RETURNING`, thư tóm tắt tối thiểu qua listener (AC-1, AC-4, AC-5, AC-9)
   - [x] Làm dày luật: hàng chờ thư đã chặn, rút khi được báo riêng, chia phần theo công tắc, không người nhận, khoảng cách 60 phút, đồng thời (AC-2 đến AC-6)
   - [x] Hoàn thiện: nội dung và bố cục thư, chân thư tập mức, link, cô lập lỗi, dọn, hồi quy (AC-7 đến AC-12)
-- [ ] Verify it: `/check verify email tóm tắt khi cảnh báo IP vượt trần`
-- [ ] Test it: `/test email tóm tắt khi cảnh báo IP vượt trần`
+- [x] Verify it: `/check verify email tóm tắt khi cảnh báo IP vượt trần`
+- [x] Test it: `/test email tóm tắt khi cảnh báo IP vượt trần`
 - [ ] Review it (fresh model): `/check review email tóm tắt khi cảnh báo IP vượt trần`
 - [ ] Document it: `/document email tóm tắt khi cảnh báo IP vượt trần`
 

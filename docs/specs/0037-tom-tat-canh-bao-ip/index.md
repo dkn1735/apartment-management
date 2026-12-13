@@ -1,7 +1,7 @@
 # 0037. Email tóm tắt khi cảnh báo IP vượt trần: hàng chờ theo IP, job gom mỗi 15 phút, tối đa một thư mỗi giờ
 
 **Date**: 2026-12-13
-**Status**: In Progress
+**Status**: Accepted
 
 ## Summary
 
