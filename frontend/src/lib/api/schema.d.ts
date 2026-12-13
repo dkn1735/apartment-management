@@ -136,6 +136,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/profile/ip-alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tùy chọn nhận cảnh báo IP của tôi
+         * @description Vai trò được phép: QUAN_TRI_VIEN
+         */
+        get: operations["tuyChonCanhBaoIp"];
+        /**
+         * Đổi tùy chọn nhận cảnh báo IP của tôi
+         * @description Vai trò được phép: QUAN_TRI_VIEN
+         */
+        put: operations["doiTuyChonCanhBaoIp"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/change-password": {
         parameters: {
             query?: never;
@@ -2148,6 +2172,29 @@ export interface components {
             /** @description Chỉ cho Điều chỉnh */
             luongTieuThu?: string | null;
             ghiChuXacMinh: string;
+        };
+        DoiTuyChonCanhBaoIpRequest: {
+            nhanSapChan: boolean;
+            nhanDaChan: boolean;
+        };
+        ApiResponseTuyChonCanhBaoIpResponse: {
+            success?: boolean;
+            /** Format: int32 */
+            code?: number;
+            message?: string;
+            data?: components["schemas"]["TuyChonCanhBaoIpResponse"];
+            /** Format: date-time */
+            timestamp?: string;
+        };
+        TuyChonCanhBaoIpResponse: {
+            nhanSapChan: boolean;
+            nhanDaChan: boolean;
+            toiLaNguoiNhanSapChan: boolean;
+            toiLaNguoiNhanDaChan: boolean;
+            /** Format: int64 */
+            soNguoiKhacNhanSapChan: number;
+            /** Format: int64 */
+            soNguoiKhacNhanDaChan: number;
         };
         DoiMatKhauRequest: {
             matKhauCu: string;
@@ -4322,6 +4369,86 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseBanGhiChiSoResponse"];
+                };
+            };
+            /** @description Không đủ quyền (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Lỗi theo vỏ bọc chung */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    tuyChonCanhBaoIp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseTuyChonCanhBaoIpResponse"];
+                };
+            };
+            /** @description Không đủ quyền (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Lỗi theo vỏ bọc chung */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    doiTuyChonCanhBaoIp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DoiTuyChonCanhBaoIpRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseTuyChonCanhBaoIpResponse"];
                 };
             };
             /** @description Không đủ quyền (FORBIDDEN) */

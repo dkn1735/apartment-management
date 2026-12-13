@@ -57,6 +57,7 @@ describe("Trang hồ sơ (AC-14)", () => {
     expect(within(phamVi).getByText("A")).toBeInTheDocument();
     expect(within(phamVi).getByText("A-0101")).toBeInTheDocument();
 
+    expect(screen.queryByRole("region", { name: "Cảnh báo IP" })).not.toBeInTheDocument();
     expect(container).not.toHaveTextContent(/CCCD/i);
     await expectNoA11yViolations(container);
   });

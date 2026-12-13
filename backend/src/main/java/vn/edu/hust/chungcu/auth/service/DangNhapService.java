@@ -163,11 +163,13 @@ public class DangNhapService {
 	/**
 	 * Lỗi trả cho client: lượt thứ 20 của IP kết thúc bằng lỗi thì luôn là 429 chặn IP,
 	 * bất kể nhánh tài khoản (spec 0030, AC-5); ngược lại là lỗi của nhánh tài khoản.
-	 * Lượt thường thất bại thì xét cảnh báo IP sắp bị chặn (spec 0035, AC-1).
+	 * Lượt thường thất bại thì xét cảnh báo IP sắp bị chặn (spec 0035, AC-1); lượt đặt
+	 * chặn thì xét cảnh báo đã bị chặn (spec 0036, AC-6).
 	 */
 	private ApiException loi(ApiException loiTaiKhoan, LuotIp luotIp, String khoaIp, Instant now) {
 		if (luotIp.luot() instanceof LuotThu.LuotCuoi cuoi) {
 			this.nhatKyDangNhap.ghiChanIp(khoaIp, cuoi.khoaDen());
+			this.canhBaoIp.xet(LoaiChanIp.DANG_NHAP, khoaIp, luotIp, now);
 			return GioiHanIpDangNhap.biChan(now, cuoi.khoaDen());
 		}
 		this.canhBaoIp.xet(LoaiChanIp.DANG_NHAP, khoaIp, luotIp, now);

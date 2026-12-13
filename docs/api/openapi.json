@@ -358,6 +358,94 @@
         }
       }
     },
+    "/api/v1/auth/profile/ip-alerts" : {
+      "get" : {
+        "tags" : [ "IP bị chặn" ],
+        "summary" : "Tùy chọn nhận cảnh báo IP của tôi",
+        "description" : "Vai trò được phép: QUAN_TRI_VIEN",
+        "operationId" : "tuyChonCanhBaoIp",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseTuyChonCanhBaoIpResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Không đủ quyền (FORBIDDEN)",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default" : {
+            "description" : "Lỗi theo vỏ bọc chung",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "tags" : [ "IP bị chặn" ],
+        "summary" : "Đổi tùy chọn nhận cảnh báo IP của tôi",
+        "description" : "Vai trò được phép: QUAN_TRI_VIEN",
+        "operationId" : "doiTuyChonCanhBaoIp",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DoiTuyChonCanhBaoIpRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseTuyChonCanhBaoIpResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Không đủ quyền (FORBIDDEN)",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default" : {
+            "description" : "Lỗi theo vỏ bọc chung",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/auth/change-password" : {
       "put" : {
         "tags" : [ "Xác thực" ],
@@ -6293,6 +6381,66 @@
           }
         },
         "required" : [ "ghiChuXacMinh", "ketQua" ]
+      },
+      "DoiTuyChonCanhBaoIpRequest" : {
+        "type" : "object",
+        "properties" : {
+          "nhanSapChan" : {
+            "type" : "boolean"
+          },
+          "nhanDaChan" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "nhanDaChan", "nhanSapChan" ]
+      },
+      "ApiResponseTuyChonCanhBaoIpResponse" : {
+        "type" : "object",
+        "properties" : {
+          "success" : {
+            "type" : "boolean"
+          },
+          "code" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/TuyChonCanhBaoIpResponse"
+          },
+          "timestamp" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "TuyChonCanhBaoIpResponse" : {
+        "type" : "object",
+        "properties" : {
+          "nhanSapChan" : {
+            "type" : "boolean"
+          },
+          "nhanDaChan" : {
+            "type" : "boolean"
+          },
+          "toiLaNguoiNhanSapChan" : {
+            "type" : "boolean"
+          },
+          "toiLaNguoiNhanDaChan" : {
+            "type" : "boolean"
+          },
+          "soNguoiKhacNhanSapChan" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "soNguoiKhacNhanDaChan" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "nhanDaChan", "nhanSapChan", "soNguoiKhacNhanDaChan", "soNguoiKhacNhanSapChan", "toiLaNguoiNhanDaChan", "toiLaNguoiNhanSapChan" ]
       },
       "DoiMatKhauRequest" : {
         "type" : "object",

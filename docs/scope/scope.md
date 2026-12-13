@@ -766,8 +766,8 @@ spec [0036](../specs/0036-tuy-chon-canh-bao-ip/index.md) · từ spec [0035](../
   - [x] Hoàn thiện: chân thư, số người nhận, hộp xác nhận người cuối, neo, trạng thái và bàn phím, hồi quy (AC-10, AC-12 đến AC-16)
 - [x] Verify it: `/check verify tùy chọn nhận cảnh báo IP của Quản trị viên`
 - [x] Test it: `/test tùy chọn nhận cảnh báo IP của Quản trị viên`
-- [ ] Review it (fresh model): `/check review tùy chọn nhận cảnh báo IP của Quản trị viên`
-- [ ] Document it: `/document tùy chọn nhận cảnh báo IP của Quản trị viên`
+- [x] Review it (fresh model): `/check review tùy chọn nhận cảnh báo IP của Quản trị viên`
+- [x] Document it: `/document tùy chọn nhận cảnh báo IP của Quản trị viên`
 
 ## Deferred
 
