@@ -88,6 +88,8 @@ Gửi 10 yêu cầu quên mật khẩu từ cùng một IP thì IP đó bị ch�
 
 Khi một IP chạm 75% ngưỡng (15 lần đăng nhập sai hoặc 8 yêu cầu quên mật khẩu), mọi Quản trị viên đang hoạt động có email nhận một thư cảnh báo kèm link tới tab "Đang đếm" của `/chan-ip`, để kịp xóa bộ đếm trước khi bị chặn (spec 0035). Mỗi IP chỉ báo một lần mỗi đợt đếm, cả hệ thống tối đa 10 cảnh báo mỗi giờ. Ở dev, thư nằm trong Mailpit.
 
+Mỗi Quản trị viên tự bật hoặc tắt thư của mình ở trang `/ho-so`, khối "Cảnh báo IP" (spec 0036): thư "sắp bị chặn" ở trên (mặc định bật) và thư "đã bị chặn", gửi khi một IP thật sự bị chặn (mặc định tắt, trần riêng 10 thư mỗi giờ).
+
 ## Kiểm tra code
 
 - Frontend: `pnpm lint`, `pnpm format:check`, `pnpm typecheck` (sửa nhanh: `pnpm lint:fix`, `pnpm format`)

@@ -35,6 +35,9 @@ public class VaiTroQuery {
 			LEFT JOIN cu_dan cd ON cd.ma_nguoi_dung = n.ma_nguoi_dung
 			WHERE n.ma_nguoi_dung = :ma""";
 
+	/** Điều kiện chung của một người nhận cảnh báo IP, trên bí danh {@code n}. */
+	static final String DIEU_KIEN_NHAN_EMAIL = "n.trang_thai_tai_khoan = 'Hoạt động' AND btrim(n.email) <> ''";
+
 	private final JdbcClient jdbc;
 
 	public VaiTroQuery(JdbcClient jdbc) {
@@ -51,15 +54,19 @@ public class VaiTroQuery {
 	}
 
 	/**
-	 * Email của mọi Quản trị viên đang hoạt động và có email, người nhận cảnh báo IP
-	 * (spec 0035, AC-6).
+	 * Email của mọi Quản trị viên đang hoạt động, có email và đang bật công tắc của mức
+	 * này, người nhận cảnh báo IP (spec 0035 AC-6, spec 0036 AC-5).
 	 */
-	public List<String> emailQuanTriVienHoatDong() {
+	public List<String> emailQuanTriVienNhan(MucCanhBaoIp muc) {
+		String congTac = switch (muc) {
+			case SAP_CHAN -> "q.nhan_canh_bao_sap_chan";
+			case DA_CHAN -> "q.nhan_canh_bao_da_chan";
+		};
 		return this.jdbc.sql("""
 				SELECT n.email FROM quan_tri_vien q
 				JOIN nguoi_dung_he_thong n ON n.ma_nguoi_dung = q.ma_nguoi_dung
-				WHERE n.trang_thai_tai_khoan = 'Hoạt động' AND btrim(n.email) <> ''
-				ORDER BY n.ma_nguoi_dung""").query(String.class).list();
+				WHERE %s AND %s
+				ORDER BY n.ma_nguoi_dung""".formatted(DIEU_KIEN_NHAN_EMAIL, congTac)).query(String.class).list();
 	}
 
 	private static VaiTroNguoiDung map(ResultSet rs) throws SQLException {

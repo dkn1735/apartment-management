@@ -7,6 +7,7 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -17,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.core.task.TaskExecutor;
 import org.springframework.core.task.TaskRejectedException;
 import org.springframework.dao.DataAccessResourceFailureException;
 import vn.edu.hust.chungcu.auth.dto.LoaiChanIp;
@@ -46,8 +48,17 @@ class CanhBaoIpServiceTest {
 		this.service.xet(LoaiChanIp.QUEN_MAT_KHAU, IP, thuong(7, true), NOW);
 		this.service.xet(LoaiChanIp.DANG_NHAP, IP, thuong(16, false), NOW);
 		this.service.xet(LoaiChanIp.DANG_NHAP, KhoaIp.KHONG_RO, thuong(15, true), NOW);
-		this.service.xet(LoaiChanIp.DANG_NHAP, IP, new LuotIp(new LuotThu.LuotCuoi(NOW), null, 15, true), NOW);
+		this.service.xet(LoaiChanIp.DANG_NHAP, KhoaIp.KHONG_RO, datChan(), NOW);
+		this.service.xet(LoaiChanIp.DANG_NHAP, IP, new LuotIp(new LuotThu.DangKhoa(NOW), null, 0, false), NOW);
 		verifyNoInteractions(this.ghi);
+	}
+
+	// spec 0036, AC-6: lượt đặt chặn chỉ đi đường "đã bị chặn"
+	@Test
+	void luotDatChanChiXepCanhBaoDaChan() {
+		this.service.xet(LoaiChanIp.DANG_NHAP, IP, datChan(), NOW);
+		verify(this.ghi).xepGuiDaChan(LoaiChanIp.DANG_NHAP, IP, NOW.plusSeconds(900), NOW);
+		verifyNoMoreInteractions(this.ghi);
 	}
 
 	// AC-9: lỗi của bước ghi không ra khỏi service
@@ -58,6 +69,16 @@ class CanhBaoIpServiceTest {
 			.doesNotThrowAnyException();
 		verify(this.ghi).xepGui(LoaiChanIp.DANG_NHAP, IP, NOW);
 		assertThat(output.getAll()).contains("Xét cảnh báo IP sắp bị chặn thất bại: loai=DANG_NHAP, khoaIp=" + IP)
+			.doesNotContain("bí mật");
+	}
+
+	// spec 0036, AC-11: lỗi của đường "đã bị chặn" không ra khỏi service
+	@Test
+	void loiKhiGhiDaChanChiLog(CapturedOutput output) {
+		doThrow(new DataAccessResourceFailureException("bí mật")).when(this.ghi)
+			.xepGuiDaChan(any(), any(), any(), any());
+		assertThatCode(() -> this.service.xet(LoaiChanIp.DANG_NHAP, IP, datChan(), NOW)).doesNotThrowAnyException();
+		assertThat(output.getAll()).contains("Xét cảnh báo IP đã bị chặn thất bại: loai=DANG_NHAP, khoaIp=" + IP)
 			.doesNotContain("bí mật");
 	}
 
@@ -85,21 +106,40 @@ class CanhBaoIpServiceTest {
 			}
 			daGui.add(email.nguoiNhan());
 		};
-		new EmailCanhBaoIpListener(sender, mau("https://chungcu.vn"), Runnable::run)
-			.khiXep(suKien(IP, List.of("hong@chungcu.test", "tot@chungcu.test")));
+		listener(sender, Runnable::run).khiXep(suKien(IP, List.of("hong@chungcu.test", "tot@chungcu.test")));
 		assertThat(daGui).containsExactly("tot@chungcu.test");
 		assertThat(output.getAll()).contains("Gửi cảnh báo IP sắp bị chặn thất bại")
 			.doesNotContain("hong@chungcu.test");
 	}
 
+	// spec 0036, AC-11: thư "đã bị chặn" cũng gửi riêng từng người
+	@Test
+	void thuDaChanMotNguoiHongThiNguoiSauVanNhan(CapturedOutput output) {
+		List<String> daGui = new ArrayList<>();
+		EmailSender sender = (email) -> {
+			if (email.nguoiNhan().startsWith("hong")) {
+				throw new IllegalStateException("550 hong@chungcu.test");
+			}
+			daGui.add(email.nguoiNhan());
+		};
+		listener(sender, Runnable::run).khiDaChan(new CanhBaoIpDaChan(LoaiChanIp.DANG_NHAP, IP, 20,
+				Duration.ofMinutes(15), NOW, List.of("hong@chungcu.test", "tot@chungcu.test")));
+		assertThat(daGui).containsExactly("tot@chungcu.test");
+		assertThat(output.getAll()).contains("Gửi cảnh báo IP đã bị chặn thất bại").doesNotContain("hong@chungcu.test");
+	}
+
 	// AC-8: hàng đợi đầy chỉ log
 	@Test
 	void hangDoiDayThiLog(CapturedOutput output) {
-		new EmailCanhBaoIpListener((email) -> {
-		}, mau("https://chungcu.vn"), (task) -> {
+		listener((email) -> {
+		}, (task) -> {
 			throw new TaskRejectedException("đầy");
 		}).khiXep(suKien(IP, List.of("a@chungcu.test")));
 		assertThat(output.getAll()).contains("ERROR", "loai=DANG_NHAP, khoaIp=" + IP);
+	}
+
+	private static LuotIp datChan() {
+		return new LuotIp(new LuotThu.LuotCuoi(NOW.plusSeconds(900)), null, 0, false);
 	}
 
 	private static LuotIp thuong(int soLan, boolean chuaCanhBao) {
@@ -110,12 +150,24 @@ class CanhBaoIpServiceTest {
 		return new CanhBaoIpDaXep(LoaiChanIp.DANG_NHAP, khoaIp, 15, 20, NOW, nguoiNhan);
 	}
 
+	private static EmailCanhBaoIpListener listener(EmailSender sender, TaskExecutor executor) {
+		AppProperties properties = properties("https://chungcu.vn");
+		ChanThuCanhBaoIp chanThu = new ChanThuCanhBaoIp(properties);
+		return new EmailCanhBaoIpListener(sender, new EmailCanhBaoIp(properties, chanThu),
+				new EmailCanhBaoIpDaChan(properties, chanThu), executor);
+	}
+
 	private static EmailCanhBaoIp mau(String publicUrl) {
-		return new EmailCanhBaoIp(new AppProperties(ZoneId.of("Asia/Ho_Chi_Minh"),
+		AppProperties properties = properties(publicUrl);
+		return new EmailCanhBaoIp(properties, new ChanThuCanhBaoIp(properties));
+	}
+
+	private static AppProperties properties(String publicUrl) {
+		return new AppProperties(ZoneId.of("Asia/Ho_Chi_Minh"),
 				new AppProperties.Security("k".repeat(32), Duration.ofMinutes(15), Duration.ofDays(7), 4, true,
 						Duration.ofDays(30), Duration.ofSeconds(30), Duration.ofDays(30), "0 0 3 * * *",
 						Duration.ofMinutes(30)),
-				publicUrl, new AppProperties.Mail("x@chungcu.vn"), new AppProperties.Tep("tep", "-"), null));
+				publicUrl, new AppProperties.Mail("x@chungcu.vn"), new AppProperties.Tep("tep", "-"), null);
 	}
 
 }

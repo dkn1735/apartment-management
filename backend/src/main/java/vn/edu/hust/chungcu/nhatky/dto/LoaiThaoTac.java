@@ -26,6 +26,7 @@ public enum LoaiThaoTac {
 	AUTH_GO_CHAN_IP_DAT_LAI_MAT_KHAU("Gỡ chặn yêu cầu đặt lại mật khẩu cho một địa chỉ IP"),
 	AUTH_XOA_DEM_IP_DANG_NHAP("Xóa bộ đếm đăng nhập sai của một địa chỉ IP"),
 	AUTH_XOA_DEM_IP_DAT_LAI_MAT_KHAU("Xóa bộ đếm yêu cầu đặt lại mật khẩu của một địa chỉ IP"),
+	AUTH_DOI_TUY_CHON_CANH_BAO_IP("Đổi tùy chọn nhận cảnh báo IP"),
 	AUTH_YEU_CAU_DAT_LAI_MAT_KHAU("Yêu cầu đặt lại mật khẩu qua email"),
 	AUTH_DAT_LAI_MAT_KHAU_QUA_EMAIL("Đặt lại mật khẩu qua email"), AUTH_PHAN_CONG_TOA_NHA("Cập nhật tòa phụ trách"),
 

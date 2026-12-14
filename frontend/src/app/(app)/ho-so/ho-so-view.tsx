@@ -1,6 +1,6 @@
 "use client";
 
-import { Building2, Home, KeyRound, RotateCcw, ShieldCheck, UserRound, type LucideIcon } from "lucide-react";
+import { BellRing, Building2, Home, KeyRound, RotateCcw, ShieldCheck, UserRound, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { KeyValueList } from "@/components/data/key-value-list";
@@ -14,6 +14,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ApiError } from "@/lib/api/api";
 import { laLoiChuyenVeDangNhap, useHoSo, type HoSo } from "@/lib/auth/use-ho-so";
 import { chiTietCua, NHAN_VAI_TRO } from "@/lib/vai-tro";
+import { KhoiCanhBaoIp } from "./khoi-canh-bao-ip";
 
 const TONE_TRANG_THAI: Readonly<Record<string, StatusTone>> = {
   "Hoạt động": "success",
@@ -116,6 +117,12 @@ function NoiDung({ hoSo }: { hoSo: HoSo }) {
           </ul>
         )}
       </Khoi>
+
+      {hoSo.vaiTro.includes("QUAN_TRI_VIEN") && (
+        <Khoi id="canh-bao-ip" icon={BellRing} title="Cảnh báo IP" className="lg:col-span-2" tieuDeNhanFocus>
+          <KhoiCanhBaoIp email={hoSo.email} />
+        </Khoi>
+      )}
     </div>
   );
 }
@@ -134,14 +141,26 @@ function DanhSachMa({ ma }: { ma: string[] }) {
   );
 }
 
-type KhoiProps = { id: string; icon: LucideIcon; title: string; className?: string; children: ReactNode };
+type KhoiProps = {
+  id: string;
+  icon: LucideIcon;
+  title: string;
+  className?: string;
+  /** Cho phép đặt focus vào tiêu đề khi mở theo neo (spec 0036, AC-10). */
+  tieuDeNhanFocus?: boolean;
+  children: ReactNode;
+};
 
 /** Một thẻ có tiêu đề `h2`, gắn nhãn vùng bằng tiêu đề đó. */
-function Khoi({ id, icon: Icon, title, className, children }: KhoiProps) {
+function Khoi({ id, icon: Icon, title, className, tieuDeNhanFocus, children }: KhoiProps) {
   return (
     <Card className={className}>
       <section aria-labelledby={`ho-so-${id}`} className="flex flex-col gap-4">
-        <h2 id={`ho-so-${id}`} className="flex items-center gap-2 type-card-title">
+        <h2
+          id={`ho-so-${id}`}
+          tabIndex={tieuDeNhanFocus ? -1 : undefined}
+          className="flex items-center gap-2 type-card-title"
+        >
           <span className="flex size-8 items-center justify-center rounded-md bg-primary-soft">
             <Icon aria-hidden="true" className="size-[18px] text-primary" />
           </span>

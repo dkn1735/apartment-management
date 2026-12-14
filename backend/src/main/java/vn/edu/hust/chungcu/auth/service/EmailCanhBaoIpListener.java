@@ -13,8 +13,9 @@ import vn.edu.hust.chungcu.common.email.EmailSender;
 
 /**
  * Gửi email cảnh báo IP sau khi cảnh báo đã commit, trên {@code emailExecutor} (spec
- * 0035, AC-8). Không gửi lại; lỗi chỉ được log kèm tên lớp lỗi, không kèm địa chỉ người
- * nhận hay thông điệp SMTP. Một người nhận hỏng không chặn những người còn lại.
+ * 0035, AC-8; spec 0036, AC-11). Không gửi lại; lỗi chỉ được log kèm tên lớp lỗi, không
+ * kèm địa chỉ người nhận hay thông điệp SMTP. Một người nhận hỏng không chặn những người
+ * còn lại.
  */
 @Component
 public class EmailCanhBaoIpListener {
@@ -25,12 +26,15 @@ public class EmailCanhBaoIpListener {
 
 	private final EmailCanhBaoIp mau;
 
+	private final EmailCanhBaoIpDaChan mauDaChan;
+
 	private final TaskExecutor executor;
 
-	public EmailCanhBaoIpListener(EmailSender sender, EmailCanhBaoIp mau,
+	public EmailCanhBaoIpListener(EmailSender sender, EmailCanhBaoIp mau, EmailCanhBaoIpDaChan mauDaChan,
 			@Qualifier(AsyncConfig.EMAIL_EXECUTOR) TaskExecutor executor) {
 		this.sender = sender;
 		this.mau = mau;
+		this.mauDaChan = mauDaChan;
 		this.executor = executor;
 	}
 
@@ -42,6 +46,31 @@ public class EmailCanhBaoIpListener {
 		catch (TaskRejectedException ex) {
 			logThatBai(suKien, ex);
 		}
+	}
+
+	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = false)
+	public void khiDaChan(CanhBaoIpDaChan suKien) {
+		try {
+			this.executor.execute(() -> suKien.nguoiNhan().forEach((nguoiNhan) -> guiDaChan(suKien, nguoiNhan)));
+		}
+		catch (TaskRejectedException ex) {
+			logDaChanThatBai(suKien, ex);
+		}
+	}
+
+	private void guiDaChan(CanhBaoIpDaChan suKien, String nguoiNhan) {
+		try {
+			this.sender.gui(this.mauDaChan.dung(suKien, nguoiNhan));
+			log.info("Đã gửi cảnh báo IP đã bị chặn: loai={}, khoaIp={}", suKien.loai(), suKien.khoaIp());
+		}
+		catch (RuntimeException ex) {
+			logDaChanThatBai(suKien, ex);
+		}
+	}
+
+	private static void logDaChanThatBai(CanhBaoIpDaChan suKien, RuntimeException ex) {
+		log.error("Gửi cảnh báo IP đã bị chặn thất bại: loai={}, khoaIp={}, loi={}", suKien.loai(), suKien.khoaIp(),
+				ex.getClass().getName());
 	}
 
 	private void gui(CanhBaoIpDaXep suKien, String nguoiNhan) {

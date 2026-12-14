@@ -36,8 +36,11 @@ public class CanhBaoIpRepository {
 		this.jdbc.sql("SELECT pg_advisory_xact_lock(:khoa)").param("khoa", KHOA_CANH_BAO_IP).query(Object.class).list();
 	}
 
-	public long demDaGuiTu(Instant tu) {
-		return this.jdbc.sql("SELECT count(*) FROM canh_bao_ip_da_gui WHERE gui_luc > CAST(:tu AS timestamptz)")
+	/** Số cảnh báo của một mức đã xếp sau {@code tu}; mỗi mức có trần riêng. */
+	public long demDaGuiTu(MucCanhBaoIp muc, Instant tu) {
+		return this.jdbc
+			.sql("SELECT count(*) FROM canh_bao_ip_da_gui WHERE muc = :muc AND gui_luc > CAST(:tu AS timestamptz)")
+			.param("muc", muc.name())
 			.param("tu", CauGiuLuot.utc(tu))
 			.query(Long.class)
 			.single();
@@ -59,10 +62,11 @@ public class CanhBaoIpRepository {
 			.optional();
 	}
 
-	public void ghiDaGui(LoaiChanIp loai, String khoaIp, Instant now) {
+	public void ghiDaGui(MucCanhBaoIp muc, LoaiChanIp loai, String khoaIp, Instant now) {
 		this.jdbc.sql("""
-				INSERT INTO canh_bao_ip_da_gui (loai, khoa_ip, gui_luc)
-				VALUES (:loai, :khoa, CAST(:now AS timestamptz))""")
+				INSERT INTO canh_bao_ip_da_gui (muc, loai, khoa_ip, gui_luc)
+				VALUES (:muc, :loai, :khoa, CAST(:now AS timestamptz))""")
+			.param("muc", muc.name())
 			.param("loai", loai.name())
 			.param("khoa", khoaIp)
 			.param("now", CauGiuLuot.utc(now))

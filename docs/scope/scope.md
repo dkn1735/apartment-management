@@ -50,6 +50,7 @@ Tài liệu nguồn: `sql/database_schema_quan_ly_chung_cu.sql` (38 bảng) và 
 | 35  | Xem IP đang đếm (sắp bị chặn)        | Slice 31   | done        |
 | 36  | Xóa bộ đếm IP đang đếm               | Slice 32   | done        |
 | 37  | Cảnh báo chủ động khi IP sắp bị chặn | Slice 33   | done        |
+| 38  | Tùy chọn nhận cảnh báo IP của Admin  | Slice 34   | done |
 
 ## Foundations
 
@@ -746,14 +747,32 @@ spec [0035](../specs/0035-canh-bao-ip-sap-chan/index.md) · từ spec [0033](../
   - [x] Hoàn thiện: nội dung email đầy đủ, `KhoaIp.hienThi`, log, job dọn lịch sử (AC-7, AC-11, AC-12, AC-13)
 - [x] Verify it: `/check verify cảnh báo chủ động khi IP sắp bị chặn`
 - [x] Test it: `/test cảnh báo chủ động khi IP sắp bị chặn`
-- [ ] Review it (fresh model): `/check review cảnh báo chủ động khi IP sắp bị chặn`
-- [ ] Document it: `/document cảnh báo chủ động khi IP sắp bị chặn`
+- [x] Review it (fresh model): `/check review cảnh báo chủ động khi IP sắp bị chặn`
+- [x] Document it: `/document cảnh báo chủ động khi IP sắp bị chặn`
+
+## Slice 34: Tùy chọn nhận cảnh báo IP của Quản trị viên
+
+### 38. Tùy chọn nhận cảnh báo IP của Quản trị viên · done · GA
+
+Mỗi Quản trị viên tự chọn có nhận email cảnh báo IP sắp bị chặn (spec 0035) hay không, và có nhận thêm thư khi IP thực sự bị chặn không, thay vì mọi Quản trị viên đang hoạt động đều nhận cùng một loại thư. Cần chốt cờ nằm ở đâu (cột trên tài khoản hay bảng tùy chọn riêng), giá trị mặc định cho tài khoản cũ và mới, có chặn trường hợp mọi Quản trị viên cùng tắt không (vì tắt hết là mất một lớp bảo vệ), ai được đổi tùy chọn của ai (chỉ chính mình hay cả Admin khác), giao diện đặt ở trang hồ sơ hay `/chan-ip`, thư "đã bị chặn" dùng chung trần 10 mỗi giờ của 0035 hay trần riêng, và có ghi nhật ký kiểm toán khi đổi không.
+**Done when:** Quản trị viên bật hoặc tắt được từng loại cảnh báo của mình và thư sau đó đi đúng theo lựa chọn; tài khoản chưa chọn giữ hành vi hiện tại của 0035; vai trò khác không thấy và không đổi được tùy chọn; trần email và luật chống gửi lặp của 0035 giữ nguyên; luật đếm của 0030, 0031 giữ nguyên.
+
+spec [0036](../specs/0036-tuy-chon-canh-bao-ip/index.md) · từ spec [0035](../specs/0035-canh-bao-ip-sap-chan/index.md) Follow-up · code in `backend/src/main/java/vn/edu/hust/chungcu/auth/`, `backend/src/main/resources/db/migration/`, `frontend/src/app/(app)/ho-so/`, `frontend/src/lib/canh-bao-ip.ts`
+
+- [x] Design it (spec): `/architect tùy chọn nhận cảnh báo IP của Quản trị viên`
+- [x] Build it: `/develop tùy chọn nhận cảnh báo IP của Quản trị viên`
+  - [x] Đường mỏng tùy chọn: `V34`, `GET`/`PUT /api/v1/auth/profile/ip-alerts`, nhật ký, người nhận thư sắp chặn lọc theo công tắc, khối trên `/ho-so` lưu ngay khi gạt (AC-1 đến AC-5)
+  - [x] Thư "đã bị chặn": nhánh `LuotCuoi` trong `xet`, `xepGuiDaChan` với trần riêng, sự kiện, email, listener, cô lập lỗi (AC-6 đến AC-9, AC-11)
+  - [x] Hoàn thiện: chân thư, số người nhận, hộp xác nhận người cuối, neo, trạng thái và bàn phím, hồi quy (AC-10, AC-12 đến AC-16)
+- [x] Verify it: `/check verify tùy chọn nhận cảnh báo IP của Quản trị viên`
+- [x] Test it: `/test tùy chọn nhận cảnh báo IP của Quản trị viên`
+- [x] Review it (fresh model): `/check review tùy chọn nhận cảnh báo IP của Quản trị viên`
+- [x] Document it: `/document tùy chọn nhận cảnh báo IP của Quản trị viên`
 
 ## Deferred
 
 Ngoài phạm vi đợt này, ghi lại để kế hoạch trung thực. Mỗi phân hệ sẽ được chia thành các tính năng nhỏ khi bạn chạy lại `/scope` tới lượt nó.
 
-- **Tùy chọn nhận cảnh báo IP trên tài khoản Quản trị viên**: nếu có người muốn tắt cảnh báo hoặc nhận cả khi IP bị chặn (cờ trên tài khoản, migration, giao diện) · needs a decision · from spec 0035
 - **Email tóm tắt khi cảnh báo IP vượt trần**: nếu log WARN vượt trần xuất hiện thường xuyên, gửi một thư "đang bị dò từ nhiều IP" thay vì bỏ im lặng · needs a decision · from spec 0035
 - **Danh sách IP tin cậy miễn đếm**: nếu một mạng tin cậy phải xóa bộ đếm lặp lại nhiều lần (bảng mới, hạn dùng, nhật ký) · needs a decision · from spec 0034
 - **Lý do hoặc giới hạn số lần xóa bộ đếm IP**: nếu nhật ký cho thấy xóa bộ đếm bị lạm dụng · needs a decision · from spec 0034

@@ -9,6 +9,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.util.HtmlUtils;
 import vn.edu.hust.chungcu.auth.dto.LoaiChanIp;
+import vn.edu.hust.chungcu.auth.repository.MucCanhBaoIp;
 import vn.edu.hust.chungcu.common.config.AppProperties;
 import vn.edu.hust.chungcu.common.email.EmailGui;
 
@@ -32,7 +33,10 @@ public class EmailCanhBaoIp {
 
 	private final ZoneId timezone;
 
-	public EmailCanhBaoIp(AppProperties properties) {
+	private final ChanThuCanhBaoIp chanThu;
+
+	public EmailCanhBaoIp(AppProperties properties, ChanThuCanhBaoIp chanThu) {
+		this.chanThu = chanThu;
 		this.publicUrl = properties.publicUrl();
 		this.timezone = properties.timezone();
 		if (!coPublicUrl()) {
@@ -60,7 +64,8 @@ public class EmailCanhBaoIp {
 
 				%s
 				""".formatted(dongIp, loai, soLan, hetDem, HUONG_DAN)
-				+ ((link != null) ? "\nXem trên trang IP bị chặn:\n" + link + "\n" : "");
+				+ ((link != null) ? "\nXem trên trang IP bị chặn:\n" + link + "\n" : "")
+				+ this.chanThu.chuThuong(MucCanhBaoIp.SAP_CHAN);
 		String html = """
 				<!doctype html>
 				<html lang="vi">
@@ -73,10 +78,11 @@ public class EmailCanhBaoIp {
 				<li>Bộ đếm tự về 0 lúc: %s</li>
 				</ul>
 				<p>%s</p>
-				%s</body>
+				%s%s</body>
 				</html>
 				""".formatted(HtmlUtils.htmlEscape(dongIp), HtmlUtils.htmlEscape(loai), HtmlUtils.htmlEscape(soLan),
-				HtmlUtils.htmlEscape(hetDem), HtmlUtils.htmlEscape(HUONG_DAN), nutHtml(link));
+				HtmlUtils.htmlEscape(hetDem), HtmlUtils.htmlEscape(HUONG_DAN), nutHtml(link),
+				this.chanThu.html(MucCanhBaoIp.SAP_CHAN));
 		return new EmailGui(nguoiNhan, tieuDe, chuThuong, html);
 	}
 
