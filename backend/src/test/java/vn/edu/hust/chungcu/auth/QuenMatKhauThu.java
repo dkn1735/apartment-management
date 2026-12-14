@@ -66,6 +66,8 @@ public final class QuenMatKhauThu {
 		jdbc.update("DELETE FROM yeu_cau_dat_lai_mat_khau");
 		jdbc.update("DELETE FROM yeu_cau_dat_lai_ip");
 		jdbc.update("DELETE FROM canh_bao_ip_da_gui");
+		jdbc.update("DELETE FROM canh_bao_ip_bi_bo");
+		jdbc.update("DELETE FROM tom_tat_canh_bao_ip");
 		greenMail.purgeEmailFromAllMailboxes();
 	}
 

@@ -154,7 +154,7 @@ class CanhBaoIpServiceTest {
 		AppProperties properties = properties("https://chungcu.vn");
 		ChanThuCanhBaoIp chanThu = new ChanThuCanhBaoIp(properties);
 		return new EmailCanhBaoIpListener(sender, new EmailCanhBaoIp(properties, chanThu),
-				new EmailCanhBaoIpDaChan(properties, chanThu), executor);
+				new EmailCanhBaoIpDaChan(properties, chanThu), new EmailTomTatCanhBaoIp(properties, chanThu), executor);
 	}
 
 	private static EmailCanhBaoIp mau(String publicUrl) {

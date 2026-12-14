@@ -1,5 +1,7 @@
 package vn.edu.hust.chungcu.auth.service;
 
+import java.util.Set;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 import org.springframework.web.util.HtmlUtils;
 import vn.edu.hust.chungcu.auth.repository.MucCanhBaoIp;
@@ -21,11 +23,20 @@ public class ChanThuCanhBaoIp {
 	}
 
 	String chuThuong(MucCanhBaoIp muc) {
+		return chuThuong(Set.of(muc));
+	}
+
+	String html(MucCanhBaoIp muc) {
+		return html(Set.of(muc));
+	}
+
+	/** Chân thư cho thư có phần của nhiều mức (spec 0037, AC-8). */
+	String chuThuong(Set<MucCanhBaoIp> muc) {
 		String link = link();
 		return "\n" + lyDo(muc) + ((link != null) ? " Đổi tùy chọn tại trang Hồ sơ: " + link : "") + "\n";
 	}
 
-	String html(MucCanhBaoIp muc) {
+	String html(Set<MucCanhBaoIp> muc) {
 		String link = link();
 		String doi = "";
 		if (link != null) {
@@ -40,11 +51,11 @@ public class ChanThuCanhBaoIp {
 		return (this.publicUrl != null && !this.publicUrl.isBlank()) ? this.publicUrl + DUONG_DAN_HO_SO : null;
 	}
 
-	private static String lyDo(MucCanhBaoIp muc) {
-		String ten = switch (muc) {
-			case SAP_CHAN -> "cảnh báo IP sắp bị chặn";
-			case DA_CHAN -> "cảnh báo IP đã bị chặn";
-		};
+	private static String lyDo(Set<MucCanhBaoIp> muc) {
+		String ten = muc.stream().sorted().map((m) -> switch (m) {
+			case SAP_CHAN -> "sắp bị chặn";
+			case DA_CHAN -> "đã bị chặn";
+		}).collect(Collectors.joining(" và cảnh báo IP ", "cảnh báo IP ", ""));
 		return "Bạn nhận thư này vì đang bật " + ten + ".";
 	}
 

@@ -28,13 +28,16 @@ public class EmailCanhBaoIpListener {
 
 	private final EmailCanhBaoIpDaChan mauDaChan;
 
+	private final EmailTomTatCanhBaoIp mauTomTat;
+
 	private final TaskExecutor executor;
 
 	public EmailCanhBaoIpListener(EmailSender sender, EmailCanhBaoIp mau, EmailCanhBaoIpDaChan mauDaChan,
-			@Qualifier(AsyncConfig.EMAIL_EXECUTOR) TaskExecutor executor) {
+			EmailTomTatCanhBaoIp mauTomTat, @Qualifier(AsyncConfig.EMAIL_EXECUTOR) TaskExecutor executor) {
 		this.sender = sender;
 		this.mau = mau;
 		this.mauDaChan = mauDaChan;
+		this.mauTomTat = mauTomTat;
 		this.executor = executor;
 	}
 
@@ -56,6 +59,31 @@ public class EmailCanhBaoIpListener {
 		catch (TaskRejectedException ex) {
 			logDaChanThatBai(suKien, ex);
 		}
+	}
+
+	/** Gửi thư tóm tắt cảnh báo IP vượt trần (spec 0037, AC-9); không gửi lại khi lỗi. */
+	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = false)
+	public void khiTomTat(TomTatCanhBaoIpDaXep suKien) {
+		try {
+			this.executor.execute(() -> suKien.thu().forEach((thu) -> guiTomTat(suKien, thu)));
+		}
+		catch (TaskRejectedException ex) {
+			logTomTatThatBai(suKien, ex);
+		}
+	}
+
+	private void guiTomTat(TomTatCanhBaoIpDaXep suKien, ThuTomTat thu) {
+		try {
+			this.sender.gui(this.mauTomTat.dung(suKien, thu));
+			log.info("Đã gửi tóm tắt cảnh báo IP: maTomTat={}", suKien.maTomTat());
+		}
+		catch (RuntimeException ex) {
+			logTomTatThatBai(suKien, ex);
+		}
+	}
+
+	private static void logTomTatThatBai(TomTatCanhBaoIpDaXep suKien, RuntimeException ex) {
+		log.error("Gửi tóm tắt cảnh báo IP thất bại: maTomTat={}, loi={}", suKien.maTomTat(), ex.getClass().getName());
 	}
 
 	private void guiDaChan(CanhBaoIpDaChan suKien, String nguoiNhan) {
