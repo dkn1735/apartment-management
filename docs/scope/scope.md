@@ -840,10 +840,10 @@ spec [0040](../specs/0040-cong-tac-tom-tat-canh-bao-ip/index.md) · từ spec [0
   - [x] Đường mỏng: migration cột `nhan_tom_tat_canh_bao_ip`, `PUT` ba trường, lọc người nhận tóm tắt, công tắc thứ ba tối thiểu (AC-1, AC-2, AC-3, AC-5, AC-12)
   - [x] Làm dày backend: số người nhận tóm tắt, nhật ký, WARN người cuối, chân thư tóm tắt (AC-4, AC-6, AC-7, AC-8)
   - [x] Hoàn thiện giao diện và hồi quy: tách `CongTac`, câu nhắc, focus, hộp xác nhận 0036, Vitest, WCAG (AC-9, AC-10, AC-11, AC-13)
-- [ ] Verify it: `/check verify công tắc riêng cho thư tóm tắt cảnh báo IP`
-- [ ] Test it: `/test công tắc riêng cho thư tóm tắt cảnh báo IP`
-- [ ] Review it (fresh model): `/check review công tắc riêng cho thư tóm tắt cảnh báo IP`
-- [ ] Document it: `/document công tắc riêng cho thư tóm tắt cảnh báo IP`
+- [x] Verify it: `/check verify công tắc riêng cho thư tóm tắt cảnh báo IP`
+- [x] Test it: `/test công tắc riêng cho thư tóm tắt cảnh báo IP`
+- [x] Review it (fresh model): `/check review công tắc riêng cho thư tóm tắt cảnh báo IP`
+- [x] Document it: `/document công tắc riêng cho thư tóm tắt cảnh báo IP`
 
 ## Deferred
 

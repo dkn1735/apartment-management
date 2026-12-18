@@ -194,4 +194,34 @@ describe("Khối cảnh báo IP (spec 0036, 0040)", () => {
     await congTac(SAP);
     expect(screen.getByRole("heading", { name: "Cảnh báo IP" })).toHaveFocus();
   });
+
+  it("gạt tắt mức còn lại hiện câu nhắc ngay ở trạng thái lạc quan, bật lại thì ẩn khỏi aria-describedby (AC-9)", async () => {
+    let xong: (v: TuyChonCanhBaoIp) => void = () => {};
+    gia.put.mockImplementation(() => new Promise((resolve) => (xong = resolve)));
+    gia.get.mockResolvedValue({ ...MAC_DINH, toiLaNguoiNhanSapChan: false, soNguoiKhacNhanSapChan: 1 });
+    dung();
+    await userEvent.click(await congTac(SAP));
+    const tomTat = await congTac(TOM_TAT);
+    expect(screen.getByText(NHAC)).toBeInTheDocument();
+    expect(tomTat).toHaveAccessibleDescription(new RegExp(NHAC.replace(".", "\\.")));
+    xong({ ...MAC_DINH, nhanSapChan: false, toiLaNguoiNhanSapChan: false, soNguoiKhacNhanSapChan: 1 });
+
+    // Bật lại công tắc mức thì câu nhắc biến mất và không còn trong aria-describedby
+    gia.put.mockImplementation((body: DoiTuyChonCanhBaoIp) => Promise.resolve({ ...MAC_DINH, ...body }));
+    gia.get.mockResolvedValue({ ...MAC_DINH, nhanSapChan: false });
+    await userEvent.click(await congTac(DA));
+    await waitFor(() => expect(screen.queryByText(NHAC)).not.toBeInTheDocument());
+    expect(await congTac(TOM_TAT)).not.toHaveAccessibleDescription(/chỉ gửi khi bạn bật/);
+  });
+
+  it("sau Vẫn tắt khi refetch lỗi vẫn gửi nhanTomTat hiện có (AC-10)", async () => {
+    gia.get
+      .mockResolvedValueOnce({ ...MAC_DINH, soNguoiKhacNhanSapChan: 0, nhanTomTat: false })
+      .mockRejectedValueOnce(new Error("mạng lỗi"));
+    dung();
+    await userEvent.click(await congTac(SAP));
+    await waitFor(() =>
+      expect(gia.put).toHaveBeenCalledWith({ nhanSapChan: false, nhanDaChan: false, nhanTomTat: false }),
+    );
+  });
 });

@@ -296,6 +296,58 @@ class TomTatCanhBaoIpIntegrationTest {
 		assertThat(output.getAll()).contains("Tóm tắt cảnh báo IP không có người nhận: muc=SAP_CHAN, soIp=1");
 	}
 
+	// Spec 0040, AC-3: tắt công tắc tóm tắt không làm mất thư từng IP
+	@Test
+	void tatCongTacTomTatVanNhanThuTungIp() throws Exception {
+		TaiKhoanThu.TaiKhoan a = themQuanTri(true, false);
+		TaiKhoanThu.TaiKhoan b = themQuanTri(true, true);
+		this.jdbc.update("UPDATE quan_tri_vien SET nhan_tom_tat_canh_bao_ip = false WHERE ma_nguoi_dung = ?",
+				a.maNguoiDung());
+		themLichSu("SAP_CHAN", 9, this.clock.instant());
+		datDem(14);
+
+		// Lượt này vẫn trong trần (thư thứ 10): cả A và B nhận thư từng IP
+		dangNhapSai().andExpect(status().isUnauthorized());
+		MimeMessage[] thuRieng = QuenMatKhauThu.choEmail(this.greenMail, 2);
+		assertThat(thuRieng).extracting((m) -> m.getRecipients(Message.RecipientType.TO)[0].toString())
+			.containsExactlyInAnyOrder(a.email(), b.email());
+		this.greenMail.purgeEmailFromAllMailboxes();
+
+		// IP kế tiếp vượt trần -> gom tóm tắt: chỉ B nhận thư tóm tắt
+		this.jdbc.update("DELETE FROM dang_nhap_sai_ip WHERE khoa_ip = ?", IP_X);
+		datDem(14);
+		dangNhapSai().andExpect(status().isUnauthorized());
+		this.tomTatGhi.tomTat(this.clock.instant());
+		MimeMessage[] thuTomTat = QuenMatKhauThu.choEmail(this.greenMail, 1);
+		assertThat(thuTomTat[0].getRecipients(Message.RecipientType.TO)[0].toString()).isEqualTo(b.email());
+	}
+
+	// Spec 0040, AC-2, AC-4: soNguoiKhacNhanTomTat + (toiLaNguoiNhanTomTat ? 1 : 0) khớp
+	// số thư tóm tắt thật sự gửi
+	@Test
+	void soDemNguoiNhanTomTatKhopVoiSoThuGui(
+			@Autowired org.springframework.beans.factory.ObjectProvider<vn.edu.hust.chungcu.auth.service.TuyChonCanhBaoIpService> serviceProvider)
+			throws Exception {
+		TaiKhoanThu.TaiKhoan a = themQuanTri(true, false);
+		themQuanTri(false, true);
+		TaiKhoanThu.TaiKhoan c = themQuanTri(true, true);
+		this.jdbc.update("UPDATE quan_tri_vien SET nhan_tom_tat_canh_bao_ip = false WHERE ma_nguoi_dung = ?",
+				c.maNguoiDung());
+		// Khác: có 1 admin bật tóm tắt nhưng tắt cả 2 mức (không được đếm)
+		themQuanTri(false, false);
+
+		var xemA = serviceProvider.getObject().xem(a.maNguoiDung());
+		long tongTheoApi = xemA.soNguoiKhacNhanTomTat() + (xemA.toiLaNguoiNhanTomTat() ? 1 : 0);
+
+		Instant cuoi = this.clock.instant();
+		themDongCho("SAP_CHAN", "DANG_NHAP", "198.51.100.1", 2, cuoi);
+		themDongCho("DA_CHAN", "DANG_NHAP", "192.0.2.9", 1, cuoi);
+		this.tomTatGhi.tomTat(cuoi);
+
+		MimeMessage[] thu = QuenMatKhauThu.choEmail(this.greenMail, (int) tongTheoApi);
+		assertThat(thu).hasSize((int) tongTheoApi);
+	}
+
 	// AC-6: không ai nhận thì vẫn gán dòng chờ, có WARN, so_nguoi_nhan = 0, không có thư
 	@Test
 	void khongCoNguoiNhanVanGanDongCho(CapturedOutput output) throws Exception {
