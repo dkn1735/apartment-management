@@ -52,9 +52,10 @@ Tài liệu nguồn: `sql/database_schema_quan_ly_chung_cu.sql` (38 bảng) và 
 | 37  | Cảnh báo chủ động khi IP sắp bị chặn | Slice 33   | done        |
 | 38  | Tùy chọn nhận cảnh báo IP của Admin  | Slice 34   | done |
 | 39  | Email tóm tắt khi cảnh báo IP vượt trần | Slice 35 | done |
-| 40  | Gửi & theo dõi phiếu yêu cầu hỗ trợ  | Slice 36   | in-progress |
+| 40  | Gửi & theo dõi phiếu yêu cầu hỗ trợ  | Slice 36   | done |
 | 41  | Tệp ảnh, video đính kèm phiếu        | Slice 37   | in-progress |
-| 42  | Công tắc riêng cho thư tóm tắt cảnh báo IP | Slice 38 | in-progress |
+| 42  | Công tắc riêng cho thư tóm tắt cảnh báo IP | Slice 38 | done |
+| 43  | Nâng trần hoặc gộp thư cảnh báo IP theo đợt | Slice 39 | done |
 
 ## Foundations
 
@@ -794,7 +795,7 @@ spec [0037](../specs/0037-tom-tat-canh-bao-ip/index.md) · từ spec [0035](../s
 
 ## Slice 36: Gửi & theo dõi phiếu yêu cầu hỗ trợ (UC06)
 
-### 40. Gửi & theo dõi phiếu yêu cầu hỗ trợ · in-progress
+### 40. Gửi & theo dõi phiếu yêu cầu hỗ trợ · done
 
 Đường mỏng đầu tiên của UC06 Service Desk: cư dân tạo phiếu phản ánh sự cố hoặc yêu cầu hỗ trợ cho căn mình (phân loại Kỹ thuật, An ninh, Vệ sinh, Dịch vụ; tiêu đề, mô tả, vị trí), xem danh sách phiếu của căn theo trạng thái, và mở chi tiết với dòng thời gian xử lý (`API-UC06-01`, `API-UC06-03`, `API-UC06-04`; bảng `PhieuYeuCauHoTro`). Cần chốt: mã ticket tự sinh, ai trong căn được gửi và được xem phiếu của căn, mức ưu tiên do ai đặt, cách lưu dòng thời gian (bảng mới hay suy từ nhật ký), BQL và kỹ thuật xem chi tiết theo phạm vi tòa ra sao khi danh sách điều phối thuộc UC07, và các trường SLA, kỹ thuật viên hiện gì khi UC07 chưa làm.
 **Done when:** cư dân gửi được phiếu trên giao diện, phiếu ở trạng thái `Chờ tiếp nhận` và hiện trong danh sách phiếu của căn mình; chi tiết phiếu hiện dòng thời gian và trạng thái; cư dân không xem được phiếu của căn khác, BQL và kỹ thuật chỉ xem trong phạm vi tòa được gán; thiếu trường bắt buộc bị từ chối với lỗi gắn đúng ô nhập.
@@ -828,7 +829,7 @@ spec [0039](../specs/0039-tep-dinh-kem-phieu-ho-tro/index.md) · code in `backen
 
 ## Slice 38: Công tắc riêng cho thư tóm tắt cảnh báo IP
 
-### 42. Công tắc riêng cho thư tóm tắt cảnh báo IP · in-progress · GA
+### 42. Công tắc riêng cho thư tóm tắt cảnh báo IP · done · GA
 
 Hiện thư tóm tắt "đang bị dò từ nhiều IP" (spec 0037) đi theo hai công tắc "sắp bị chặn" và "đã bị chặn" của spec 0036, nên Quản trị viên muốn vẫn nhận cảnh báo từng IP nhưng không nhận thư tóm tắt thì không có cách nào. Tính năng thêm một công tắc riêng cho thư tóm tắt. Cần chốt: cột mới trên bảng tùy chọn của 0036 hay chỗ khác, giá trị mặc định cho tài khoản cũ và mới (giữ hành vi hiện tại), công tắc mới kết hợp với hai công tắc cũ thế nào khi chia phần thư (AC-6 của 0037), mở rộng `GET`/`PUT /api/v1/auth/profile/ip-alerts` hay thêm endpoint, có tính vào hộp xác nhận "người cuối cùng tắt" của 0036 không, chân thư cảnh báo nhắc tới công tắc mới ra sao, và ghi nhật ký kiểm toán khi đổi.
 **Done when:** Quản trị viên tắt được riêng thư tóm tắt trên `/ho-so` mà vẫn nhận cảnh báo từng IP theo 0036; tài khoản chưa chọn giữ đúng hành vi hiện tại của 0037; người tắt không còn nhận thư tóm tắt, hàng chờ vẫn được gom và trần 60 phút giữ nguyên; vai trò khác không thấy và không đổi được công tắc; trần, luật chống gửi lặp của 0035, 0036, 0037 và luật đếm của 0030, 0031 giữ nguyên.
@@ -845,11 +846,30 @@ spec [0040](../specs/0040-cong-tac-tom-tat-canh-bao-ip/index.md) · từ spec [0
 - [x] Review it (fresh model): `/check review công tắc riêng cho thư tóm tắt cảnh báo IP`
 - [x] Document it: `/document công tắc riêng cho thư tóm tắt cảnh báo IP`
 
+## Slice 39: Nâng trần hoặc gộp thư cảnh báo IP theo đợt
+
+### 43. Nâng trần hoặc gộp thư cảnh báo IP theo đợt · done · GA
+
+Hiện mỗi mức cảnh báo IP có trần 10 thư mỗi 60 phút (spec 0035, 0036), phần vượt trần dồn vào thư tóm tắt tối đa một thư mỗi giờ (spec 0037). Khi bị dò rải thường xuyên, Quản trị viên chủ yếu nhận thư tóm tắt muộn tới 60 phút thay vì cảnh báo kịp lúc. Tính năng xem lại cách gửi: nâng trần, hoặc gộp các cảnh báo riêng trong một đợt ngắn thành một thư nhiều IP, thay vì giảm khoảng cách 60 phút của thư tóm tắt. Cần chốt: dấu hiệu nào cho thấy thư tóm tắt "xuất hiện thường xuyên" (đọc từ bảng `tom_tat_canh_bao_ip` hay log), nâng trần hay gộp theo đợt (hay cả hai), đợt dài bao lâu và gom theo mức, loại thế nào, trần mới có cấu hình được không, thư gộp tương tác với hàng chờ và thư tóm tắt của 0037 ra sao (gộp thay thế hay đứng trước tóm tắt), có tôn trọng ba công tắc của 0036, 0040 không, và tổng số thư tối đa mỗi giờ sau thay đổi là bao nhiêu.
+**Done when:** khi bị dò rải từ nhiều IP, Quản trị viên nhận cảnh báo về các IP mới trong thời gian ngắn hơn 60 phút mà tổng số thư mỗi giờ vẫn có trần đã chốt; mỗi IP vẫn chỉ được báo một lần trong đợt đếm; công tắc của 0036, 0040 được tôn trọng; thư gửi sau commit qua `EmailSender`, gửi hỏng không làm hỏng luồng đăng nhập hay quên mật khẩu; luật đếm của 0030, 0031 giữ nguyên.
+
+spec [0041](../specs/0041-gop-thu-canh-bao-ip/index.md) · từ spec [0037](../specs/0037-tom-tat-canh-bao-ip/index.md) Follow-up · code in `backend/src/main/java/vn/edu/hust/chungcu/auth/`, `backend/src/main/resources/db/migration/`
+
+- [x] Design it (spec): `/architect nâng trần hoặc gộp thư cảnh báo IP theo đợt`
+- [x] Build it: `/develop nâng trần hoặc gộp thư cảnh báo IP theo đợt`
+  - [x] Đường mỏng: `V39`, `DotGopCanhBaoIpRepository`, cờ gộp và cron, thư riêng mở đợt, IP sau vào đợt, job đóng đợt, thư gộp tối thiểu trong Mailpit (AC-1, AC-3, AC-4, AC-7, AC-10)
+  - [x] Làm dày luật: trần theo thư (đợt đếm theo lúc đóng), không trùng thành viên, kiểm trần khi cần chỗ mới, rút khỏi hàng chờ 0037, đợt nối tiếp, đợt quá hạn, mức đã chặn (AC-2, AC-4, AC-5, AC-6, AC-7, AC-13)
+  - [x] Hoàn thiện: nội dung đầy đủ, link và chân thư, cô lập lỗi, dọn đợt, sửa cơ học test cũ, `README` (AC-8, AC-9, AC-10, AC-11, AC-12, AC-14)
+- [x] Verify it: `/check verify nâng trần hoặc gộp thư cảnh báo IP theo đợt`
+- [x] Test it: `/test nâng trần hoặc gộp thư cảnh báo IP theo đợt`
+- [x] Review it (fresh model): `/check review nâng trần hoặc gộp thư cảnh báo IP theo đợt`
+- [x] Document it: `/document nâng trần hoặc gộp thư cảnh báo IP theo đợt`
+
 ## Deferred
 
 Ngoài phạm vi đợt này, ghi lại để kế hoạch trung thực. Mỗi phân hệ sẽ được chia thành các tính năng nhỏ khi bạn chạy lại `/scope` tới lượt nó.
 
-- **Nâng trần hoặc gộp thư cảnh báo IP theo đợt**: nếu thư tóm tắt xuất hiện thường xuyên · needs a decision · from spec 0037
+- **Đợt gộp cảnh báo IP dài hơn khi nối tiếp**: nếu dò liên tục quá 50 phút xảy ra thường xuyên (xem `dot_gop_canh_bao_ip`, `tom_tat_canh_bao_ip`), cho đợt nối tiếp dài hơn thay vì nâng trần · needs a decision · from spec 0041
 - **Bảng tùy chọn thông báo riêng cho Quản trị viên**: chỉ khi có thêm loại thư cảnh báo IP thứ tư, thay cho mẫu một cột boolean mỗi loại · needs a decision · from spec 0040
 - **Bổ sung tệp sau khi gửi phiếu và tua video**: cư dân thêm tệp khi phiếu chưa hoàn thành (ghi dòng thời gian), hỗ trợ `Range` để tua video khi chưa tải xong · needs a decision · from spec 0039
 - **Danh sách IP tin cậy miễn đếm**: nếu một mạng tin cậy phải xóa bộ đếm lặp lại nhiều lần (bảng mới, hạn dùng, nhật ký) · needs a decision · from spec 0034

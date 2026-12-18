@@ -1,7 +1,7 @@
 # 0038. Gửi & theo dõi phiếu yêu cầu hỗ trợ: cư dân gửi phiếu cho căn mình, xem danh sách theo căn, chi tiết có dòng thời gian lưu ở bảng riêng, BQL và kỹ thuật xem theo tòa
 
 **Date**: 2026-12-18
-**Status**: In Progress
+**Status**: Accepted
 
 ## Summary
 

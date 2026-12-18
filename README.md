@@ -92,6 +92,8 @@ Mỗi Quản trị viên tự bật hoặc tắt thư của mình ở trang `/ho
 
 Khi một trong hai trần 10 thư mỗi giờ đã đầy, cảnh báo bị bỏ không còn chỉ nằm trong log: hệ thống ghi vào hàng chờ trong database, và cứ 15 phút một job gom hàng chờ thành một thư tóm tắt "đang bị dò từ nhiều IP" (số IP, tổng số lần bị bỏ, tối đa 5 IP tiêu biểu, link tới `/chan-ip`), gửi theo công tắc của từng Quản trị viên (nay có thêm công tắc riêng "Thư tóm tắt khi cảnh báo vượt trần" trên trang Hồ sơ, tắt đi vẫn nhận cảnh báo từng IP; spec 0040), nhiều nhất một thư mỗi 60 phút cho cả hệ thống (spec 0037). Lịch của job đặt ở `app.security.ip-alert-summary-cron` (mặc định `0 */15 * * * *`, đặt `-` để tắt).
 
+Khi bị dò rải từ nhiều IP, cảnh báo không phải đợi thư tóm tắt (spec 0041): thư riêng của IP đầu tiên vẫn gửi ngay và mở một "đợt gộp" 5 phút cho mức đó; các IP chạm mức trong đợt được gộp vào một thư nhiều IP (tối đa 20 dòng, kèm link tới `/chan-ip`) gửi khi đợt kết thúc, và đợt có IP thì nối tiếp ngay. Trần 10 mỗi giờ của mỗi mức nay tính theo số thư, nên 10 chỗ báo được rất nhiều IP; tổng vẫn 10 + 10 + 1 thư mỗi giờ. Công tắc `app.security.ip-alert-batch-enabled` (mặc định `true` ở `application.yml`, đặt `false` rồi khởi động lại để quay về cách gửi cũ) và lịch job đóng đợt `app.security.ip-alert-batch-cron` (mặc định `0 * * * * *`, đặt `-` để tắt; khi job tắt, đợt quá hạn nên IP mới tự đi thư riêng).
+
 ## Kiểm tra code
 
 - Frontend: `pnpm lint`, `pnpm format:check`, `pnpm typecheck` (sửa nhanh: `pnpm lint:fix`, `pnpm format`)

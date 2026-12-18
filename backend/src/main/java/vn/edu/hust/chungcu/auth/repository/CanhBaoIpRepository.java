@@ -36,10 +36,20 @@ public class CanhBaoIpRepository {
 		this.jdbc.sql("SELECT pg_advisory_xact_lock(:khoa)").param("khoa", KHOA_CANH_BAO_IP).query(Object.class).list();
 	}
 
-	/** Số cảnh báo của một mức đã xếp sau {@code tu}; mỗi mức có trần riêng. */
+	/**
+	 * Số thư của một mức đã xếp sau {@code tu}, mỗi mức có trần riêng (spec 0041, AC-2):
+	 * thư riêng theo {@code gui_luc} cộng đợt gộp có ít nhất một thành viên, đếm theo lúc
+	 * đóng (đợt chưa đóng luôn tính). Một đợt tính đúng một chỗ.
+	 */
 	public long demDaGuiTu(MucCanhBaoIp muc, Instant tu) {
-		return this.jdbc
-			.sql("SELECT count(*) FROM canh_bao_ip_da_gui WHERE muc = :muc AND gui_luc > CAST(:tu AS timestamptz)")
+		return this.jdbc.sql("""
+				SELECT
+				  (SELECT count(*) FROM canh_bao_ip_da_gui
+				   WHERE muc = :muc AND ma_dot IS NULL AND gui_luc > CAST(:tu AS timestamptz))
+				+ (SELECT count(*) FROM dot_gop_canh_bao_ip d
+				   WHERE d.muc = :muc
+				     AND (d.dong_luc IS NULL OR d.dong_luc > CAST(:tu AS timestamptz))
+				     AND EXISTS (SELECT 1 FROM canh_bao_ip_da_gui g WHERE g.ma_dot = d.ma))""")
 			.param("muc", muc.name())
 			.param("tu", CauGiuLuot.utc(tu))
 			.query(Long.class)

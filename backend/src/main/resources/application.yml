@@ -114,6 +114,11 @@ app:
     # Job gom cảnh báo IP bị bỏ vì vượt trần thành thư tóm tắt (spec 0037); hai thư cách nhau
     # tối thiểu 60 phút; đặt "-" để tắt
     ip-alert-summary-cron: "0 */15 * * * *"
+    # Gộp thư cảnh báo IP theo đợt 5 phút (spec 0041): thư riêng đầu tiên gửi ngay, các IP chạm
+    # mức sau đó chung một thư khi đợt đóng. false thì quay về cách gửi của spec 0035 tới 0037
+    ip-alert-batch-enabled: true
+    # Job đóng đợt gộp, chạy mỗi phút; đặt "-" để tắt (đợt quá hạn thì IP mới đi thư riêng)
+    ip-alert-batch-cron: "0 * * * * *"
     # Link đặt lại mật khẩu qua email (spec 0010); trang quên mật khẩu ghi cùng số phút
     password-reset-ttl: PT30M
   proxy:
