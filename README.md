@@ -90,7 +90,7 @@ Khi một IP chạm 75% ngưỡng (15 lần đăng nhập sai hoặc 8 yêu cầ
 
 Mỗi Quản trị viên tự bật hoặc tắt thư của mình ở trang `/ho-so`, khối "Cảnh báo IP" (spec 0036): thư "sắp bị chặn" ở trên (mặc định bật) và thư "đã bị chặn", gửi khi một IP thật sự bị chặn (mặc định tắt, trần riêng 10 thư mỗi giờ).
 
-Khi một trong hai trần 10 thư mỗi giờ đã đầy, cảnh báo bị bỏ không còn chỉ nằm trong log: hệ thống ghi vào hàng chờ trong database, và cứ 15 phút một job gom hàng chờ thành một thư tóm tắt "đang bị dò từ nhiều IP" (số IP, tổng số lần bị bỏ, tối đa 5 IP tiêu biểu, link tới `/chan-ip`), gửi theo công tắc của từng Quản trị viên, nhiều nhất một thư mỗi 60 phút cho cả hệ thống (spec 0037). Lịch của job đặt ở `app.security.ip-alert-summary-cron` (mặc định `0 */15 * * * *`, đặt `-` để tắt).
+Khi một trong hai trần 10 thư mỗi giờ đã đầy, cảnh báo bị bỏ không còn chỉ nằm trong log: hệ thống ghi vào hàng chờ trong database, và cứ 15 phút một job gom hàng chờ thành một thư tóm tắt "đang bị dò từ nhiều IP" (số IP, tổng số lần bị bỏ, tối đa 5 IP tiêu biểu, link tới `/chan-ip`), gửi theo công tắc của từng Quản trị viên (nay có thêm công tắc riêng "Thư tóm tắt khi cảnh báo vượt trần" trên trang Hồ sơ, tắt đi vẫn nhận cảnh báo từng IP; spec 0040), nhiều nhất một thư mỗi 60 phút cho cả hệ thống (spec 0037). Lịch của job đặt ở `app.security.ip-alert-summary-cron` (mặc định `0 */15 * * * *`, đặt `-` để tắt).
 
 ## Kiểm tra code
 

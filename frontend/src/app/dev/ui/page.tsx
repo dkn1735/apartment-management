@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFoundInProduction } from "../dev-only";
 import { AnhDemo } from "./_demo/anh-demo";
+import { TepDinhKemDemo } from "./_demo/tep-dinh-kem-demo";
 import { ButtonDemo } from "./_demo/button-demo";
 import { DemoForm } from "./_demo/demo-form";
 import { DialogDemo } from "./_demo/dialog-demo";
@@ -81,6 +82,9 @@ export default function DevUiPage() {
             </DemoGroup>
             <DemoGroup label="Ảnh minh chứng">
               <AnhDemo />
+            </DemoGroup>
+            <DemoGroup label="Ảnh, video đính kèm phiếu">
+              <TepDinhKemDemo />
             </DemoGroup>
           </DemoSection>
           <DemoSection id="hien-thi" title="Thẻ và chip">

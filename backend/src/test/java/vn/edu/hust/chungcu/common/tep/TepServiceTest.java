@@ -101,6 +101,63 @@ class TepServiceTest {
 		assertLoi(() -> this.service.gan("TLT00000001", MucDichTep.ANH_CHI_SO, "ND2"), "TEP_KHONG_GAN_DUOC");
 	}
 
+	// covers: spec 0039 AC-4
+	@Test
+	void ganNeuDuocTraBoolKhongNemLoi() {
+		when(this.repository.gan("TLT00000001", "Minh chứng sự cố", "ND1", BAY_GIO)).thenReturn(1);
+
+		assertThat(this.service.ganNeuDuoc("TLT00000001", MucDichTep.MINH_CHUNG_SU_CO, "ND1")).isTrue();
+		assertThat(this.service.ganNeuDuoc("TLT00000001", MucDichTep.MINH_CHUNG_SU_CO, "ND2")).isFalse();
+	}
+
+	// covers: spec 0039 AC-4
+	@Test
+	void kiemConChoTaiChiNemKhiDuMuc() {
+		when(this.repository.demChuaGan("ND1", "Minh chứng sự cố")).thenReturn(9, 10);
+
+		this.service.kiemConChoTai(MucDichTep.MINH_CHUNG_SU_CO, "ND1");
+
+		assertThatThrownBy(() -> this.service.kiemConChoTai(MucDichTep.MINH_CHUNG_SU_CO, "ND1"))
+			.isInstanceOfSatisfying(ApiException.class, ex -> {
+				assertThat(ex.getStatus().value()).isEqualTo(429);
+				assertThat(ex.getErrorCode()).isEqualTo("TEP_QUA_NHIEU_CHUA_GAN");
+			});
+	}
+
+	// covers: spec 0039 AC-4: ảnh chỉ số không giới hạn nên không đếm
+	@Test
+	void anhChiSoKhongDemChuaGan() {
+		this.service.kiemConChoTai(MucDichTep.ANH_CHI_SO, "ND1");
+
+		verify(this.repository, never()).demChuaGan(any(), any());
+	}
+
+	// covers: spec 0039 AC-4
+	@Test
+	void thongTinTheoMaVaRongKhongTruyVan() {
+		when(this.repository.thongTin(java.util.List.of("TLT00000001")))
+			.thenReturn(java.util.List.of(new ThongTinTep("TLT00000001", "a.mp4", "video/mp4", 5)));
+
+		assertThat(this.service.thongTin(java.util.List.of("TLT00000001"))).containsOnlyKeys("TLT00000001");
+		assertThat(this.service.thongTin(java.util.List.of())).isEmpty();
+		verify(this.repository).thongTin(any());
+	}
+
+	// covers: spec 0039 AC-4
+	@Test
+	void xoaChuaGanCuaToiXoaNoiDungSauKhiXoaDong() {
+		this.luuTru.tep.put("2026/12/k", PNG);
+		when(this.repository.xoaChuaGanCua("TLT00000001", "Minh chứng sự cố", "ND1"))
+			.thenReturn(Optional.of("2026/12/k"));
+		when(this.repository.xoaChuaGanCua("TLT00000002", "Minh chứng sự cố", "ND1")).thenReturn(Optional.empty());
+
+		this.service.xoaChuaGanCuaToi("TLT00000002", MucDichTep.MINH_CHUNG_SU_CO, "ND1");
+		assertThat(this.luuTru.tep).containsKey("2026/12/k");
+
+		this.service.xoaChuaGanCuaToi("TLT00000001", MucDichTep.MINH_CHUNG_SU_CO, "ND1");
+		assertThat(this.luuTru.tep).isEmpty();
+	}
+
 	// covers: AC-8
 	@Test
 	void matNoiDungTrenKhoThiBaoLoiHeThong() {

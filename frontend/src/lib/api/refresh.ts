@@ -72,13 +72,21 @@ export function resetRefreshState(): void {
   banSao.clear();
 }
 
+/**
+ * Có nên làm mới phiên rồi gửi lại không: 401 `UNAUTHENTICATED` và không đang đăng xuất. Dùng chung cho
+ * middleware và lời gọi XHR tải tệp (spec 0039, AC-12), để hai nơi không lệch luật.
+ */
+export function canLamMoi(status: number, errorCode: unknown): boolean {
+  return status === 401 && errorCode === "UNAUTHENTICATED" && !dangXuat;
+}
+
 async function laUnauthenticated(response: Response): Promise<boolean> {
   if (response.status !== 401) {
     return false;
   }
   try {
     const body = (await response.clone().json()) as { errorCode?: unknown };
-    return body.errorCode === "UNAUTHENTICATED";
+    return canLamMoi(response.status, body.errorCode);
   } catch {
     return false;
   }
@@ -103,7 +111,7 @@ export const refreshMiddleware: Middleware = {
   async onResponse({ request, response, options, id, schemaPath }) {
     const goc = banSao.get(id) ?? request;
     banSao.delete(id);
-    if (response.status !== 401 || DUONG_KHONG_LAM_MOI.has(schemaPath) || dangXuat) {
+    if (response.status !== 401 || DUONG_KHONG_LAM_MOI.has(schemaPath)) {
       return undefined;
     }
     if (!(await laUnauthenticated(response))) {

@@ -62,7 +62,7 @@ describe("nhomMenu (spec 0006, AC-10)", () => {
   it("Cư dân thấy Căn hộ của tôi, Biểu phí và Phí của tôi (spec 0012, 0023, 0025)", () => {
     expect(tenNhom(["CU_DAN"])).toEqual([
       [undefined, ["Tổng quan", "Hồ sơ"]],
-      ["Cư dân", ["Căn hộ của tôi", "Biểu phí", "Phí của tôi"]],
+      ["Cư dân", ["Căn hộ của tôi", "Biểu phí", "Phí của tôi", "Yêu cầu hỗ trợ"]],
     ]);
   });
 
@@ -74,7 +74,7 @@ describe("nhomMenu (spec 0006, AC-10)", () => {
     expect(tenNhom(["CU_DAN", "BAN_QUAN_TRI"])).toEqual([
       [undefined, ["Tổng quan", "Hồ sơ"]],
       ["Ban quản trị", ["Tòa nhà", "Căn hộ", "Biểu phí", "Thông báo phí", "Nhật ký hệ thống"]],
-      ["Cư dân", ["Căn hộ của tôi", "Phí của tôi"]],
+      ["Cư dân", ["Căn hộ của tôi", "Phí của tôi", "Yêu cầu hỗ trợ"]],
     ]);
   });
 
@@ -91,9 +91,9 @@ describe("nhomMenu (spec 0006, AC-10)", () => {
     expect(hrefs).not.toContain("/c");
   });
 
-  it("ma trận có 31 dòng, href không trùng", () => {
-    expect(MUC_CHUC_NANG).toHaveLength(31);
-    expect(new Set(MUC_CHUC_NANG.map((m) => m.href)).size).toBe(31);
+  it("ma trận có 32 dòng, href không trùng", () => {
+    expect(MUC_CHUC_NANG).toHaveLength(32);
+    expect(new Set(MUC_CHUC_NANG.map((m) => m.href)).size).toBe(32);
   });
 });
 

@@ -23,9 +23,13 @@ public final class TepLoi {
 				List.of(new FieldError("tep", "Tệp trống")));
 	}
 
-	static ApiException loaiKhongHoTro() {
-		return new ApiException(HttpStatus.BAD_REQUEST, TepErrorCodes.TEP_LOAI_KHONG_HO_TRO,
-				"Chỉ nhận ảnh JPEG, PNG hoặc WebP.");
+	static ApiException loaiKhongHoTro(MucDichTep mucDich) {
+		return new ApiException(HttpStatus.BAD_REQUEST, TepErrorCodes.TEP_LOAI_KHONG_HO_TRO, mucDich.cauSaiLoai());
+	}
+
+	static ApiException quaNhieuChuaGan() {
+		return new ApiException(HttpStatus.TOO_MANY_REQUESTS, TepErrorCodes.TEP_QUA_NHIEU_CHUA_GAN,
+				"Bạn đã tải quá nhiều tệp chưa gửi kèm phiếu. Hãy bỏ bớt tệp, gửi phiếu hoặc thử lại sau.");
 	}
 
 	static ApiException quaLon() {

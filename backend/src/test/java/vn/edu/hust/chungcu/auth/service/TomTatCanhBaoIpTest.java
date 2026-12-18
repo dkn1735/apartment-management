@@ -93,11 +93,25 @@ class TomTatCanhBaoIpTest {
 	@Test
 	void chanThuTheoTapMuc() {
 		ChanThuCanhBaoIp chanThu = new ChanThuCanhBaoIp(properties("https://chungcu.vn"));
-		assertThat(chanThu.chuThuong(Set.of(MucCanhBaoIp.SAP_CHAN, MucCanhBaoIp.DA_CHAN))).contains(
-				"Bạn nhận thư này vì đang bật cảnh báo IP sắp bị chặn và cảnh báo IP đã bị chặn.",
-				"https://chungcu.vn/ho-so#ho-so-canh-bao-ip");
-		assertThat(chanThu.chuThuong(Set.of(MucCanhBaoIp.DA_CHAN)))
-			.contains("Bạn nhận thư này vì đang bật cảnh báo IP đã bị chặn.");
+		assertThat(chanThu.chuThuongTomTat(Set.of(MucCanhBaoIp.SAP_CHAN, MucCanhBaoIp.DA_CHAN)))
+			.contains("Bạn nhận thư này vì đang bật thư tóm tắt khi cảnh báo vượt trần, cảnh báo IP sắp bị chặn "
+					+ "và cảnh báo IP đã bị chặn.", "https://chungcu.vn/ho-so#ho-so-canh-bao-ip");
+		assertThat(chanThu.chuThuongTomTat(Set.of(MucCanhBaoIp.SAP_CHAN)))
+			.contains("Bạn nhận thư này vì đang bật thư tóm tắt khi cảnh báo vượt trần và cảnh báo IP sắp bị chặn.");
+		assertThat(chanThu.chuThuongTomTat(Set.of(MucCanhBaoIp.DA_CHAN)))
+			.contains("Bạn nhận thư này vì đang bật thư tóm tắt khi cảnh báo vượt trần và cảnh báo IP đã bị chặn.");
+		assertThat(chanThu.htmlTomTat(Set.of(MucCanhBaoIp.DA_CHAN))).contains("thư tóm tắt", "<a href=");
+		// thư từng IP giữ nguyên từng chữ (AC-8, AC-13)
+		assertThat(chanThu.chuThuong(MucCanhBaoIp.SAP_CHAN))
+			.isEqualTo("\nBạn nhận thư này vì đang bật cảnh báo IP sắp bị chặn."
+					+ " Đổi tùy chọn tại trang Hồ sơ: https://chungcu.vn/ho-so#ho-so-canh-bao-ip\n");
+		assertThat(chanThu.html(MucCanhBaoIp.SAP_CHAN)).isEqualTo(
+				"<p style=\"font-size: 12px; color: #6b7280;\">Bạn nhận thư này vì đang bật cảnh báo IP sắp bị chặn."
+						+ " Đổi tùy chọn tại trang Hồ sơ: <a href=\"https://chungcu.vn/ho-so#ho-so-canh-bao-ip\">"
+						+ "https://chungcu.vn/ho-so#ho-so-canh-bao-ip</a></p>\n");
+		assertThat(chanThu.html(MucCanhBaoIp.DA_CHAN)).contains("đang bật cảnh báo IP đã bị chặn.");
+		assertThat(new ChanThuCanhBaoIp(properties("")).chuThuongTomTat(Set.of(MucCanhBaoIp.DA_CHAN)))
+			.doesNotContain("http");
 	}
 
 	// AC-9: một người hỏng không chặn người còn lại; log không có địa chỉ

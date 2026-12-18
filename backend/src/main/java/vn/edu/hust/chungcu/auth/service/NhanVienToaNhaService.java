@@ -28,4 +28,13 @@ public class NhanVienToaNhaService {
 			.toList();
 	}
 
+	/**
+	 * Email của BQL đang hoạt động được gán tòa; rỗng khi tòa chưa có BQL nào (spec 0038,
+	 * AC-4).
+	 */
+	@Transactional(readOnly = true)
+	public List<String> emailBqlHoatDongCuaToa(String maToaNha) {
+		return this.repository.emailBqlHoatDongCuaToa(maToaNha);
+	}
+
 }

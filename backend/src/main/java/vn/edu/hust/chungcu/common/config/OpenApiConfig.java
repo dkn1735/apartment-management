@@ -5,13 +5,16 @@ import io.swagger.v3.core.converter.ResolvedSchema;
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Info;
+import io.swagger.v3.oas.models.media.ArraySchema;
 import io.swagger.v3.oas.models.media.Content;
 import io.swagger.v3.oas.models.media.MediaType;
 import io.swagger.v3.oas.models.media.Schema;
+import io.swagger.v3.oas.models.media.StringSchema;
 import io.swagger.v3.oas.models.responses.ApiResponse;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.security.SecurityScheme;
 import io.swagger.v3.oas.models.servers.Server;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -78,6 +81,30 @@ public class OpenApiConfig {
 						.oneOf(List.of(new Schema<>().$ref(property.get$ref()), new Schema<>().types(Set.of("null"))));
 				});
 			}
+		};
+	}
+
+	/**
+	 * {@code maTepDinhKem} của {@code GuiPhieuHoTroRequest} là {@code JsonNode} để kiểm
+	 * kiểu bằng tay, và springdoc không khai được mảng chuỗi cho kiểu đó (spec 0039,
+	 * AC-7). Đặt lại thành {@code string[] | null}, tối đa 5 phần tử.
+	 */
+	@Bean
+	OpenApiCustomizer danhSachMaTepCustomizer() {
+		return openApi -> {
+			if (openApi.getComponents() == null || openApi.getComponents().getSchemas() == null) {
+				return;
+			}
+			Schema<?> body = openApi.getComponents().getSchemas().get("GuiPhieuHoTroRequest");
+			if (body == null || body.getProperties() == null || !body.getProperties().containsKey("maTepDinhKem")) {
+				return;
+			}
+			ArraySchema mang = new ArraySchema();
+			mang.setItems(new StringSchema().example("TLT00000001"));
+			mang.setMaxItems(5);
+			mang.setDescription("Mã TLT từ upload-attachment, tối đa 5");
+			mang.setTypes(new LinkedHashSet<>(List.of("array", "null")));
+			body.getProperties().put("maTepDinhKem", mang);
 		};
 	}
 

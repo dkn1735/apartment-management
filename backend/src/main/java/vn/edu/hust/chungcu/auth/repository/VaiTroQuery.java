@@ -87,7 +87,8 @@ public class VaiTroQuery {
 		return this.jdbc.sql("""
 				SELECT n.email, q.nhan_canh_bao_sap_chan, q.nhan_canh_bao_da_chan FROM quan_tri_vien q
 				JOIN nguoi_dung_he_thong n ON n.ma_nguoi_dung = q.ma_nguoi_dung
-				WHERE %s AND (q.nhan_canh_bao_sap_chan OR q.nhan_canh_bao_da_chan)
+				WHERE %s AND q.nhan_tom_tat_canh_bao_ip
+				      AND (q.nhan_canh_bao_sap_chan OR q.nhan_canh_bao_da_chan)
 				ORDER BY n.ma_nguoi_dung""".formatted(DIEU_KIEN_NHAN_EMAIL))
 			.query((rs, rowNum) -> new NguoiNhanTomTat(rs.getString("email"), rs.getBoolean("nhan_canh_bao_sap_chan"),
 					rs.getBoolean("nhan_canh_bao_da_chan")))
