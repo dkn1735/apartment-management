@@ -8,12 +8,13 @@ import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import vn.edu.hust.chungcu.auth.repository.CanhBaoIpRepository;
+import vn.edu.hust.chungcu.auth.repository.DotGopCanhBaoIpRepository;
 import vn.edu.hust.chungcu.auth.repository.HangChoCanhBaoIpRepository;
 
 /**
- * Xóa lịch sử cảnh báo IP, thư tóm tắt và dòng chờ cũ hơn 1 ngày, cùng lịch với job dọn
- * phiên (spec 0035, AC-12; spec 0037, AC-11). Lỗi được log ở mức ERROR rồi bỏ qua; lần
- * sau chạy lại.
+ * Xóa lịch sử cảnh báo IP, thư tóm tắt, dòng chờ và đợt gộp cũ hơn 1 ngày, cùng lịch với
+ * job dọn phiên (spec 0035, AC-12; spec 0037, AC-11; spec 0041, AC-12). Lỗi được log ở
+ * mức ERROR rồi bỏ qua; lần sau chạy lại.
  */
 @Component
 public class CanhBaoIpCleanupJob {
@@ -26,11 +27,15 @@ public class CanhBaoIpCleanupJob {
 
 	private final HangChoCanhBaoIpRepository hangCho;
 
+	private final DotGopCanhBaoIpRepository dotRepository;
+
 	private final Clock clock;
 
-	public CanhBaoIpCleanupJob(CanhBaoIpRepository repository, HangChoCanhBaoIpRepository hangCho, Clock clock) {
+	public CanhBaoIpCleanupJob(CanhBaoIpRepository repository, HangChoCanhBaoIpRepository hangCho,
+			DotGopCanhBaoIpRepository dotRepository, Clock clock) {
 		this.repository = repository;
 		this.hangCho = hangCho;
+		this.dotRepository = dotRepository;
 		this.clock = clock;
 	}
 
@@ -54,6 +59,12 @@ public class CanhBaoIpCleanupJob {
 		}
 		catch (RuntimeException ex) {
 			log.error("Dọn hàng chờ cảnh báo IP thất bại: {}", ex.getClass().getName());
+		}
+		try {
+			log.info("Dọn đợt gộp cảnh báo IP: daXoa={}", this.dotRepository.xoaTruoc(moc));
+		}
+		catch (RuntimeException ex) {
+			log.error("Dọn đợt gộp cảnh báo IP thất bại: {}", ex.getClass().getName());
 		}
 	}
 

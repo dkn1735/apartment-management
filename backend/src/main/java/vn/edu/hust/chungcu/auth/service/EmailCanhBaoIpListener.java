@@ -30,14 +30,18 @@ public class EmailCanhBaoIpListener {
 
 	private final EmailTomTatCanhBaoIp mauTomTat;
 
+	private final EmailGopCanhBaoIp mauGop;
+
 	private final TaskExecutor executor;
 
 	public EmailCanhBaoIpListener(EmailSender sender, EmailCanhBaoIp mau, EmailCanhBaoIpDaChan mauDaChan,
-			EmailTomTatCanhBaoIp mauTomTat, @Qualifier(AsyncConfig.EMAIL_EXECUTOR) TaskExecutor executor) {
+			EmailTomTatCanhBaoIp mauTomTat, EmailGopCanhBaoIp mauGop,
+			@Qualifier(AsyncConfig.EMAIL_EXECUTOR) TaskExecutor executor) {
 		this.sender = sender;
 		this.mau = mau;
 		this.mauDaChan = mauDaChan;
 		this.mauTomTat = mauTomTat;
+		this.mauGop = mauGop;
 		this.executor = executor;
 	}
 
@@ -70,6 +74,33 @@ public class EmailCanhBaoIpListener {
 		catch (TaskRejectedException ex) {
 			logTomTatThatBai(suKien, ex);
 		}
+	}
+
+	/** Gửi thư gộp của một đợt đã đóng (spec 0041, AC-10); không gửi lại khi lỗi. */
+	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = false)
+	public void khiGop(DotGopCanhBaoIpDaXep suKien) {
+		try {
+			this.executor.execute(() -> {
+				suKien.nguoiNhan().forEach((nguoiNhan) -> guiGop(suKien, nguoiNhan));
+				log.info("Đã gửi thư gộp cảnh báo IP: maDot={}", suKien.maDot());
+			});
+		}
+		catch (TaskRejectedException ex) {
+			logGopThatBai(suKien, ex);
+		}
+	}
+
+	private void guiGop(DotGopCanhBaoIpDaXep suKien, String nguoiNhan) {
+		try {
+			this.sender.gui(this.mauGop.dung(suKien, nguoiNhan));
+		}
+		catch (RuntimeException ex) {
+			logGopThatBai(suKien, ex);
+		}
+	}
+
+	private static void logGopThatBai(DotGopCanhBaoIpDaXep suKien, RuntimeException ex) {
+		log.error("Gửi thư gộp cảnh báo IP thất bại: maDot={}, loi={}", suKien.maDot(), ex.getClass().getName());
 	}
 
 	private void guiTomTat(TomTatCanhBaoIpDaXep suKien, ThuTomTat thu) {

@@ -14,6 +14,9 @@ app:
     bcrypt-cost: 4
     # Tắt cron tóm tắt cảnh báo IP; test gọi tomTat(now) trực tiếp (spec 0037)
     ip-alert-summary-cron: "-"
+    # Tắt gộp thư cảnh báo IP và cron đóng đợt; test cần gộp bật cờ riêng và gọi dongDot(now) (spec 0041)
+    ip-alert-batch-enabled: false
+    ip-alert-batch-cron: "-"
 # Mỗi Spring context được cache giữ pool riêng; mặc định Hikari giữ sẵn đủ 20 kết nối
 # (spec 0007), nhiều context cộng lại vượt max_connections 100 của container.
 spring:

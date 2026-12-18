@@ -22,7 +22,7 @@ public final class KhoaTamTestSupport {
 				UPDATE nguoi_dung_he_thong SET so_lan_dang_nhap_sai = 0, khoa_tam_den = NULL, lan_sai_cuoi_luc = NULL
 				WHERE so_lan_dang_nhap_sai <> 0 OR khoa_tam_den IS NOT NULL OR lan_sai_cuoi_luc IS NOT NULL""");
 		jdbc.update(
-				"TRUNCATE dang_nhap_sai_dinh_danh, dang_nhap_sai_ip, canh_bao_ip_da_gui, canh_bao_ip_bi_bo, tom_tat_canh_bao_ip");
+				"TRUNCATE dang_nhap_sai_dinh_danh, dang_nhap_sai_ip, canh_bao_ip_da_gui, canh_bao_ip_bi_bo, tom_tat_canh_bao_ip, dot_gop_canh_bao_ip");
 	}
 
 	/** Ba cột khóa tạm cùng các cột không được đổi của một tài khoản. */

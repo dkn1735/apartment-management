@@ -83,5 +83,8 @@ Declined: `claude-dev-suite@spring-mail`, `testland/qa@mailpit-testing` · MCP s
 - [backend/src/main/java/vn/edu/hust/chungcu/thanhtoan/AGENTS.md](backend/src/main/java/vn/edu/hust/chungcu/thanhtoan/AGENTS.md): thu tiền mặt, đối soát, gạch nợ và tra cứu phiếu
 - [frontend/src/app/(app)/doi-soat/AGENTS.md](<frontend/src/app/(app)/doi-soat/AGENTS.md>): giao diện thu tiền mặt, đối soát, xác nhận và hủy giao dịch
 - [frontend/src/app/(app)/chan-ip/AGENTS.md](<frontend/src/app/(app)/chan-ip/AGENTS.md>): giao diện Quản trị viên xem và gỡ sớm IP bị chặn, xem và xóa bộ đếm IP đang đếm
+- [backend/src/main/java/vn/edu/hust/chungcu/auth/AGENTS.md](backend/src/main/java/vn/edu/hust/chungcu/auth/AGENTS.md): phân hệ xác thực, phân quyền, khóa tạm, giới hạn và cảnh báo IP
+- [backend/src/main/java/vn/edu/hust/chungcu/hotro/AGENTS.md](backend/src/main/java/vn/edu/hust/chungcu/hotro/AGENTS.md): phân hệ hỗ trợ cư dân (UC06 Service Desk) và tệp đính kèm phiếu
+- [frontend/src/app/(app)/ho-so/AGENTS.md](<frontend/src/app/(app)/ho-so/AGENTS.md>): trang hồ sơ, đổi mật khẩu và công tắc cảnh báo IP của Quản trị viên
 
 _Drafted by /audit from the repo, worth a quick human pass. Edit freely: once a line stops matching this draft, later runs treat it as curated and will flag rather than overwrite it._

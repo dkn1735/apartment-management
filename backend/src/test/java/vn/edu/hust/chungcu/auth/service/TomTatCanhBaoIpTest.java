@@ -169,7 +169,8 @@ class TomTatCanhBaoIpTest {
 		AppProperties properties = properties("https://chungcu.vn");
 		ChanThuCanhBaoIp chanThu = new ChanThuCanhBaoIp(properties);
 		return new EmailCanhBaoIpListener(sender, new EmailCanhBaoIp(properties, chanThu),
-				new EmailCanhBaoIpDaChan(properties, chanThu), new EmailTomTatCanhBaoIp(properties, chanThu), executor);
+				new EmailCanhBaoIpDaChan(properties, chanThu), new EmailTomTatCanhBaoIp(properties, chanThu),
+				new EmailGopCanhBaoIp(properties, chanThu), executor);
 	}
 
 	private static DongCho dong(MucCanhBaoIp muc, LoaiChanIp loai, String khoaIp, int soLan, Instant cuoi) {

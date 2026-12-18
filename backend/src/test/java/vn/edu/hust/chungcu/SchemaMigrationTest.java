@@ -886,15 +886,16 @@ class SchemaMigrationTest {
 	// AC-1, AC-3; spec 0009 thêm dang_nhap_sai_dinh_danh, spec 0028 thêm
 	// yeu_cau_thanh_toan_cong, spec 0031 thêm yeu_cau_dat_lai_ip,
 	// spec 0035 thêm canh_bao_ip_da_gui, spec 0037 thêm tom_tat_canh_bao_ip và
-	// canh_bao_ip_bi_bo, spec 0038 thêm lich_su_phieu_ho_tro
+	// canh_bao_ip_bi_bo, spec 0038 thêm lich_su_phieu_ho_tro, spec 0041 thêm
+	// dot_gop_canh_bao_ip
 	@Test
 	void flywayTaoDuNamMuoiLamBang() {
 		List<String> bang = tenCacBang();
-		assertThat(bang).hasSize(56)
+		assertThat(bang).hasSize(57)
 			.contains("quan_tri_vien", "nhan_vien_bao_ve", "phien_dang_nhap", "yeu_cau_dat_lai_mat_khau",
 					"dang_nhap_sai_dinh_danh", "dang_nhap_sai_ip", "phan_cong_toa_nha", "bac_gia_bieu_phi",
 					"yeu_cau_thanh_toan_cong", "yeu_cau_dat_lai_ip", "canh_bao_ip_da_gui", "tom_tat_canh_bao_ip",
-					"canh_bao_ip_bi_bo", "lich_su_phieu_ho_tro");
+					"canh_bao_ip_bi_bo", "lich_su_phieu_ho_tro", "dot_gop_canh_bao_ip");
 	}
 
 	// AC-3
@@ -926,7 +927,7 @@ class SchemaMigrationTest {
 	void moiBangCoTienToCoMotSequence() {
 		assertThat(
 				count("SELECT count(*) FROM pg_sequences WHERE schemaname = 'public' AND sequencename LIKE 'seq\\_%'"))
-			.isEqualTo(45);
+			.isEqualTo(46);
 	}
 
 	// AC-2: mục sửa 7, mọi cột khóa ngoại có index bắt đầu bằng nó
