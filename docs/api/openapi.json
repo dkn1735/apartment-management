@@ -6767,9 +6767,12 @@
           },
           "nhanDaChan" : {
             "type" : "boolean"
+          },
+          "nhanTomTat" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "nhanDaChan", "nhanSapChan" ]
+        "required" : [ "nhanDaChan", "nhanSapChan", "nhanTomTat" ]
       },
       "ApiResponseTuyChonCanhBaoIpResponse" : {
         "type" : "object",
@@ -6802,10 +6805,16 @@
           "nhanDaChan" : {
             "type" : "boolean"
           },
+          "nhanTomTat" : {
+            "type" : "boolean"
+          },
           "toiLaNguoiNhanSapChan" : {
             "type" : "boolean"
           },
           "toiLaNguoiNhanDaChan" : {
+            "type" : "boolean"
+          },
+          "toiLaNguoiNhanTomTat" : {
             "type" : "boolean"
           },
           "soNguoiKhacNhanSapChan" : {
@@ -6815,9 +6824,13 @@
           "soNguoiKhacNhanDaChan" : {
             "type" : "integer",
             "format" : "int64"
+          },
+          "soNguoiKhacNhanTomTat" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         },
-        "required" : [ "nhanDaChan", "nhanSapChan", "soNguoiKhacNhanDaChan", "soNguoiKhacNhanSapChan", "toiLaNguoiNhanDaChan", "toiLaNguoiNhanSapChan" ]
+        "required" : [ "nhanDaChan", "nhanSapChan", "nhanTomTat", "soNguoiKhacNhanDaChan", "soNguoiKhacNhanSapChan", "soNguoiKhacNhanTomTat", "toiLaNguoiNhanDaChan", "toiLaNguoiNhanSapChan", "toiLaNguoiNhanTomTat" ]
       },
       "DoiMatKhauRequest" : {
         "type" : "object",

@@ -2330,6 +2330,7 @@ export interface components {
         DoiTuyChonCanhBaoIpRequest: {
             nhanSapChan: boolean;
             nhanDaChan: boolean;
+            nhanTomTat: boolean;
         };
         ApiResponseTuyChonCanhBaoIpResponse: {
             success?: boolean;
@@ -2343,12 +2344,16 @@ export interface components {
         TuyChonCanhBaoIpResponse: {
             nhanSapChan: boolean;
             nhanDaChan: boolean;
+            nhanTomTat: boolean;
             toiLaNguoiNhanSapChan: boolean;
             toiLaNguoiNhanDaChan: boolean;
+            toiLaNguoiNhanTomTat: boolean;
             /** Format: int64 */
             soNguoiKhacNhanSapChan: number;
             /** Format: int64 */
             soNguoiKhacNhanDaChan: number;
+            /** Format: int64 */
+            soNguoiKhacNhanTomTat: number;
         };
         DoiMatKhauRequest: {
             matKhauCu: string;

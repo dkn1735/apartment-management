@@ -107,7 +107,8 @@ class TomTatCanhBaoIpIntegrationTest {
 		QuenMatKhauThu.choGuiXong(this.emailExecutor);
 		this.quanTriThem.forEach((ma) -> this.jdbc.update("DELETE FROM quan_tri_vien WHERE ma_nguoi_dung = ?", ma));
 		this.quanTriThem.clear();
-		this.jdbc.update("UPDATE quan_tri_vien SET nhan_canh_bao_sap_chan = true, nhan_canh_bao_da_chan = false");
+		this.jdbc.update(
+				"UPDATE quan_tri_vien SET nhan_canh_bao_sap_chan = true, nhan_canh_bao_da_chan = false, nhan_tom_tat_canh_bao_ip = true");
 	}
 
 	// AC-1: IP bị bỏ ở các lượt 15 tới 19 chỉ có một dòng chờ
@@ -219,19 +220,20 @@ class TomTatCanhBaoIpIntegrationTest {
 					"Tổng số lần cảnh báo bị bỏ: 36", "Từ 07:50 16/11/2026 tới 08:00 16/11/2026",
 					"• 198.51.100.8 (Quên mật khẩu, bị bỏ 8 lần)", "• 198.51.100.4 (Quên mật khẩu, bị bỏ 4 lần)",
 					"... và 3 IP khác", "http://localhost:3000/chan-ip?che-do=dang-dem",
-					"Bạn nhận thư này vì đang bật cảnh báo IP sắp bị chặn.")
+					"Bạn nhận thư này vì đang bật thư tóm tắt khi cảnh báo vượt trần và cảnh báo IP sắp bị chặn.")
 			.doesNotContain("IP đã bị chặn chưa được báo", "198.51.100.3 (", "192.0.2.9")
 			.doesNotContain(a.email(), b.email());
 		assertThat(thu.get(a.email()).html()).contains("<h3>IP sắp bị chặn chưa được báo</h3>", "<ul>", "<li>");
 		String chuB = thu.get(b.email()).chuThuong();
 		assertThat(chuB)
 			.contains("IP đã bị chặn chưa được báo", "• 192.0.2.9 (Đăng nhập sai, bị bỏ 4 lần)", "Lúc 08:00 16/11/2026",
-					"Bạn nhận thư này vì đang bật cảnh báo IP đã bị chặn.")
+					"Bạn nhận thư này vì đang bật thư tóm tắt khi cảnh báo vượt trần và cảnh báo IP đã bị chặn.")
 			.doesNotContain("IP sắp bị chặn chưa được báo", "che-do=dang-dem");
 		String chuC = thu.get(c.email()).chuThuong();
 		assertThat(chuC.indexOf("IP sắp bị chặn chưa được báo"))
 			.isLessThan(chuC.indexOf("IP đã bị chặn chưa được báo"));
-		assertThat(chuC).contains("sắp bị chặn và cảnh báo IP đã bị chặn.").doesNotContain("\n\n\n");
+		assertThat(chuC).contains("khi cảnh báo vượt trần, cảnh báo IP sắp bị chặn và cảnh báo IP đã bị chặn.")
+			.doesNotContain("\n\n\n");
 		assertThat(this.jdbc.queryForMap("""
 				SELECT so_ip_sap_chan, so_ip_da_chan, so_nguoi_nhan FROM tom_tat_canh_bao_ip"""))
 			.containsEntry("so_ip_sap_chan", 8)
@@ -256,6 +258,42 @@ class TomTatCanhBaoIpIntegrationTest {
 		assertThat(thu[0].getRecipients(Message.RecipientType.TO)[0].toString()).isEqualTo(a.email());
 		assertThat(this.jdbc.queryForObject("SELECT so_nguoi_nhan FROM tom_tat_canh_bao_ip", Integer.class))
 			.isEqualTo(1);
+	}
+
+	// Spec 0040, AC-2: người tắt công tắc tóm tắt không nhận thư tóm tắt, dòng chờ vẫn
+	// được gán
+	@Test
+	void nguoiTatCongTacTomTatKhongNhanThu() throws Exception {
+		TaiKhoanThu.TaiKhoan a = themQuanTri(true, false);
+		TaiKhoanThu.TaiKhoan b = themQuanTri(true, true);
+		this.jdbc.update("UPDATE quan_tri_vien SET nhan_tom_tat_canh_bao_ip = false WHERE ma_nguoi_dung = ?",
+				a.maNguoiDung());
+		themDongCho("SAP_CHAN", "DANG_NHAP", "198.51.100.1", 2, this.clock.instant());
+
+		this.tomTatGhi.tomTat(this.clock.instant());
+
+		MimeMessage[] thu = QuenMatKhauThu.choEmail(this.greenMail, 1);
+		assertThat(thu).hasSize(1);
+		assertThat(thu[0].getRecipients(Message.RecipientType.TO)[0].toString()).isEqualTo(b.email());
+		assertThat(soChoMoi()).isZero();
+		assertThat(this.jdbc.queryForObject("SELECT so_nguoi_nhan FROM tom_tat_canh_bao_ip", Integer.class))
+			.isEqualTo(1);
+	}
+
+	// Spec 0040, AC-2: mọi người tắt công tắc tóm tắt thì như không có người nhận
+	@Test
+	void moiNguoiTatCongTacTomTatThiKhongCoThu(CapturedOutput output) throws Exception {
+		themQuanTri(true, true);
+		this.jdbc.update("UPDATE quan_tri_vien SET nhan_tom_tat_canh_bao_ip = false");
+		themDongCho("SAP_CHAN", "DANG_NHAP", "198.51.100.1", 2, this.clock.instant());
+
+		this.tomTatGhi.tomTat(this.clock.instant());
+
+		QuenMatKhauThu.choGuiXong(this.emailExecutor);
+		assertThat(this.greenMail.getReceivedMessages()).isEmpty();
+		assertThat(soChoMoi()).isZero();
+		assertThat(this.jdbc.queryForObject("SELECT so_nguoi_nhan FROM tom_tat_canh_bao_ip", Integer.class)).isZero();
+		assertThat(output.getAll()).contains("Tóm tắt cảnh báo IP không có người nhận: muc=SAP_CHAN, soIp=1");
 	}
 
 	// AC-6: không ai nhận thì vẫn gán dòng chờ, có WARN, so_nguoi_nhan = 0, không có thư

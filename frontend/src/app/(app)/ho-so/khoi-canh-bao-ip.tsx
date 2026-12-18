@@ -1,7 +1,7 @@
 "use client";
 
 import { CircleAlert, RotateCcw } from "lucide-react";
-import { useEffect, useId, useRef, useState, type RefObject } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { notifySuccess } from "@/components/feedback/notify";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
@@ -15,9 +15,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { Field, FieldContent, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Switch } from "@/components/ui/switch";
 import { ApiError } from "@/lib/api/api";
 import {
   useDoiTuyChonCanhBaoIp,
@@ -25,9 +23,12 @@ import {
   type DoiTuyChonCanhBaoIp,
   type TuyChonCanhBaoIp,
 } from "@/lib/canh-bao-ip";
+import { CongTac } from "./cong-tac-canh-bao-ip";
 
 /** Neo của khối, đúng link ở chân thư cảnh báo (spec 0036, AC-10). */
 export const ID_TIEU_DE_CANH_BAO_IP = "ho-so-canh-bao-ip";
+
+const NHAC_TOM_TAT = "Thư tóm tắt chỉ gửi khi bạn bật ít nhất một cảnh báo ở trên.";
 
 const KHONG_CON_QUYEN = "Bạn không còn quyền Quản trị viên.";
 
@@ -35,7 +36,7 @@ function laKhongConQuyen(error: unknown): boolean {
   return error instanceof ApiError && error.errorCode === "FORBIDDEN";
 }
 
-/** Nội dung khối "Cảnh báo IP" trên hồ sơ, chỉ dựng cho Quản trị viên (spec 0036, AC-12 tới AC-15). */
+/** Nội dung khối "Cảnh báo IP" trên hồ sơ, chỉ dựng cho Quản trị viên (spec 0036, AC-12 tới AC-15; spec 0040, AC-9, AC-10). */
 export function KhoiCanhBaoIp({ email }: { email: string }) {
   const { data, error, isError, isRefetching, refetch } = useTuyChonCanhBaoIp();
   const doi = useDoiTuyChonCanhBaoIp();
@@ -45,6 +46,7 @@ export function KhoiCanhBaoIp({ email }: { email: string }) {
   const [choXacNhan, setChoXacNhan] = useState<DoiTuyChonCanhBaoIp | null>(null);
   const refSapChan = useRef<HTMLButtonElement>(null);
   const refDaChan = useRef<HTMLButtonElement>(null);
+  const refTomTat = useRef<HTMLButtonElement>(null);
   const canTraFocus = useRef<RefObject<HTMLButtonElement | null> | null>(null);
   const daCuon = useRef(false);
 
@@ -81,8 +83,13 @@ export function KhoiCanhBaoIp({ email }: { email: string }) {
 
   async function gat(hienTai: TuyChonCanhBaoIp, truong: keyof DoiTuyChonCanhBaoIp, bat: boolean) {
     setLoi(null);
-    canTraFocus.current = truong === "nhanSapChan" ? refSapChan : refDaChan;
-    const giaTri = { nhanSapChan: hienTai.nhanSapChan, nhanDaChan: hienTai.nhanDaChan, [truong]: bat };
+    canTraFocus.current = { nhanSapChan: refSapChan, nhanDaChan: refDaChan, nhanTomTat: refTomTat }[truong];
+    const giaTri = {
+      nhanSapChan: hienTai.nhanSapChan,
+      nhanDaChan: hienTai.nhanDaChan,
+      nhanTomTat: hienTai.nhanTomTat,
+      [truong]: bat,
+    };
     if (truong !== "nhanSapChan" || bat) {
       luu(giaTri);
       return;
@@ -92,6 +99,7 @@ export function KhoiCanhBaoIp({ email }: { email: string }) {
     const moi = await refetch();
     if (!moi.isError && moi.data) {
       giaTri.nhanDaChan = moi.data.nhanDaChan;
+      giaTri.nhanTomTat = moi.data.nhanTomTat;
       if (moi.data.toiLaNguoiNhanSapChan && moi.data.soNguoiKhacNhanSapChan === 0) {
         setDangGui(null);
         setChoXacNhan(giaTri);
@@ -157,6 +165,16 @@ export function KhoiCanhBaoIp({ email }: { email: string }) {
         voHieu={ban}
         onDoi={(bat) => void gat(data, "nhanDaChan", bat)}
       />
+      <CongTac
+        nutRef={refTomTat}
+        nhan="Thư tóm tắt khi cảnh báo vượt trần"
+        moTa="Gửi tối đa mỗi giờ một thư khi có nhiều IP không được báo riêng vì đã đủ 10 thư cảnh báo trong 60 phút. Chỉ gồm các loại cảnh báo bạn bật ở trên."
+        soNguoiKhac={data.soNguoiKhacNhanTomTat}
+        bat={hien.nhanTomTat}
+        voHieu={ban}
+        nhacThem={!hien.nhanSapChan && !hien.nhanDaChan ? NHAC_TOM_TAT : undefined}
+        onDoi={(bat) => void gat(data, "nhanTomTat", bat)}
+      />
 
       <AlertDialog
         open={choXacNhan !== null}
@@ -197,40 +215,5 @@ export function KhoiCanhBaoIp({ email }: { email: string }) {
         </AlertDialogContent>
       </AlertDialog>
     </div>
-  );
-}
-
-type CongTacProps = {
-  nutRef: RefObject<HTMLButtonElement | null>;
-  nhan: string;
-  moTa: string;
-  soNguoiKhac: number;
-  bat: boolean;
-  voHieu: boolean;
-  onDoi: (bat: boolean) => void;
-};
-
-function CongTac({ nutRef, nhan, moTa, soNguoiKhac, bat, voHieu, onDoi }: CongTacProps) {
-  const id = useId();
-  const idMoTa = `${id}-mo-ta`;
-  const idSo = `${id}-so`;
-  return (
-    <Field orientation="horizontal">
-      <Switch
-        ref={nutRef}
-        id={id}
-        checked={bat}
-        disabled={voHieu}
-        aria-describedby={`${idMoTa} ${idSo}`}
-        onCheckedChange={onDoi}
-      />
-      <FieldContent>
-        <FieldLabel htmlFor={id}>{nhan}</FieldLabel>
-        <FieldDescription id={idMoTa}>{moTa}</FieldDescription>
-        <FieldDescription id={idSo}>
-          {soNguoiKhac > 0 ? `${soNguoiKhac} Quản trị viên khác đang nhận` : "Chưa có Quản trị viên nào khác nhận"}
-        </FieldDescription>
-      </FieldContent>
-    </Field>
   );
 }

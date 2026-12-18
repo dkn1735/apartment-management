@@ -1,7 +1,7 @@
 # 0040. Công tắc riêng cho thư tóm tắt cảnh báo IP: cột thứ ba trên `quan_tri_vien`, thêm một điều kiện khi chia phần
 
 **Date**: 2026-12-18
-**Status**: Proposed
+**Status**: In Progress
 
 ## Summary
 

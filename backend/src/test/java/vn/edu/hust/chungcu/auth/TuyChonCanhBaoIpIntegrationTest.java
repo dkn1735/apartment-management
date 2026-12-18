@@ -91,7 +91,8 @@ class TuyChonCanhBaoIpIntegrationTest {
 		QuenMatKhauThu.choGuiXong(this.emailExecutor);
 		this.quanTriThem.forEach((ma) -> this.jdbc.update("DELETE FROM quan_tri_vien WHERE ma_nguoi_dung = ?", ma));
 		this.quanTriThem.clear();
-		this.jdbc.update("UPDATE quan_tri_vien SET nhan_canh_bao_sap_chan = true, nhan_canh_bao_da_chan = false");
+		this.jdbc.update(
+				"UPDATE quan_tri_vien SET nhan_canh_bao_sap_chan = true, nhan_canh_bao_da_chan = false, nhan_tom_tat_canh_bao_ip = true");
 	}
 
 	// AC-1, AC-2, AC-3, AC-4
@@ -136,10 +137,76 @@ class TuyChonCanhBaoIpIntegrationTest {
 		this.mockMvc.perform(dat(token, "{\"nhanSapChan\":true}"))
 			.andExpect(status().isBadRequest())
 			.andExpect(jsonPath("$.errorCode").value("VALIDATION_FAILED"));
+		this.mockMvc.perform(dat(token, "{\"nhanSapChan\":true,\"nhanDaChan\":true}"))
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.errorCode").value("VALIDATION_FAILED"));
+		this.mockMvc.perform(dat(token, "{\"nhanSapChan\":true,\"nhanDaChan\":true,\"nhanTomTat\":null}"))
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.errorCode").value("VALIDATION_FAILED"));
 
 		this.jdbc.update("DELETE FROM quan_tri_vien WHERE ma_nguoi_dung = ?", a.maNguoiDung());
 		xem(token).andExpect(status().isForbidden()).andExpect(jsonPath("$.errorCode").value("FORBIDDEN"));
 		doi(token, true, true).andExpect(status().isForbidden()).andExpect(jsonPath("$.errorCode").value("FORBIDDEN"));
+	}
+
+	// Spec 0040, AC-4, AC-5, AC-6: công tắc tóm tắt, số đếm và nhật ký một dòng
+	@Test
+	void congTacTomTatDoiDemVaGhiNhatKyMotLan() throws Exception {
+		TaiKhoanThu.TaiKhoan a = themQuanTri();
+		TaiKhoanThu.TaiKhoan b = themQuanTri();
+		String tokenA = token(a.soDienThoai());
+		String tokenB = token(b.soDienThoai());
+		xem(tokenA).andExpect(jsonPath("$.data.nhanTomTat").value(true))
+			.andExpect(jsonPath("$.data.toiLaNguoiNhanTomTat").value(true));
+		long truoc = soKhacNhanTomTat(tokenB);
+
+		doi(tokenA, true, false, false).andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.nhanTomTat").value(false))
+			.andExpect(jsonPath("$.data.toiLaNguoiNhanTomTat").value(false));
+		doi(tokenA, true, false, false).andExpect(status().isOk());
+
+		assertThat(soKhacNhanTomTat(tokenB)).isEqualTo(truoc - 1);
+		List<Map<String, Object>> dong = new NhatKyDb(this.jdbc).cua(a.maNguoiDung())
+			.stream()
+			.filter((d) -> d.get("loai_thao_tac").equals("AUTH_DOI_TUY_CHON_CANH_BAO_IP"))
+			.toList();
+		assertThat(dong).hasSize(1);
+		assertThat(NhatKyDb.chiTiet(dong.get(0)).path("truoc").path("nhanTomTat").booleanValue()).isTrue();
+		assertThat(NhatKyDb.chiTiet(dong.get(0)).path("sau").path("nhanTomTat").booleanValue()).isFalse();
+
+		// đổi cả ba trong một PUT vẫn chỉ thêm một dòng
+		doi(tokenA, false, true, true).andExpect(status().isOk());
+		assertThat(new NhatKyDb(this.jdbc).cua(a.maNguoiDung())
+			.stream()
+			.filter((d) -> d.get("loai_thao_tac").equals("AUTH_DOI_TUY_CHON_CANH_BAO_IP"))
+			.count()).isEqualTo(2);
+	}
+
+	// Spec 0040, AC-4: bật tóm tắt nhưng tắt cả hai mức thì không được đếm
+	@Test
+	void batTomTatNhungTatCaHaiMucKhongDuocDem() throws Exception {
+		TaiKhoanThu.TaiKhoan a = themQuanTri();
+		TaiKhoanThu.TaiKhoan b = themQuanTri();
+		String tokenA = token(a.soDienThoai());
+		long truoc = soKhacNhanTomTat(tokenA);
+		datCongTac(b, false, false);
+
+		assertThat(soKhacNhanTomTat(tokenA)).isEqualTo(truoc - 1);
+		xem(token(b.soDienThoai())).andExpect(jsonPath("$.data.nhanTomTat").value(true))
+			.andExpect(jsonPath("$.data.toiLaNguoiNhanTomTat").value(false));
+	}
+
+	// Spec 0040, AC-7: người nhận tóm tắt cuối cùng tắt thì có log WARN
+	@Test
+	void nguoiNhanTomTatCuoiTatThiLogWarn(CapturedOutput output) throws Exception {
+		TaiKhoanThu.TaiKhoan a = themQuanTri();
+		this.jdbc.update("UPDATE quan_tri_vien SET nhan_tom_tat_canh_bao_ip = false WHERE ma_nguoi_dung <> ?",
+				a.maNguoiDung());
+
+		doi(token(a.soDienThoai()), true, false, false).andExpect(status().isOk());
+
+		assertThat(output.getAll())
+			.contains("Không còn Quản trị viên nào nhận thư tóm tắt cảnh báo IP sau khi " + a.maNguoiDung() + " tắt");
 	}
 
 	// AC-2: email rỗng và tài khoản bị khóa không phải người nhận, dù công tắc bật
@@ -294,7 +361,12 @@ class TuyChonCanhBaoIpIntegrationTest {
 	}
 
 	private ResultActions doi(String token, boolean sapChan, boolean daChan) throws Exception {
-		return this.mockMvc.perform(dat(token, "{\"nhanSapChan\":%s,\"nhanDaChan\":%s}".formatted(sapChan, daChan)));
+		return doi(token, sapChan, daChan, true);
+	}
+
+	private ResultActions doi(String token, boolean sapChan, boolean daChan, boolean tomTat) throws Exception {
+		return this.mockMvc.perform(dat(token,
+				"{\"nhanSapChan\":%s,\"nhanDaChan\":%s,\"nhanTomTat\":%s}".formatted(sapChan, daChan, tomTat)));
 	}
 
 	private static MockHttpServletRequestBuilder dat(String token, String body) {
@@ -307,6 +379,11 @@ class TuyChonCanhBaoIpIntegrationTest {
 	private long soKhacNhanSapChan(String token) throws Exception {
 		String body = xem(token).andReturn().getResponse().getContentAsString();
 		return ((Number) com.jayway.jsonpath.JsonPath.read(body, "$.data.soNguoiKhacNhanSapChan")).longValue();
+	}
+
+	private long soKhacNhanTomTat(String token) throws Exception {
+		String body = xem(token).andReturn().getResponse().getContentAsString();
+		return ((Number) com.jayway.jsonpath.JsonPath.read(body, "$.data.soNguoiKhacNhanTomTat")).longValue();
 	}
 
 	private void datDem(int soLan) {

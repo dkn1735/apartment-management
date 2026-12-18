@@ -59,14 +59,15 @@ public class EmailTomTatCanhBaoIp {
 		int soIp = phan.stream().mapToInt(PhanTomTatIp::tongSoIp).sum();
 		String tieuDe = "Cảnh báo: đang bị dò từ nhiều IP (%d IP chưa được báo)".formatted(soIp);
 		String chuThuong = String.join("\n", phan.stream().map(this::phanChuThuong).toList())
-				+ this.chanThu.chuThuong(muc);
+				+ this.chanThu.chuThuongTomTat(muc);
 		String html = """
 				<!doctype html>
 				<html lang="vi">
 				<body style="font-family: Arial, sans-serif; color: #1f2937; line-height: 1.5;">
 				%s%s</body>
 				</html>
-				""".formatted(String.join("", phan.stream().map(this::phanHtml).toList()), this.chanThu.html(muc));
+				""".formatted(String.join("", phan.stream().map(this::phanHtml).toList()),
+				this.chanThu.htmlTomTat(muc));
 		return new EmailGui(thu.email(), tieuDe, chuThuong, html);
 	}
 
