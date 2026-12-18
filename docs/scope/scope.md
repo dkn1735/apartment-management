@@ -1,6 +1,6 @@
 # Scope: Hệ thống Quản lý Chung cư
 
-Hệ thống quản lý vận hành chung cư cho ban quản lý (BQL), kỹ thuật, kế toán, ban quản trị (BQT) và cư dân: căn hộ, cư trú, điện nước, phí, thanh toán, sự cố, bảo trì, tiện ích, thông báo, khảo sát và báo cáo. Đồ án IT3930 của nhóm 2 người, backend Java Spring Boot, frontend NextJS, cơ sở dữ liệu PostgreSQL. Đợt này làm nền tảng và phân hệ Xác thực & Bảo mật trước, rồi tới UC01 Căn hộ & Tòa nhà, UC02 Cư trú & Nhân khẩu, UC03 Chỉ số tiêu thụ và UC04 Tài chính & Công nợ (chỉ đối soát tiền mặt) và UC05 Thanh toán trực tuyến; 7 phân hệ nghiệp vụ còn lại nằm ở mục Deferred.
+Hệ thống quản lý vận hành chung cư cho ban quản lý (BQL), kỹ thuật, kế toán, ban quản trị (BQT) và cư dân: căn hộ, cư trú, điện nước, phí, thanh toán, sự cố, bảo trì, tiện ích, thông báo, khảo sát và báo cáo. Đồ án IT3930 của nhóm 2 người, backend Java Spring Boot, frontend NextJS, cơ sở dữ liệu PostgreSQL. Đợt này làm nền tảng và phân hệ Xác thực & Bảo mật trước, rồi tới UC01 Căn hộ & Tòa nhà, UC02 Cư trú & Nhân khẩu, UC03 Chỉ số tiêu thụ và UC04 Tài chính & Công nợ (chỉ đối soát tiền mặt) và UC05 Thanh toán trực tuyến, tiếp theo là UC06 Service Desk; 6 phân hệ nghiệp vụ còn lại nằm ở mục Deferred.
 
 **Build approach:** Tracer Bullet (mỗi lát cắt chạy thật xuyên suốt DB, API và giao diện; lát sau làm dày thêm một đoạn của đường đã chạy).
 **Workflow:** Beta (sau `/develop` chạy `/check verify`, rồi `/test`). Đây là mức kỹ lưỡng mặc định của dự án. Từ tính năng 17 trở đi, mỗi tính năng đi theo năm bước: `/architect` một spec cho cả backend lẫn frontend, `/develop <feature> backend`, `/check verify <feature> backend` (chỉ API và database), `/develop <feature> frontend`, rồi `/check verify <feature>` cho cả hai phần; sau đó `/test` như cũ. Nhánh git theo phân hệ (`feat/<phân hệ>`, ví dụ `feat/cutru`), mỗi tính năng nhỏ trong phân hệ là một commit khi xong cả backend lẫn frontend. `/architect` là điểm dừng đầu tiên nên ghé khi một tính năng còn quyết định chưa chốt, nhưng bạn có thể bỏ qua nếu đã biết cách làm. Tính năng nào cũng có thể mang tag riêng (ví dụ `· GA`) để làm kỹ hơn hoặc nhẹ hơn.
@@ -52,6 +52,9 @@ Tài liệu nguồn: `sql/database_schema_quan_ly_chung_cu.sql` (38 bảng) và 
 | 37  | Cảnh báo chủ động khi IP sắp bị chặn | Slice 33   | done        |
 | 38  | Tùy chọn nhận cảnh báo IP của Admin  | Slice 34   | done |
 | 39  | Email tóm tắt khi cảnh báo IP vượt trần | Slice 35 | done |
+| 40  | Gửi & theo dõi phiếu yêu cầu hỗ trợ  | Slice 36   | in-progress |
+| 41  | Tệp ảnh, video đính kèm phiếu        | Slice 37   | in-progress |
+| 42  | Công tắc riêng cho thư tóm tắt cảnh báo IP | Slice 38 | in-progress |
 
 ## Foundations
 
@@ -786,15 +789,69 @@ spec [0037](../specs/0037-tom-tat-canh-bao-ip/index.md) · từ spec [0035](../s
   - [x] Hoàn thiện: nội dung và bố cục thư, chân thư tập mức, link, cô lập lỗi, dọn, hồi quy (AC-7 đến AC-12)
 - [x] Verify it: `/check verify email tóm tắt khi cảnh báo IP vượt trần`
 - [x] Test it: `/test email tóm tắt khi cảnh báo IP vượt trần`
-- [ ] Review it (fresh model): `/check review email tóm tắt khi cảnh báo IP vượt trần`
-- [ ] Document it: `/document email tóm tắt khi cảnh báo IP vượt trần`
+- [x] Review it (fresh model): `/check review email tóm tắt khi cảnh báo IP vượt trần`
+- [x] Document it: `/document email tóm tắt khi cảnh báo IP vượt trần`
+
+## Slice 36: Gửi & theo dõi phiếu yêu cầu hỗ trợ (UC06)
+
+### 40. Gửi & theo dõi phiếu yêu cầu hỗ trợ · in-progress
+
+Đường mỏng đầu tiên của UC06 Service Desk: cư dân tạo phiếu phản ánh sự cố hoặc yêu cầu hỗ trợ cho căn mình (phân loại Kỹ thuật, An ninh, Vệ sinh, Dịch vụ; tiêu đề, mô tả, vị trí), xem danh sách phiếu của căn theo trạng thái, và mở chi tiết với dòng thời gian xử lý (`API-UC06-01`, `API-UC06-03`, `API-UC06-04`; bảng `PhieuYeuCauHoTro`). Cần chốt: mã ticket tự sinh, ai trong căn được gửi và được xem phiếu của căn, mức ưu tiên do ai đặt, cách lưu dòng thời gian (bảng mới hay suy từ nhật ký), BQL và kỹ thuật xem chi tiết theo phạm vi tòa ra sao khi danh sách điều phối thuộc UC07, và các trường SLA, kỹ thuật viên hiện gì khi UC07 chưa làm.
+**Done when:** cư dân gửi được phiếu trên giao diện, phiếu ở trạng thái `Chờ tiếp nhận` và hiện trong danh sách phiếu của căn mình; chi tiết phiếu hiện dòng thời gian và trạng thái; cư dân không xem được phiếu của căn khác, BQL và kỹ thuật chỉ xem trong phạm vi tòa được gán; thiếu trường bắt buộc bị từ chối với lỗi gắn đúng ô nhập.
+
+spec [0038](../specs/0038-gui-theo-doi-phieu-ho-tro/index.md) · code in `backend/src/main/java/vn/edu/hust/chungcu/hotro/`, `frontend/src/app/(app)/yeu-cau-ho-tro/`, `frontend/src/app/(app)/phieu-ho-tro/`
+
+- [x] Design it (spec): `/architect gửi & theo dõi phiếu yêu cầu hỗ trợ`
+- [x] Build it: `/develop gửi & theo dõi phiếu yêu cầu hỗ trợ`
+  - [x] Backend đường mảnh: `V36` (cột `vi_tri`, bảng `lich_su_phieu_ho_tro`, bổ sung lịch sử, seed), package `hotro`, gửi phiếu, chi tiết cho cư dân có dòng thời gian (AC-1, AC-3, AC-7, AC-8)
+  - [x] Backend làm dày: kiểm đầu vào, nhãn người thực hiện, phạm vi BQL và KT, danh sách và căn của tôi, email BQL sau commit, coverage và OpenAPI (AC-2, AC-4 đến AC-9)
+  - [x] Frontend: form `/yeu-cau-ho-tro/moi`, chi tiết `/phieu-ho-tro/[maTicket]`, danh sách `/yeu-cau-ho-tro`, lỗi gắn ô, bàn phím (AC-10 đến AC-13)
+- [x] Verify it: `/check verify gửi & theo dõi phiếu yêu cầu hỗ trợ`
+- [x] Test it: `/test gửi & theo dõi phiếu yêu cầu hỗ trợ`
+
+## Slice 37: Tệp ảnh, video đính kèm phiếu (UC06)
+
+### 41. Tệp ảnh, video đính kèm phiếu · in-progress
+
+Cư dân (và kỹ thuật) đính ảnh, video minh chứng vào phiếu (`API-UC06-02`; bảng `TepDinhKem`), dùng lại kho tệp dùng chung của spec 0021. Cần chốt: thêm video mp4 và trần 20MB vào kho tệp đang chỉ nhận ảnh thế nào, đính tệp lúc tạo phiếu hay sau đó, số tệp tối đa mỗi phiếu, và ai được xem tệp của phiếu.
+**Done when:** cư dân đính được tệp jpg, png, mp4 khi gửi phiếu và xem lại trong chi tiết phiếu; tệp quá 20MB hoặc sai định dạng bị từ chối với thông báo rõ; người ngoài phạm vi phiếu không tải được tệp.
+
+spec [0039](../specs/0039-tep-dinh-kem-phieu-ho-tro/index.md) · code in `backend/src/main/java/vn/edu/hust/chungcu/common/tep/`, `backend/src/main/java/vn/edu/hust/chungcu/hotro/`, `frontend/src/components/form/`, `frontend/src/app/(app)/yeu-cau-ho-tro/`, `frontend/src/app/(app)/phieu-ho-tro/`
+
+- [x] Design it (spec): `/architect tệp ảnh, video đính kèm phiếu`
+- [x] Build it: `/develop tệp ảnh, video đính kèm phiếu`
+  - [x] Backend đường mảnh: `V37` (nới CHECK `tep_luu_tru`, `tep_dinh_kem` thành bảng nối), MP4 và MOV, mục đích `Minh chứng sự cố`, tải lên, gắn khi gửi phiếu, `tepDinhKem` và đường xem tệp (AC-1 đến AC-3, AC-5, AC-7, AC-8, AC-10, AC-11)
+  - [x] Backend làm dày: giới hạn 10 tệp chưa gắn trước khi đọc body, xóa tệp chưa gắn, gắn theo thứ tự chống deadlock, đủ lỗi, coverage và OpenAPI (AC-4, AC-6, AC-6a, AC-8, AC-9)
+  - [x] Frontend: tải XHR có tiến trình, `ChonTepDinhKem`, form gửi phiếu, mục tệp đính kèm có phát video và tải về, WCAG (AC-12 đến AC-17); kiểm qua proxy và trên điện thoại thật (AC-18) để `/check verify`
+- [ ] Verify it: `/check verify tệp ảnh, video đính kèm phiếu`
+- [x] Test it: `/test tệp ảnh, video đính kèm phiếu`
+
+## Slice 38: Công tắc riêng cho thư tóm tắt cảnh báo IP
+
+### 42. Công tắc riêng cho thư tóm tắt cảnh báo IP · in-progress · GA
+
+Hiện thư tóm tắt "đang bị dò từ nhiều IP" (spec 0037) đi theo hai công tắc "sắp bị chặn" và "đã bị chặn" của spec 0036, nên Quản trị viên muốn vẫn nhận cảnh báo từng IP nhưng không nhận thư tóm tắt thì không có cách nào. Tính năng thêm một công tắc riêng cho thư tóm tắt. Cần chốt: cột mới trên bảng tùy chọn của 0036 hay chỗ khác, giá trị mặc định cho tài khoản cũ và mới (giữ hành vi hiện tại), công tắc mới kết hợp với hai công tắc cũ thế nào khi chia phần thư (AC-6 của 0037), mở rộng `GET`/`PUT /api/v1/auth/profile/ip-alerts` hay thêm endpoint, có tính vào hộp xác nhận "người cuối cùng tắt" của 0036 không, chân thư cảnh báo nhắc tới công tắc mới ra sao, và ghi nhật ký kiểm toán khi đổi.
+**Done when:** Quản trị viên tắt được riêng thư tóm tắt trên `/ho-so` mà vẫn nhận cảnh báo từng IP theo 0036; tài khoản chưa chọn giữ đúng hành vi hiện tại của 0037; người tắt không còn nhận thư tóm tắt, hàng chờ vẫn được gom và trần 60 phút giữ nguyên; vai trò khác không thấy và không đổi được công tắc; trần, luật chống gửi lặp của 0035, 0036, 0037 và luật đếm của 0030, 0031 giữ nguyên.
+
+spec [0040](../specs/0040-cong-tac-tom-tat-canh-bao-ip/index.md) · từ spec [0037](../specs/0037-tom-tat-canh-bao-ip/index.md) Follow-up · code in `backend/src/main/java/vn/edu/hust/chungcu/auth/`, `backend/src/main/resources/db/migration/`, `frontend/src/app/(app)/ho-so/`
+
+- [x] Design it (spec): `/architect công tắc riêng cho thư tóm tắt cảnh báo IP`
+- [ ] Build it: `/develop công tắc riêng cho thư tóm tắt cảnh báo IP`
+  - [ ] Đường mỏng: migration cột `nhan_tom_tat_canh_bao_ip`, `PUT` ba trường, lọc người nhận tóm tắt, công tắc thứ ba tối thiểu (AC-1, AC-2, AC-3, AC-5, AC-12)
+  - [ ] Làm dày backend: số người nhận tóm tắt, nhật ký, WARN người cuối, chân thư tóm tắt (AC-4, AC-6, AC-7, AC-8)
+  - [ ] Hoàn thiện giao diện và hồi quy: tách `CongTac`, câu nhắc, focus, hộp xác nhận 0036, Vitest, WCAG (AC-9, AC-10, AC-11, AC-13)
+- [ ] Verify it: `/check verify công tắc riêng cho thư tóm tắt cảnh báo IP`
+- [ ] Test it: `/test công tắc riêng cho thư tóm tắt cảnh báo IP`
+- [ ] Review it (fresh model): `/check review công tắc riêng cho thư tóm tắt cảnh báo IP`
+- [ ] Document it: `/document công tắc riêng cho thư tóm tắt cảnh báo IP`
 
 ## Deferred
 
 Ngoài phạm vi đợt này, ghi lại để kế hoạch trung thực. Mỗi phân hệ sẽ được chia thành các tính năng nhỏ khi bạn chạy lại `/scope` tới lượt nó.
 
-- **Công tắc riêng cho thư tóm tắt cảnh báo IP**: nếu Quản trị viên muốn tắt riêng thư tóm tắt (cột mới, API, giao diện) · needs a decision · from spec 0037
 - **Nâng trần hoặc gộp thư cảnh báo IP theo đợt**: nếu thư tóm tắt xuất hiện thường xuyên · needs a decision · from spec 0037
+- **Bảng tùy chọn thông báo riêng cho Quản trị viên**: chỉ khi có thêm loại thư cảnh báo IP thứ tư, thay cho mẫu một cột boolean mỗi loại · needs a decision · from spec 0040
+- **Bổ sung tệp sau khi gửi phiếu và tua video**: cư dân thêm tệp khi phiếu chưa hoàn thành (ghi dòng thời gian), hỗ trợ `Range` để tua video khi chưa tải xong · needs a decision · from spec 0039
 - **Danh sách IP tin cậy miễn đếm**: nếu một mạng tin cậy phải xóa bộ đếm lặp lại nhiều lần (bảng mới, hạn dùng, nhật ký) · needs a decision · from spec 0034
 - **Lý do hoặc giới hạn số lần xóa bộ đếm IP**: nếu nhật ký cho thấy xóa bộ đếm bị lạm dụng · needs a decision · from spec 0034
 - **Gỡ chặn IP không cần đăng nhập**: nếu bản demo hay tự chặn chính Quản trị viên, một lệnh quản trị chạy trong container thay cho SQL tay · needs a decision · from spec 0032
@@ -810,7 +867,6 @@ Ngoài phạm vi đợt này, ghi lại để kế hoạch trung thực. Mỗi p
 - **Gán lại thông báo cho giao dịch 'Không tìm thấy hóa đơn'**: kế toán gắn một thông báo thu được cho giao dịch chuyển khoản chờ không có thông báo, rồi chạy đối soát lại; giao dịch cổng luôn có thông báo nên không cần · needs a decision · from spec 0028
 - **Truy vấn chủ động VNPAY khi mất IPN**: gọi `querydr` cho yêu cầu quá hạn chưa có kết quả, để không phải đối chiếu sao kê bằng tay; kèm cân nhắc giới hạn tần suất webhook · needs a decision · from spec 0028
 - **Khóa sổ thu tiền theo ngày**: không cho hủy giao dịch đã gạch nợ sau khi chốt quỹ cuối ngày; hiện hủy được bất kỳ lúc nào, chỉ có nhật ký làm chốt chặn · needs a decision · from spec 0027
-- **UC06 Service Desk**: ticket cư dân, tệp đính kèm (4 API) · needs a decision
 - **UC07 Điều phối & nghiệm thu SLA**: giao việc, tạm hoãn, đánh giá (7 API) · needs a decision
 - **UC08 Bảo trì & thiết bị kỹ thuật**: kế hoạch, checklist, phiếu công việc (7 API) · needs a decision
 - **UC09 Tiện ích & đặt chỗ**: slot, giữ chỗ 10 phút, QR check in (7 API) · needs a decision

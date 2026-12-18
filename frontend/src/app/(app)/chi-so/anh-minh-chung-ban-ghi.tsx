@@ -1,16 +1,12 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Expand } from "lucide-react";
 import { useState } from "react";
-import { AnhTuBlob } from "@/components/data/anh-tu-blob";
+import { AnhXemLon } from "@/components/data/anh-xem-lon";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { khoaAnhChiSo, layAnhChiSo } from "@/lib/anh-chi-so";
 import type { ApiError } from "@/lib/api/api";
-
-const nhanFocus = (nut: HTMLButtonElement | null) => nut?.focus();
 
 type AnhMinhChungBanGhiProps = { maBanGhi: string; maTepAnh: string; moTa: string };
 
@@ -55,23 +51,5 @@ export function AnhMinhChungBanGhi({ maBanGhi, maTepAnh, moTa }: AnhMinhChungBan
     );
   }
 
-  return (
-    <div className="flex flex-col items-start gap-2">
-      <AnhTuBlob blob={anh.data} alt={moTa} className="max-h-48 w-auto max-w-full rounded-md border object-contain" />
-      <Dialog>
-        <DialogTrigger asChild>
-          <Button variant="outline" size="sm" ref={daThuLai ? nhanFocus : undefined}>
-            <Expand aria-hidden="true" />
-            Xem ảnh lớn
-          </Button>
-        </DialogTrigger>
-        <DialogContent className="max-w-3xl" aria-describedby={undefined}>
-          <DialogHeader>
-            <DialogTitle>{moTa}</DialogTitle>
-          </DialogHeader>
-          <AnhTuBlob blob={anh.data} alt={moTa} className="h-auto w-full rounded-md object-contain" />
-        </DialogContent>
-      </Dialog>
-    </div>
-  );
+  return <AnhXemLon blob={anh.data} moTa={moTa} nhanFocusNut={daThuLai} />;
 }

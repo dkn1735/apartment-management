@@ -9,6 +9,9 @@ public final class TepErrorCodes {
 	/** Tệp không gắn được: không có, đã dọn, của người khác, đã gắn, sai mục đích. */
 	public static final String TEP_KHONG_GAN_DUOC = "TEP_KHONG_GAN_DUOC";
 
+	/** Đã đủ số tệp chưa gắn của một mục đích (spec 0039, AC-4). */
+	public static final String TEP_QUA_NHIEU_CHUA_GAN = "TEP_QUA_NHIEU_CHUA_GAN";
+
 	private TepErrorCodes() {
 	}
 

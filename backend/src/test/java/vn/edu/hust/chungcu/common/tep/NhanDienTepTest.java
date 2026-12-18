@@ -18,6 +18,33 @@ class NhanDienTepTest {
 		assertThat(LoaiTep.tuByteDau(new byte[] { (byte) 0xFF, (byte) 0xD8 })).isEmpty();
 	}
 
+	// covers: spec 0039 AC-2
+	@Test
+	void nhanDienVideoTheoMajorBrand() {
+		assertThat(LoaiTep.tuByteDau(ftyp("qt  "))).contains(LoaiTep.MOV);
+		for (String brand : new String[] { "isom", "iso2", "iso4", "iso5", "iso6", "mp41", "mp42", "avc1", "M4V ",
+				"dash" }) {
+			assertThat(LoaiTep.tuByteDau(ftyp(brand))).as(brand).contains(LoaiTep.MP4);
+		}
+		// HEIC, AVIF, 3GP cũng mở đầu bằng ftyp nhưng không phải video được nhận
+		for (String brand : new String[] { "heic", "mif1", "avif", "3gp4", "    " }) {
+			assertThat(LoaiTep.tuByteDau(ftyp(brand))).as(brand).isEmpty();
+		}
+		assertThat(LoaiTep.tuByteDau(ascii("\0\0\0\u0018ftyp"))).isEmpty();
+		assertThat(LoaiTep.tuByteDau(ascii("\0\0\0\u0018free" + "isom"))).isEmpty();
+	}
+
+	// covers: spec 0039 AC-3
+	@Test
+	void mucDichMinhChungNhanVideoCoGioiHanChuaGan() {
+		assertThat(MucDichTep.MINH_CHUNG_SU_CO.nhan(LoaiTep.MP4)).isTrue();
+		assertThat(MucDichTep.MINH_CHUNG_SU_CO.gioiHanByte()).isEqualTo(20_971_520L);
+		assertThat(MucDichTep.MINH_CHUNG_SU_CO.toiDaChuaGan()).isEqualTo(10);
+		assertThat(MucDichTep.ANH_CHI_SO.nhan(LoaiTep.MOV)).isFalse();
+		assertThat(MucDichTep.ANH_CHI_SO.toiDaChuaGan()).isZero();
+		assertThat(MucDichTep.ANH_CHI_SO.cauSaiLoai()).isEqualTo("Chỉ nhận ảnh JPEG, PNG hoặc WebP.");
+	}
+
 	// covers: AC-2
 	@Test
 	void lamSachTenGoc() {
@@ -30,6 +57,10 @@ class NhanDienTepTest {
 		assertThat(TenGoc.lamSach("thu-muc/")).isNull();
 		assertThat(TenGoc.lamSach("  ")).isNull();
 		assertThat(TenGoc.lamSach(null)).isNull();
+	}
+
+	private static byte[] ftyp(String brand) {
+		return ascii("\0\0\0\u0018ftyp" + brand);
 	}
 
 	private static byte[] ascii(String chuoi) {

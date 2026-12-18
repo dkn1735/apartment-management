@@ -701,6 +701,58 @@ class SchemaMigrationTest {
 						+ " (SELECT ma_ban_ghi FROM bang_ghi_chi_so ORDER BY ma_ban_ghi LIMIT 2)"));
 	}
 
+	// Spec 0039, AC-1: hai giá trị mới của kho tệp được nhận
+	@Test
+	@Transactional
+	void khoTepNhanMucDichVaLoaiVideoMoi() {
+		assertThat(this.jdbc.update(chenTep(Map.of("ma_tep", "'TLT90000001'", "muc_dich", "'Minh chứng sự cố'",
+				"loai_noi_dung", "'video/mp4'", "khoa_luu_tru", "'2026/12/mp4'"))))
+			.isEqualTo(1);
+		assertThat(this.jdbc.update(chenTep(Map.of("ma_tep", "'TLT90000002'", "muc_dich", "'Minh chứng sự cố'",
+				"loai_noi_dung", "'video/quicktime'", "khoa_luu_tru", "'2026/12/mov'"))))
+			.isEqualTo(1);
+	}
+
+	// Spec 0039, AC-1: bảng nối tep_dinh_kem
+	@Test
+	void v37DoiTepDinhKemThanhBangNoi() {
+		assertThat(this.jdbc.queryForList(
+				"SELECT column_name FROM information_schema.columns WHERE table_name = 'tep_dinh_kem'", String.class))
+			.contains("ma_tep_luu_tru")
+			.doesNotContain("ten_tep", "dinh_dang", "dung_luong_mb", "duong_dan_luu_tru");
+		assertThat(this.jdbc.queryForList("SELECT conname FROM pg_constraint WHERE conrelid = 'tep_dinh_kem'::regclass",
+				String.class))
+			.contains("fk_tdk_tep_luu_tru", "uq_tdk_tep_luu_tru", "chk_tep_vaitro", "chk_tep_xor")
+			.doesNotContain("chk_tep_dungluong");
+	}
+
+	@Test
+	@Transactional
+	void dbTuChoiTepDinhKemTroToiTepKhongCo() {
+		String ticket = chenPhieu();
+		assertViPham("23503", "fk_tdk_tep_luu_tru", () -> this.jdbc.update(chenTepDinhKem(ticket, "'TLT99999999'")));
+	}
+
+	@Test
+	@Transactional
+	void dbTuChoiHaiTepDinhKemChungMotTep() {
+		String ticket = chenPhieu();
+		this.jdbc.update(chenTep(Map.of("ma_tep", "'TLT90000001'", "muc_dich", "'Minh chứng sự cố'")));
+		this.jdbc.update(chenTepDinhKem(ticket, "'TLT90000001'"));
+		assertViPham("23505", "uq_tdk_tep_luu_tru", () -> this.jdbc.update(chenTepDinhKem(ticket, "'TLT90000001'")));
+	}
+
+	private String chenPhieu() {
+		return this.jdbc.queryForObject("""
+				INSERT INTO phieu_yeu_cau_ho_tro (phan_loai_su_co, tieu_de, mo_ta_chi_tiet)
+				VALUES ('Kỹ thuật', 'Tiêu đề thử', 'Mô tả thử cho tệp đính kèm') RETURNING ma_ticket""", String.class);
+	}
+
+	private static String chenTepDinhKem(String maTicket, String maTepLuuTru) {
+		return "INSERT INTO tep_dinh_kem (ma_ticket, vai_tro_tep, ma_tep_luu_tru) VALUES ('" + maTicket
+				+ "', 'Ảnh hiện trạng sự cố', " + maTepLuuTru + ")";
+	}
+
 	private static String chenTep(Map<String, String> doi) {
 		Map<String, String> cot = new LinkedHashMap<>();
 		cot.put("muc_dich", "'Ảnh chỉ số'");
@@ -834,15 +886,15 @@ class SchemaMigrationTest {
 	// AC-1, AC-3; spec 0009 thêm dang_nhap_sai_dinh_danh, spec 0028 thêm
 	// yeu_cau_thanh_toan_cong, spec 0031 thêm yeu_cau_dat_lai_ip,
 	// spec 0035 thêm canh_bao_ip_da_gui, spec 0037 thêm tom_tat_canh_bao_ip và
-	// canh_bao_ip_bi_bo
+	// canh_bao_ip_bi_bo, spec 0038 thêm lich_su_phieu_ho_tro
 	@Test
 	void flywayTaoDuNamMuoiLamBang() {
 		List<String> bang = tenCacBang();
-		assertThat(bang).hasSize(55)
+		assertThat(bang).hasSize(56)
 			.contains("quan_tri_vien", "nhan_vien_bao_ve", "phien_dang_nhap", "yeu_cau_dat_lai_mat_khau",
 					"dang_nhap_sai_dinh_danh", "dang_nhap_sai_ip", "phan_cong_toa_nha", "bac_gia_bieu_phi",
 					"yeu_cau_thanh_toan_cong", "yeu_cau_dat_lai_ip", "canh_bao_ip_da_gui", "tom_tat_canh_bao_ip",
-					"canh_bao_ip_bi_bo");
+					"canh_bao_ip_bi_bo", "lich_su_phieu_ho_tro");
 	}
 
 	// AC-3
@@ -866,14 +918,15 @@ class SchemaMigrationTest {
 	}
 
 	// AC-2, AC-4: 43 bảng có tiền tố (cả yêu cầu cổng của spec 0028, cảnh báo IP của
-	// 0035 và hàng chờ, thư tóm tắt của 0037), mỗi bảng một
+	// 0035, hàng chờ và thư tóm tắt của 0037, lịch sử phiếu hỗ trợ của 0038), mỗi bảng
+	// một
 	// sequence,
 	// cộng seq_phieu_thu của spec 0027
 	@Test
 	void moiBangCoTienToCoMotSequence() {
 		assertThat(
 				count("SELECT count(*) FROM pg_sequences WHERE schemaname = 'public' AND sequencename LIKE 'seq\\_%'"))
-			.isEqualTo(44);
+			.isEqualTo(45);
 	}
 
 	// AC-2: mục sửa 7, mọi cột khóa ngoại có index bắt đầu bằng nó
@@ -900,7 +953,7 @@ class SchemaMigrationTest {
 				"khu_vuc_dung_chung.ten_khu_vuc", "bieu_phi_dich_vu.ten_bieu_phi", "chi_tiet_khoan_phi.ten_khoan_muc",
 				"chi_tiet_khoan_phi.ghi_chu", "tien_ich_noi_khu.ten_tien_ich", "thiet_bi_ky_thuat.ten_thiet_bi",
 				"mau_checklist.ten_checklist", "hang_muc_checklist.ten_hang_muc_kiem_tra",
-				"ke_hoach_bao_tri.ten_ke_hoach", "tep_dinh_kem.ten_tep", "phieu_yeu_cau_ho_tro.tieu_de",
+				"ke_hoach_bao_tri.ten_ke_hoach", "phieu_yeu_cau_ho_tro.tieu_de", "phieu_yeu_cau_ho_tro.vi_tri",
 				"thong_bao_van_hanh.tieu_de", "dot_khao_sat.tieu_de", "can_ho.tien_ich_ly_do", "tep_luu_tru.ten_goc",
 				"giao_dich_thanh_toan.ghi_chu_doi_soat", "giao_dich_thanh_toan.ly_do_huy");
 	}

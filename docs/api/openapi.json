@@ -1083,6 +1083,105 @@
         }
       }
     },
+    "/api/v1/support-tickets" : {
+      "post" : {
+        "tags" : [ "Phiếu hỗ trợ" ],
+        "summary" : "Gửi phiếu yêu cầu hỗ trợ (API-UC06-01)",
+        "description" : "Cư dân gửi phiếu cho căn mình đang cư trú. Phiếu vào trạng thái Chờ tiếp nhận, mức ưu tiên Trung bình; trường lạ trong body (ví dụ mucDoUuTien) bị bỏ qua. Căn ngoài phạm vi trả 404. BQL của tòa nhận email báo sau khi lưu.\n\nVai trò được phép: CU_DAN",
+        "operationId" : "guiPhieu",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/GuiPhieuHoTroRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseChiTietPhieuHoTro"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Không đủ quyền (FORBIDDEN)",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default" : {
+            "description" : "Lỗi theo vỏ bọc chung",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/support-tickets/upload-attachment" : {
+      "post" : {
+        "tags" : [ "Phiếu hỗ trợ" ],
+        "summary" : "Tải tệp đính kèm lên (API-UC06-02)",
+        "description" : "Ảnh JPEG, PNG, WebP hoặc video MP4, MOV tới 20MB. Trả maTep (TLT) để gửi trong maTepDinhKem của phiếu; tệp không gắn vào phiếu nào bị xóa sau 24 giờ. Mỗi cư dân có tối đa 10 tệp chưa gắn; đủ thì 429 trước khi body được đọc.\n\nVai trò được phép: CU_DAN",
+        "operationId" : "taiTepLen",
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TaiTepPhieuHoTroBody"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseTepDaTaiLen"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Không đủ quyền (FORBIDDEN)",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default" : {
+            "description" : "Lỗi theo vỏ bọc chung",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/service-tariffs" : {
       "get" : {
         "tags" : [ "Biểu phí dịch vụ" ],
@@ -3709,6 +3808,134 @@
         }
       }
     },
+    "/api/v1/support-tickets/{maTicket}" : {
+      "get" : {
+        "tags" : [ "Phiếu hỗ trợ" ],
+        "summary" : "Chi tiết phiếu yêu cầu hỗ trợ (API-UC06-04)",
+        "description" : "Cư dân xem phiếu của căn đang cư trú; BQL và kỹ thuật xem phiếu của tòa được gán. Phiếu ngoài phạm vi, không tồn tại hoặc mã sai dạng đều trả 404.\n\nVai trò được phép: BAN_QUAN_LY, KY_THUAT, CU_DAN",
+        "operationId" : "chiTietPhieu",
+        "parameters" : [ {
+          "name" : "maTicket",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseChiTietPhieuHoTro"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Không đủ quyền (FORBIDDEN)",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default" : {
+            "description" : "Lỗi theo vỏ bọc chung",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/support-tickets/{maTicket}/attachments/{maTep}" : {
+      "get" : {
+        "tags" : [ "Phiếu hỗ trợ" ],
+        "summary" : "Xem tệp đính kèm của phiếu",
+        "description" : "Cư dân của căn, BQL và kỹ thuật của tòa. Không bọc ApiResponse, không hỗ trợ Range.\n\nVai trò được phép: BAN_QUAN_LY, KY_THUAT, CU_DAN",
+        "operationId" : "xemTep",
+        "parameters" : [ {
+          "name" : "maTicket",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "maTep",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "image/jpeg" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "binary"
+                }
+              },
+              "image/png" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "binary"
+                }
+              },
+              "image/webp" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "binary"
+                }
+              },
+              "video/mp4" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "binary"
+                }
+              },
+              "video/quicktime" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "binary"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Không đủ quyền (FORBIDDEN)",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default" : {
+            "description" : "Lỗi theo vỏ bọc chung",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/service-tariffs/history" : {
       "get" : {
         "tags" : [ "Biểu phí dịch vụ" ],
@@ -3744,6 +3971,115 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/ApiResponsePageResponsePhienBanBieuPhiResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Không đủ quyền (FORBIDDEN)",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default" : {
+            "description" : "Lỗi theo vỏ bọc chung",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/resident/support-tickets" : {
+      "get" : {
+        "tags" : [ "Phiếu hỗ trợ" ],
+        "summary" : "Danh sách phiếu của căn (API-UC06-03)",
+        "description" : "Mọi phiếu của các căn người gọi đang cư trú, kể cả phiếu người nhà đã gửi; mới nhất trước, sắp xếp cố định. Bỏ trống trangThai là Tất cả. maCanHo ngoài phạm vi trả 404.\n\nVai trò được phép: CU_DAN",
+        "operationId" : "danhSachPhieuCuaCan",
+        "parameters" : [ {
+          "name" : "maCanHo",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "trangThai",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "page",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "size",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponsePageResponseTomTatPhieuHoTro"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Không đủ quyền (FORBIDDEN)",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default" : {
+            "description" : "Lỗi theo vỏ bọc chung",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/resident/support-tickets/apartments" : {
+      "get" : {
+        "tags" : [ "Phiếu hỗ trợ" ],
+        "summary" : "Căn của tôi để gửi phiếu",
+        "description" : "Các căn người gọi đang cư trú hôm nay, mã tăng dần; rỗng khi không còn cư trú.\n\nVai trò được phép: CU_DAN",
+        "operationId" : "canCuaToi",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseListString"
                 }
               }
             }
@@ -5531,6 +5867,47 @@
         }
       }
     },
+    "/api/v1/support-tickets/upload-attachment/{maTep}" : {
+      "delete" : {
+        "tags" : [ "Phiếu hỗ trợ" ],
+        "summary" : "Bỏ tệp đính kèm chưa gửi",
+        "description" : "Luôn trả 204 khi mã đúng dạng TLT, kể cả khi tệp không có, đã gắn hoặc của người khác (không xóa gì).\n\nVai trò được phép: CU_DAN",
+        "operationId" : "boTep",
+        "parameters" : [ {
+          "name" : "maTep",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          },
+          "403" : {
+            "description" : "Không đủ quyền (FORBIDDEN)",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default" : {
+            "description" : "Lỗi theo vỏ bọc chung",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/ip-counters/{loai}" : {
       "delete" : {
         "tags" : [ "IP bị chặn" ],
@@ -6900,6 +7277,233 @@
         },
         "required" : [ "loaiPhuongTien", "maCanHo", "maCuDanSoHuu" ]
       },
+      "GuiPhieuHoTroRequest" : {
+        "type" : "object",
+        "properties" : {
+          "maCanHo" : {
+            "type" : "string",
+            "example" : "A-0101"
+          },
+          "phanLoaiSuCo" : {
+            "type" : "string",
+            "enum" : [ "Kỹ thuật", "An ninh", "Vệ sinh", "Dịch vụ" ]
+          },
+          "tieuDe" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 5
+          },
+          "moTaChiTiet" : {
+            "type" : "string",
+            "maxLength" : 4000,
+            "minLength" : 10
+          },
+          "viTri" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 200
+          },
+          "maTepDinhKem" : {
+            "type" : [ "array", "null" ],
+            "description" : "Mã TLT từ upload-attachment, tối đa 5",
+            "items" : {
+              "type" : "string",
+              "example" : "TLT00000001"
+            },
+            "maxItems" : 5
+          }
+        },
+        "required" : [ "maCanHo", "moTaChiTiet", "phanLoaiSuCo", "tieuDe" ]
+      },
+      "ApiResponseChiTietPhieuHoTro" : {
+        "type" : "object",
+        "properties" : {
+          "success" : {
+            "type" : "boolean"
+          },
+          "code" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/ChiTietPhieuHoTro"
+          },
+          "timestamp" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "BuocDongThoiGian" : {
+        "type" : "object",
+        "properties" : {
+          "trangThai" : {
+            "type" : "string"
+          },
+          "thoiDiem" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "nguoiThucHien" : {
+            "type" : "string",
+            "description" : "Nhãn vai trò, không phải tên nhân viên"
+          },
+          "ghiChu" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "nguoiThucHien", "thoiDiem", "trangThai" ]
+      },
+      "ChiTietPhieuHoTro" : {
+        "type" : "object",
+        "properties" : {
+          "maTicket" : {
+            "type" : "string"
+          },
+          "maCanHo" : {
+            "type" : "string"
+          },
+          "maToaNha" : {
+            "type" : "string"
+          },
+          "phanLoaiSuCo" : {
+            "type" : "string"
+          },
+          "tieuDe" : {
+            "type" : "string"
+          },
+          "moTaChiTiet" : {
+            "type" : "string"
+          },
+          "viTri" : {
+            "type" : [ "string", "null" ]
+          },
+          "trangThai" : {
+            "type" : "string"
+          },
+          "mucDoUuTien" : {
+            "type" : "string"
+          },
+          "thoiGianGui" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "nguoiGui" : {
+            "type" : [ "string", "null" ]
+          },
+          "kyThuatVien" : {
+            "type" : [ "string", "null" ]
+          },
+          "hanHoanThanhSla" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "thoiGianHoanThanh" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "ketQuaTuanThuSla" : {
+            "type" : [ "string", "null" ]
+          },
+          "lyDoTuChoiHoacTamHoan" : {
+            "type" : [ "string", "null" ]
+          },
+          "ketQuaNghiemThu" : {
+            "type" : [ "string", "null" ]
+          },
+          "dongThoiGian" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/BuocDongThoiGian"
+            }
+          },
+          "tepDinhKem" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TepDinhKemPhieu"
+            }
+          }
+        },
+        "required" : [ "dongThoiGian", "maCanHo", "maTicket", "maToaNha", "moTaChiTiet", "mucDoUuTien", "phanLoaiSuCo", "tepDinhKem", "thoiGianGui", "tieuDe", "trangThai" ]
+      },
+      "TepDinhKemPhieu" : {
+        "type" : "object",
+        "properties" : {
+          "maTep" : {
+            "type" : "string",
+            "example" : "TEP00000001"
+          },
+          "tenGoc" : {
+            "type" : [ "string", "null" ]
+          },
+          "loaiNoiDung" : {
+            "type" : "string",
+            "enum" : [ "image/jpeg", "image/png", "image/webp", "video/mp4", "video/quicktime" ]
+          },
+          "dungLuongByte" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "dungLuongByte", "loaiNoiDung", "maTep" ]
+      },
+      "TaiTepPhieuHoTroBody" : {
+        "type" : "object",
+        "properties" : {
+          "tep" : {
+            "type" : "string",
+            "format" : "binary",
+            "description" : "Ảnh JPEG, PNG, WebP hoặc video MP4, MOV tới 20MB"
+          }
+        },
+        "required" : [ "tep" ]
+      },
+      "ApiResponseTepDaTaiLen" : {
+        "type" : "object",
+        "properties" : {
+          "success" : {
+            "type" : "boolean"
+          },
+          "code" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/TepDaTaiLen"
+          },
+          "timestamp" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "TepDaTaiLen" : {
+        "type" : "object",
+        "properties" : {
+          "maTep" : {
+            "type" : "string",
+            "example" : "TLT00000001"
+          },
+          "loaiNoiDung" : {
+            "type" : "string",
+            "enum" : [ "image/jpeg", "image/png", "image/webp", "video/mp4", "video/quicktime" ]
+          },
+          "dungLuongByte" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "taiLuc" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "dungLuongByte", "loaiNoiDung", "maTep", "taiLuc" ]
+      },
       "Bac" : {
         "type" : "object",
         "properties" : {
@@ -7581,50 +8185,6 @@
           }
         },
         "required" : [ "chiSoHienTai", "kyGhiChiSo", "maDongHo" ]
-      },
-      "ApiResponseTepDaTaiLen" : {
-        "type" : "object",
-        "properties" : {
-          "success" : {
-            "type" : "boolean"
-          },
-          "code" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "message" : {
-            "type" : "string"
-          },
-          "data" : {
-            "$ref" : "#/components/schemas/TepDaTaiLen"
-          },
-          "timestamp" : {
-            "type" : "string",
-            "format" : "date-time"
-          }
-        }
-      },
-      "TepDaTaiLen" : {
-        "type" : "object",
-        "properties" : {
-          "maTep" : {
-            "type" : "string",
-            "example" : "TLT00000001"
-          },
-          "loaiNoiDung" : {
-            "type" : "string",
-            "enum" : [ "image/jpeg", "image/png", "image/webp" ]
-          },
-          "dungLuongByte" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "taiLuc" : {
-            "type" : "string",
-            "format" : "date-time"
-          }
-        },
-        "required" : [ "dungLuongByte", "loaiNoiDung", "maTep", "taiLuc" ]
       },
       "BaoSuCoRequest" : {
         "type" : "object",
@@ -8728,6 +9288,113 @@
           }
         },
         "required" : [ "items", "page", "size", "totalItems", "totalPages" ]
+      },
+      "ApiResponsePageResponseTomTatPhieuHoTro" : {
+        "type" : "object",
+        "properties" : {
+          "success" : {
+            "type" : "boolean"
+          },
+          "code" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/PageResponseTomTatPhieuHoTro"
+          },
+          "timestamp" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "PageResponseTomTatPhieuHoTro" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TomTatPhieuHoTro"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "totalItems" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "items", "page", "size", "totalItems", "totalPages" ]
+      },
+      "TomTatPhieuHoTro" : {
+        "type" : "object",
+        "properties" : {
+          "maTicket" : {
+            "type" : "string"
+          },
+          "maCanHo" : {
+            "type" : "string"
+          },
+          "phanLoaiSuCo" : {
+            "type" : "string"
+          },
+          "tieuDe" : {
+            "type" : "string"
+          },
+          "trangThai" : {
+            "type" : "string"
+          },
+          "mucDoUuTien" : {
+            "type" : "string"
+          },
+          "thoiGianGui" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "nguoiGui" : {
+            "type" : [ "string", "null" ],
+            "description" : "Họ tên người gửi; null với dữ liệu cũ không có người gửi"
+          }
+        },
+        "required" : [ "maCanHo", "maTicket", "mucDoUuTien", "phanLoaiSuCo", "thoiGianGui", "tieuDe", "trangThai" ]
+      },
+      "ApiResponseListString" : {
+        "type" : "object",
+        "properties" : {
+          "success" : {
+            "type" : "boolean"
+          },
+          "code" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "data" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "timestamp" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
       },
       "ApiResponsePhiCanTra" : {
         "type" : "object",

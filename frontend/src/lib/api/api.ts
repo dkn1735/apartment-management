@@ -111,24 +111,32 @@ export async function apiTep(request: Promise<FetchResult<Blob>>): Promise<Blob>
   throw loiTuResponse(result);
 }
 
-/** Nhánh lỗi dùng chung: vỏ bọc lỗi thành {@link ApiError}, còn lại là `BACKEND_UNAVAILABLE`. */
+/** Nhánh lỗi dùng chung của `api` và `apiTep`. */
 function loiTuResponse(result: FetchResult<unknown>): ApiError {
   const { response } = result;
-  if (isErrorEnvelope(result.error)) {
-    const body = result.error;
+  return taoApiError(response.status, result.error, (ten) => response.headers.get(ten));
+}
+
+/**
+ * Vỏ bọc lỗi thành {@link ApiError}, còn lại là `BACKEND_UNAVAILABLE`. Dùng chung với lời gọi XHR của
+ * `taiTepPhieuHoTro` (spec 0039, AC-12), nên nhận body đã parse (hoặc `undefined`) và hàm đọc header.
+ */
+export function taoApiError(status: number, body: unknown, docHeader: (ten: string) => string | null): ApiError {
+  if (isErrorEnvelope(body)) {
     return new ApiError({
-      status: response.status,
+      status,
       errorCode: body.errorCode ?? "INTERNAL_ERROR",
       message: body.message ?? "Hệ thống gặp lỗi, vui lòng thử lại sau",
       errors: body.errors,
-      requestId: body.requestId ?? response.headers.get("X-Request-Id") ?? undefined,
-      retryAfter: docRetryAfter(response.headers.get("Retry-After")),
+      requestId: body.requestId ?? docHeader("X-Request-Id") ?? undefined,
+      retryAfter: docRetryAfter(docHeader("Retry-After")),
     });
   }
-  return backendUnavailable(response.status, response.headers.get("X-Request-Id") ?? undefined);
+  return backendUnavailable(status, docHeader("X-Request-Id") ?? undefined);
 }
 
-function backendUnavailable(status: number, requestId?: string): ApiError {
+/** Lỗi mất mạng hay backend không trả vỏ bọc (`status` 0 khi chưa có response). */
+export function backendUnavailable(status: number, requestId?: string): ApiError {
   return new ApiError({
     status,
     errorCode: "BACKEND_UNAVAILABLE",

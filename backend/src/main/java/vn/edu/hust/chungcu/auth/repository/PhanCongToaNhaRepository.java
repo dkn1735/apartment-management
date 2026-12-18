@@ -81,6 +81,20 @@ public class PhanCongToaNhaRepository {
 	}
 
 	/**
+	 * Email của nhân viên BQL đang hoạt động được gán tòa, tăng dần, không trùng (spec
+	 * 0038, AC-4). Bỏ tài khoản không có email.
+	 */
+	public List<String> emailBqlHoatDongCuaToa(String maToaNha) {
+		return this.jdbc.sql("""
+				SELECT DISTINCT n.email
+				FROM phan_cong_toa_nha p
+				JOIN nhan_vien_bql b ON b.ma_nguoi_dung = p.ma_nguoi_dung
+				JOIN nguoi_dung_he_thong n ON n.ma_nguoi_dung = p.ma_nguoi_dung
+				WHERE p.ma_toa_nha = :toa AND n.trang_thai_tai_khoan = 'Hoạt động' AND n.email IS NOT NULL
+				ORDER BY n.email""").param("toa", maToaNha).query(String.class).list();
+	}
+
+	/**
 	 * Nhân viên của tòa: có dòng phân công và đang có ít nhất một vai trò theo tòa, theo
 	 * họ tên rồi mã (AC-12). Nối trong với ba bảng vai trò nên dòng mồ côi không hiện.
 	 */

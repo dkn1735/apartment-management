@@ -2,6 +2,7 @@ package vn.edu.hust.chungcu.common.tep;
 
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -62,6 +63,41 @@ class TepRepository {
 			.param("ma", maTep)
 			.query((rs, rowNum) -> new TepDong(rs.getString("loai_noi_dung"), rs.getLong("dung_luong_byte"),
 					rs.getString("khoa_luu_tru")))
+			.optional();
+	}
+
+	/** Số tệp chưa gắn của một người theo mục đích (kể cả dòng quá hạn chưa dọn). */
+	int demChuaGan(String maNguoiTai, String mucDich) {
+		return this.jdbc.sql(
+				"SELECT count(*) FROM tep_luu_tru WHERE ma_nguoi_tai = :nguoi AND muc_dich = :mucDich AND gan_luc IS NULL")
+			.param("nguoi", maNguoiTai)
+			.param("mucDich", mucDich)
+			.query(Integer.class)
+			.single();
+	}
+
+	List<ThongTinTep> thongTin(Collection<String> maTep) {
+		return this.jdbc.sql("""
+				SELECT ma_tep, ten_goc, loai_noi_dung, dung_luong_byte FROM tep_luu_tru WHERE ma_tep IN (:ma)""")
+			.param("ma", maTep)
+			.query((rs, rowNum) -> new ThongTinTep(rs.getString("ma_tep"), rs.getString("ten_goc"),
+					rs.getString("loai_noi_dung"), rs.getLong("dung_luong_byte")))
+			.list();
+	}
+
+	/**
+	 * Xóa tệp chưa gắn của chính người tải, đúng mục đích; trả khóa lưu trữ của dòng đã
+	 * xóa.
+	 */
+	Optional<String> xoaChuaGanCua(String maTep, String mucDich, String maNguoiTai) {
+		return this.jdbc.sql("""
+				DELETE FROM tep_luu_tru
+				WHERE ma_tep = :ma AND muc_dich = :mucDich AND ma_nguoi_tai = :nguoi AND gan_luc IS NULL
+				RETURNING khoa_luu_tru""")
+			.param("ma", maTep)
+			.param("mucDich", mucDich)
+			.param("nguoi", maNguoiTai)
+			.query(String.class)
 			.optional();
 	}
 

@@ -9,7 +9,10 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.Collection;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.io.InputStreamResource;
@@ -60,7 +63,7 @@ public class TepService {
 		if (dau.length == 0) {
 			throw TepLoi.rong();
 		}
-		LoaiTep loai = LoaiTep.tuByteDau(dau).filter(mucDich::nhan).orElseThrow(TepLoi::loaiKhongHoTro);
+		LoaiTep loai = LoaiTep.tuByteDau(dau).filter(mucDich::nhan).orElseThrow(() -> TepLoi.loaiKhongHoTro(mucDich));
 		Instant bayGio = Instant.now(this.clock);
 		String khoa = NAM_THANG.format(bayGio.atZone(this.muiGio)) + "/" + UUID.randomUUID();
 		DemVaBam dem = new DemVaBam(new SequenceInputStream(new ByteArrayInputStream(dau), noiDung),
@@ -79,8 +82,48 @@ public class TepService {
 	 */
 	@Transactional(propagation = Propagation.MANDATORY)
 	public void gan(String maTep, MucDichTep mucDich, String maNguoiGoi) {
-		if (this.repository.gan(maTep, mucDich.giaTri(), maNguoiGoi, Instant.now(this.clock)) != 1) {
+		if (!ganNeuDuoc(maTep, mucDich, maNguoiGoi)) {
 			throw TepLoi.khongGanDuoc();
+		}
+	}
+
+	/**
+	 * Như {@link #gan} nhưng trả {@code false} thay vì ném lỗi, để người gọi gom mọi mã
+	 * hỏng trước khi báo (spec 0039, AC-4).
+	 */
+	@Transactional(propagation = Propagation.MANDATORY)
+	public boolean ganNeuDuoc(String maTep, MucDichTep mucDich, String maNguoiGoi) {
+		return this.repository.gan(maTep, mucDich.giaTri(), maNguoiGoi, Instant.now(this.clock)) == 1;
+	}
+
+	/**
+	 * Ném 429 khi người tải đã đủ số tệp chưa gắn của mục đích. Phân hệ gọi một lần,
+	 * trước khi đọc body; {@link #taiLen} không đếm lại (spec 0039, AC-4).
+	 */
+	public void kiemConChoTai(MucDichTep mucDich, String maNguoiTai) {
+		int toiDa = mucDich.toiDaChuaGan();
+		if (toiDa > 0 && this.repository.demChuaGan(maNguoiTai, mucDich.giaTri()) >= toiDa) {
+			throw TepLoi.quaNhieuChuaGan();
+		}
+	}
+
+	/** Thông tin các tệp theo mã, đọc trong transaction của người gọi. */
+	public Map<String, ThongTinTep> thongTin(Collection<String> maTep) {
+		if (maTep.isEmpty()) {
+			return Map.of();
+		}
+		return this.repository.thongTin(maTep).stream().collect(Collectors.toMap(ThongTinTep::maTep, t -> t));
+	}
+
+	/**
+	 * Xóa tệp chưa gắn của chính người tải; mọi ca khác không làm gì (spec 0039, AC-4).
+	 * Xóa dòng trong transaction ngắn riêng, commit rồi mới xóa nội dung trên đĩa.
+	 */
+	public void xoaChuaGanCuaToi(String maTep, MucDichTep mucDich, String maNguoiTai) {
+		String khoa = this.giaoDich
+			.execute(status -> this.repository.xoaChuaGanCua(maTep, mucDich.giaTri(), maNguoiTai).orElse(null));
+		if (khoa != null) {
+			xoaBo(khoa);
 		}
 	}
 

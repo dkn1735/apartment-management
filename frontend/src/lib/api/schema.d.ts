@@ -358,6 +358,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/support-tickets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Gửi phiếu yêu cầu hỗ trợ (API-UC06-01)
+         * @description Cư dân gửi phiếu cho căn mình đang cư trú. Phiếu vào trạng thái Chờ tiếp nhận, mức ưu tiên Trung bình; trường lạ trong body (ví dụ mucDoUuTien) bị bỏ qua. Căn ngoài phạm vi trả 404. BQL của tòa nhận email báo sau khi lưu.
+         *
+         *     Vai trò được phép: CU_DAN
+         */
+        post: operations["guiPhieu"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/support-tickets/upload-attachment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Tải tệp đính kèm lên (API-UC06-02)
+         * @description Ảnh JPEG, PNG, WebP hoặc video MP4, MOV tới 20MB. Trả maTep (TLT) để gửi trong maTepDinhKem của phiếu; tệp không gắn vào phiếu nào bị xóa sau 24 giờ. Mỗi cư dân có tối đa 10 tệp chưa gắn; đủ thì 429 trước khi body được đọc.
+         *
+         *     Vai trò được phép: CU_DAN
+         */
+        post: operations["taiTepLen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/service-tariffs": {
         parameters: {
             query?: never;
@@ -1196,6 +1240,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/support-tickets/{maTicket}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Chi tiết phiếu yêu cầu hỗ trợ (API-UC06-04)
+         * @description Cư dân xem phiếu của căn đang cư trú; BQL và kỹ thuật xem phiếu của tòa được gán. Phiếu ngoài phạm vi, không tồn tại hoặc mã sai dạng đều trả 404.
+         *
+         *     Vai trò được phép: BAN_QUAN_LY, KY_THUAT, CU_DAN
+         */
+        get: operations["chiTietPhieu"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/support-tickets/{maTicket}/attachments/{maTep}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Xem tệp đính kèm của phiếu
+         * @description Cư dân của căn, BQL và kỹ thuật của tòa. Không bọc ApiResponse, không hỗ trợ Range.
+         *
+         *     Vai trò được phép: BAN_QUAN_LY, KY_THUAT, CU_DAN
+         */
+        get: operations["xemTep"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/service-tariffs/history": {
         parameters: {
             query?: never;
@@ -1210,6 +1298,50 @@ export interface paths {
          *     Vai trò được phép: BAN_QUAN_LY, KE_TOAN
          */
         get: operations["lichSu"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/resident/support-tickets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Danh sách phiếu của căn (API-UC06-03)
+         * @description Mọi phiếu của các căn người gọi đang cư trú, kể cả phiếu người nhà đã gửi; mới nhất trước, sắp xếp cố định. Bỏ trống trangThai là Tất cả. maCanHo ngoài phạm vi trả 404.
+         *
+         *     Vai trò được phép: CU_DAN
+         */
+        get: operations["danhSachPhieuCuaCan"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/resident/support-tickets/apartments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Căn của tôi để gửi phiếu
+         * @description Các căn người gọi đang cư trú hôm nay, mã tăng dần; rỗng khi không còn cư trú.
+         *
+         *     Vai trò được phép: CU_DAN
+         */
+        get: operations["canCuaToi"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1808,6 +1940,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/support-tickets/upload-attachment/{maTep}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Bỏ tệp đính kèm chưa gửi
+         * @description Luôn trả 204 khi mã đúng dạng TLT, kể cả khi tệp không có, đã gắn hoặc của người khác (không xóa gì).
+         *
+         *     Vai trò được phép: CU_DAN
+         */
+        delete: operations["boTep"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ip-counters/{loai}": {
         parameters: {
             query?: never;
@@ -2391,6 +2545,93 @@ export interface components {
             bienSo?: string | null;
             nhanHieuMauSac?: string | null;
         };
+        GuiPhieuHoTroRequest: {
+            /** @example A-0101 */
+            maCanHo: string;
+            /** @enum {string} */
+            phanLoaiSuCo: "Kỹ thuật" | "An ninh" | "Vệ sinh" | "Dịch vụ";
+            tieuDe: string;
+            moTaChiTiet: string;
+            viTri?: string | null;
+            /** @description Mã TLT từ upload-attachment, tối đa 5 */
+            maTepDinhKem?: string[] | null;
+        };
+        ApiResponseChiTietPhieuHoTro: {
+            success?: boolean;
+            /** Format: int32 */
+            code?: number;
+            message?: string;
+            data?: components["schemas"]["ChiTietPhieuHoTro"];
+            /** Format: date-time */
+            timestamp?: string;
+        };
+        BuocDongThoiGian: {
+            trangThai: string;
+            /** Format: date-time */
+            thoiDiem: string;
+            /** @description Nhãn vai trò, không phải tên nhân viên */
+            nguoiThucHien: string;
+            ghiChu?: string | null;
+        };
+        ChiTietPhieuHoTro: {
+            maTicket: string;
+            maCanHo: string;
+            maToaNha: string;
+            phanLoaiSuCo: string;
+            tieuDe: string;
+            moTaChiTiet: string;
+            viTri?: string | null;
+            trangThai: string;
+            mucDoUuTien: string;
+            /** Format: date-time */
+            thoiGianGui: string;
+            nguoiGui?: string | null;
+            kyThuatVien?: string | null;
+            /** Format: date-time */
+            hanHoanThanhSla?: string | null;
+            /** Format: date-time */
+            thoiGianHoanThanh?: string | null;
+            ketQuaTuanThuSla?: string | null;
+            lyDoTuChoiHoacTamHoan?: string | null;
+            ketQuaNghiemThu?: string | null;
+            dongThoiGian: components["schemas"]["BuocDongThoiGian"][];
+            tepDinhKem: components["schemas"]["TepDinhKemPhieu"][];
+        };
+        TepDinhKemPhieu: {
+            /** @example TEP00000001 */
+            maTep: string;
+            tenGoc?: string | null;
+            /** @enum {string} */
+            loaiNoiDung: "image/jpeg" | "image/png" | "image/webp" | "video/mp4" | "video/quicktime";
+            /** Format: int64 */
+            dungLuongByte: number;
+        };
+        TaiTepPhieuHoTroBody: {
+            /**
+             * Format: binary
+             * @description Ảnh JPEG, PNG, WebP hoặc video MP4, MOV tới 20MB
+             */
+            tep: string;
+        };
+        ApiResponseTepDaTaiLen: {
+            success?: boolean;
+            /** Format: int32 */
+            code?: number;
+            message?: string;
+            data?: components["schemas"]["TepDaTaiLen"];
+            /** Format: date-time */
+            timestamp?: string;
+        };
+        TepDaTaiLen: {
+            /** @example TLT00000001 */
+            maTep: string;
+            /** @enum {string} */
+            loaiNoiDung: "image/jpeg" | "image/png" | "image/webp" | "video/mp4" | "video/quicktime";
+            /** Format: int64 */
+            dungLuongByte: number;
+            /** Format: date-time */
+            taiLuc: string;
+        };
         Bac: {
             /** Format: int32 */
             denMuc?: number | null;
@@ -2684,25 +2925,6 @@ export interface components {
              * @example TLT00000001
              */
             maTepAnh?: string | null;
-        };
-        ApiResponseTepDaTaiLen: {
-            success?: boolean;
-            /** Format: int32 */
-            code?: number;
-            message?: string;
-            data?: components["schemas"]["TepDaTaiLen"];
-            /** Format: date-time */
-            timestamp?: string;
-        };
-        TepDaTaiLen: {
-            /** @example TLT00000001 */
-            maTep: string;
-            /** @enum {string} */
-            loaiNoiDung: "image/jpeg" | "image/png" | "image/webp";
-            /** Format: int64 */
-            dungLuongByte: number;
-            /** Format: date-time */
-            taiLuc: string;
         };
         BaoSuCoRequest: {
             maDongHo: string;
@@ -3172,6 +3394,47 @@ export interface components {
             totalItems: number;
             /** Format: int32 */
             totalPages: number;
+        };
+        ApiResponsePageResponseTomTatPhieuHoTro: {
+            success?: boolean;
+            /** Format: int32 */
+            code?: number;
+            message?: string;
+            data?: components["schemas"]["PageResponseTomTatPhieuHoTro"];
+            /** Format: date-time */
+            timestamp?: string;
+        };
+        PageResponseTomTatPhieuHoTro: {
+            items: components["schemas"]["TomTatPhieuHoTro"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalItems: number;
+            /** Format: int32 */
+            totalPages: number;
+        };
+        TomTatPhieuHoTro: {
+            maTicket: string;
+            maCanHo: string;
+            phanLoaiSuCo: string;
+            tieuDe: string;
+            trangThai: string;
+            mucDoUuTien: string;
+            /** Format: date-time */
+            thoiGianGui: string;
+            /** @description Họ tên người gửi; null với dữ liệu cũ không có người gửi */
+            nguoiGui?: string | null;
+        };
+        ApiResponseListString: {
+            success?: boolean;
+            /** Format: int32 */
+            code?: number;
+            message?: string;
+            data?: string[];
+            /** Format: date-time */
+            timestamp?: string;
         };
         ApiResponsePhiCanTra: {
             success?: boolean;
@@ -4951,6 +5214,90 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponsePhuongTienResponse"];
+                };
+            };
+            /** @description Không đủ quyền (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Lỗi theo vỏ bọc chung */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    guiPhieu: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GuiPhieuHoTroRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseChiTietPhieuHoTro"];
+                };
+            };
+            /** @description Không đủ quyền (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Lỗi theo vỏ bọc chung */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    taiTepLen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": components["schemas"]["TaiTepPhieuHoTroBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseTepDaTaiLen"];
                 };
             };
             /** @description Không đủ quyền (FORBIDDEN) */
@@ -6860,6 +7207,91 @@ export interface operations {
             };
         };
     };
+    chiTietPhieu: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                maTicket: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseChiTietPhieuHoTro"];
+                };
+            };
+            /** @description Không đủ quyền (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Lỗi theo vỏ bọc chung */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    xemTep: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                maTicket: string;
+                maTep: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                    "image/png": string;
+                    "image/webp": string;
+                    "video/mp4": string;
+                    "video/quicktime": string;
+                };
+            };
+            /** @description Không đủ quyền (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Lỗi theo vỏ bọc chung */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     lichSu: {
         parameters: {
             query?: {
@@ -6880,6 +7312,87 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponsePageResponsePhienBanBieuPhiResponse"];
+                };
+            };
+            /** @description Không đủ quyền (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Lỗi theo vỏ bọc chung */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    danhSachPhieuCuaCan: {
+        parameters: {
+            query?: {
+                maCanHo?: string;
+                trangThai?: string;
+                page?: string;
+                size?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponsePageResponseTomTatPhieuHoTro"];
+                };
+            };
+            /** @description Không đủ quyền (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Lỗi theo vỏ bọc chung */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    canCuaToi: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListString"];
                 };
             };
             /** @description Không đủ quyền (FORBIDDEN) */
@@ -8032,6 +8545,44 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["ApiResponseDongHoCanHoResponse"];
                 };
+            };
+            /** @description Không đủ quyền (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Lỗi theo vỏ bọc chung */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    boTep: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                maTep: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Không đủ quyền (FORBIDDEN) */
             403: {
