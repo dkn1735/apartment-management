@@ -57,7 +57,7 @@ Tài liệu nguồn: `sql/database_schema_quan_ly_chung_cu.sql` (38 bảng) và 
 | 42  | Công tắc riêng cho thư tóm tắt cảnh báo IP | Slice 38 | done |
 | 43  | Nâng trần hoặc gộp thư cảnh báo IP theo đợt | Slice 39 | done |
 | 44  | Thu hẹp phạm vi tài khoản của BQL theo tòa | Slice 40 | in-progress |
-| 45  | Ô lọc Tòa cho Admin trên `/tai-khoan` | Slice 41 | planned |
+| 45  | Ô lọc Tòa cho Admin trên `/tai-khoan` | Slice 41 | in-progress |
 
 ## Foundations
 
@@ -889,14 +889,23 @@ spec [0042](../specs/0042-pham-vi-tai-khoan-bql-toa/index.md) · từ Deferred (
 
 ## Slice 41: Ô lọc Tòa cho Admin trên `/tai-khoan`
 
-### 45. Ô lọc Tòa cho Admin trên `/tai-khoan` · planned · needs a decision
+### 45. Ô lọc Tòa cho Admin trên `/tai-khoan` · in-progress
 
 Tính năng 44 đã thêm bộ lọc `maToaNha` và `chuaCoHoSo` trên API cho cả Admin, nhưng ô lọc Tòa trên giao diện chỉ hiện với BQL, vì danh sách tòa lấy từ `GET /api/v1/buildings` mà Admin không gọi được (spec 0042, AC-11). Tính năng này cho Admin cũng có ô lọc Tòa. Cần chốt: mở `GET /api/v1/buildings` cho Admin (Admin thấy mọi tòa) hay trả danh sách tòa kèm trang tài khoản; nếu mở endpoint thì Admin có được thấy thêm gì khác ở trang tòa nhà không, và ma trận `muc-chuc-nang.ts` có đổi không.
 **Done when:** Admin thấy ô chọn có nhãn "Tòa" trên `/tai-khoan` với "Tất cả", mọi tòa và "Chưa có hồ sơ", lựa chọn nằm trên URL và về trang 1 như của BQL; phạm vi và luật của BQL theo spec 0042 giữ nguyên; Admin không được thêm quyền ghi nào mới; `PhanQuyenCoverageTest` vẫn xanh; đạt WCAG AA.
 
 từ Deferred (spec [0042](../specs/0042-pham-vi-tai-khoan-bql-toa/index.md) Follow-up)
 
-- [ ] Design it (spec): `/architect ô lọc tòa cho admin trên /tai-khoan`
+spec [0043](../specs/0043-o-loc-toa-admin-tai-khoan.md)
+
+- [x] Design it (spec): `/architect ô lọc tòa cho admin trên /tai-khoan`
+- [ ] Build backend: `/develop ô lọc tòa cho admin trên /tai-khoan backend`
+  - [ ] Endpoint `GET /api/v1/accounts/building-options` chỉ Admin, sắp theo tên, test phân quyền và không hồi quy, OpenAPI (AC-1, AC-2, AC-3, AC-10)
+- [ ] Verify backend: `/check verify ô lọc tòa cho admin trên /tai-khoan backend`
+- [ ] Build frontend: `/develop ô lọc tòa cho admin trên /tai-khoan frontend`
+  - [ ] Ô Tòa cho Admin: nguồn theo vai trò, dòng gợi ý, lựa chọn tạm, lỗi tải, test Vitest, bàn phím và tương phản (AC-4, AC-5, AC-6, AC-7, AC-8, AC-9, AC-10)
+- [ ] Verify it: `/check verify ô lọc tòa cho admin trên /tai-khoan`
+- [ ] Test it: `/test ô lọc tòa cho admin trên /tai-khoan`
 
 ## Deferred
 
@@ -926,6 +935,7 @@ Ngoài phạm vi đợt này, ghi lại để kế hoạch trung thực. Mỗi p
 - **UC10 Thông báo & truyền thông**: soạn, phát hành, lượt đọc (5 API) · needs a decision
 - **UC11 Khảo sát & biểu quyết**: đợt khảo sát, nộp phiếu, kết quả (6 API) · needs a decision
 - **UC12 Báo cáo & thống kê**: KPI, báo cáo, xuất file nền (5 API) · needs a decision
+- **Lọc nhân viên theo tòa phụ trách trên `/tai-khoan`**: bộ lọc riêng (ví dụ `maToaNhaPhuTrach` đọc `phan_cong_toa_nha`) nếu Admin thường cần tìm nhân viên theo tòa; ô "Tòa" hiện chỉ lọc theo hồ sơ cư trú · needs a decision · from spec 0043
 - **Ẩn cư dân cũ khỏi danh sách tài khoản của tòa**: mặc định ẩn cư dân chỉ còn hồ sơ `Hết hiệu lực` quá lâu, nếu danh sách mỗi tòa dài quá · needs a decision · from spec 0042
 - **Phạm vi tòa riêng theo từng vai trò**: người vừa có vai trò toàn khu (BQT, kế toán) vừa có vai trò theo tòa chỉ ghi được ở tòa được gán; phải đổi `PhamViTruyCap` và các chỗ kiểm phạm vi · needs a decision · from spec 0022
 - **Sửa và xóa tòa nhà, tầng**: sửa tên, địa chỉ tòa; xóa tòa hoặc tầng chưa có căn hộ (ngoài 81 API) · needs a decision · from spec 0011
