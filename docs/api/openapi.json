@@ -5883,6 +5883,46 @@
         }
       }
     },
+    "/api/v1/accounts/building-options" : {
+      "get" : {
+        "tags" : [ "Tài khoản" ],
+        "summary" : "Danh sách tòa cho ô lọc tài khoản",
+        "description" : "Mọi tòa trong hệ thống (mã và tên), tăng dần theo tên. Không phân trang. Chỉ Quản trị viên.\n\nVai trò được phép: QUAN_TRI_VIEN",
+        "operationId" : "luaChonToaNhaTaiKhoan",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseListToaNhaTomTat"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Không đủ quyền (FORBIDDEN)",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default" : {
+            "description" : "Lỗi theo vỏ bọc chung",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/support-tickets/upload-attachment/{maTep}" : {
       "delete" : {
         "tags" : [ "Phiếu hỗ trợ" ],
@@ -11812,6 +11852,31 @@
           }
         },
         "required" : [ "email", "hoTen", "maNguoiDung", "phaiDoiMatKhau", "soDienThoai", "taoLuc", "toaNha", "trangThaiTaiKhoan", "vaiTro" ]
+      },
+      "ApiResponseListToaNhaTomTat" : {
+        "type" : "object",
+        "properties" : {
+          "success" : {
+            "type" : "boolean"
+          },
+          "code" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "data" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ToaNhaTomTat"
+            }
+          },
+          "timestamp" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
       },
       "ApiResponseXoaDemIpResponse" : {
         "type" : "object",

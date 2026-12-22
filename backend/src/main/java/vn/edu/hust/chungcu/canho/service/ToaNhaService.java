@@ -45,6 +45,15 @@ public class ToaNhaService {
 		return this.toaNhaQuery.tatCa();
 	}
 
+	/**
+	 * Mã và tên mọi tòa nhà, tăng dần theo tên tiếng Việt, cho ô lọc của Admin (spec
+	 * 0043, AC-1).
+	 */
+	@Transactional(readOnly = true)
+	public List<ToaNhaQuery.ToaNhaTomTat> tatCaTheoTen() {
+		return this.toaNhaQuery.tatCaTheoTen();
+	}
+
 	/** Một tòa đã nằm trong phạm vi người gọi (spec 0011, AC-9). */
 	@Transactional(readOnly = true)
 	public ToaNhaResponse chiTiet(String maToaNha) {

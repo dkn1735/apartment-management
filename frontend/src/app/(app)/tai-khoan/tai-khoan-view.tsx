@@ -22,9 +22,11 @@ import { EMPTY_VALUE, formatNgayGio } from "@/lib/format";
 import {
   hienToaCuTru,
   LOC_CHUA_CO_HO_SO,
+  LUA_CHON_TOA_QUERY_KEY,
   TONE_TRANG_THAI,
   TRANG_THAI,
   type TaiKhoanTomTat,
+  type ToaNhaTomTat,
   type TrangThaiTaiKhoan,
 } from "@/lib/tai-khoan";
 import { TOA_NHA_QUERY_KEY, type ToaNha } from "@/lib/toa-nha";
@@ -33,6 +35,7 @@ import { NHAN_VAI_TRO, THU_TU_VAI_TRO, type VaiTro } from "@/lib/vai-tro";
 /** Bộ lọc nằm trên URL (spec 0008, AC-17); thiếu là không lọc. */
 const THAM_SO_LOC = ["q", "vaiTro", "trangThai", "maToaNha", "chuaCoHoSo"] as const;
 type BoLoc = Partial<Record<(typeof THAM_SO_LOC)[number], string>>;
+type LuaChon = { value: string; label: string };
 
 const col = dataTableColumns<TaiKhoanTomTat>();
 const columns = col.columns([
@@ -75,6 +78,20 @@ const columns = col.columns([
   }),
 ]);
 
+/**
+ * Lựa chọn của ô Tòa (spec 0043, AC-4, AC-6): các tòa theo thứ tự server trả, rồi lựa chọn tạm cho mã trên URL không
+ * khớp đúng (phân biệt hoa thường) tòa nào, rồi "Chưa có hồ sơ". Lựa chọn tạm chỉ có hậu tố khi danh sách đã tải xong.
+ */
+function luaChonToa(toa: readonly ToaNhaTomTat[], daTai: boolean, boLoc: BoLoc): LuaChon[] {
+  const luaChon: LuaChon[] = toa.map((t) => ({ value: t.maToaNha, label: t.tenToaNha }));
+  const ma = boLoc.maToaNha;
+  if (ma && boLoc.chuaCoHoSo !== "true" && !luaChon.some((lc) => lc.value === ma)) {
+    luaChon.push({ value: ma, label: daTai ? `${ma} (không có trong danh sách)` : ma });
+  }
+  luaChon.push({ value: LOC_CHUA_CO_HO_SO, label: "Chưa có hồ sơ" });
+  return luaChon;
+}
+
 function docBoLoc(searchParams: URLSearchParams): BoLoc {
   const boLoc: BoLoc = {};
   for (const ten of THAM_SO_LOC) {
@@ -86,7 +103,8 @@ function docBoLoc(searchParams: URLSearchParams): BoLoc {
 
 /**
  * Danh sách tài khoản (spec 0008, AC-5, AC-17) theo mẫu Bảng danh sách của `design.md`. Ô tìm gửi sau 300 ms ngừng
- * gõ hoặc khi nhấn Enter; mọi bộ lọc và trang nằm trên URL. BQL không có ô lọc vai trò.
+ * gõ hoặc khi nhấn Enter; mọi bộ lọc và trang nằm trên URL. BQL không có ô lọc vai trò. Ô lọc Tòa lấy danh sách tòa
+ * theo vai trò (spec 0043).
  */
 export function TaiKhoanView() {
   const searchParams = useSearchParams();
@@ -95,16 +113,25 @@ export function TaiKhoanView() {
   const capNhatUrl = useCapNhatUrl(searchParams);
   const hoSo = useHoSo().data;
   const laAdmin = hoSo?.vaiTro.includes("QUAN_TRI_VIEN") ?? false;
-  // Admin không gọi được GET /buildings nên không có ô lọc Tòa (spec 0042, AC-11)
-  const coOLocToa = hoSo !== undefined && !laAdmin;
-  const toaNha = useQuery<PageResponse<ToaNha>, ApiError>({
+  // Chờ biết vai trò rồi mới chọn nguồn tòa: lúc hoSo chưa có, laAdmin là false (spec 0043, AC-4, AC-8)
+  const coOLocToa = hoSo !== undefined;
+  // BQL lấy tòa trong phạm vi từ GET /buildings (spec 0042); Admin lấy mọi tòa từ endpoint riêng (spec 0043)
+  const toaNhaBql = useQuery<PageResponse<ToaNha>, ApiError>({
     queryKey: [...TOA_NHA_QUERY_KEY, "lua-chon"],
     queryFn: () =>
       api<PageResponse<ToaNha>>(
         client.GET("/api/v1/buildings", { params: { query: { size: 100, sort: "tenToaNha,asc" } } }),
       ),
-    enabled: coOLocToa,
+    enabled: coOLocToa && !laAdmin,
   });
+  const toaNhaAdmin = useQuery<ToaNhaTomTat[], ApiError>({
+    queryKey: LUA_CHON_TOA_QUERY_KEY,
+    queryFn: () => api<ToaNhaTomTat[]>(client.GET("/api/v1/accounts/building-options")),
+    enabled: coOLocToa && laAdmin,
+  });
+  const nguonToa = laAdmin
+    ? { toa: toaNhaAdmin.data ?? [], daTai: toaNhaAdmin.isSuccess }
+    : { toa: toaNhaBql.data?.items ?? [], daTai: toaNhaBql.isSuccess };
 
   const query = useQuery<PageResponse<TaiKhoanTomTat>, ApiError>({
     queryKey: ["tai-khoan", "danh-sach", page, size, boLoc],
@@ -179,11 +206,9 @@ export function TaiKhoanView() {
               nhan="Tòa"
               giaTri={boLoc.chuaCoHoSo === "true" ? LOC_CHUA_CO_HO_SO : boLoc.maToaNha}
               tatCa="Tất cả"
-              luaChon={[
-                ...(toaNha.data?.items ?? []).map((t) => ({ value: t.maToaNha, label: t.tenToaNha })),
-                { value: LOC_CHUA_CO_HO_SO, label: "Chưa có hồ sơ" },
-              ]}
+              luaChon={luaChonToa(nguonToa.toa, nguonToa.daTai, boLoc)}
               onChon={chonToa}
+              goiY={laAdmin ? "Theo hồ sơ cư trú của cư dân" : undefined}
             />
           )}
           <ChonLoc

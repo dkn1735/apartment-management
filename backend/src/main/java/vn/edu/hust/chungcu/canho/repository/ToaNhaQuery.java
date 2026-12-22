@@ -71,6 +71,15 @@ public class ToaNhaQuery {
 			.list();
 	}
 
+	/**
+	 * Mọi tòa, tăng dần theo tên theo collation của cột, rồi theo mã (spec 0043, AC-1).
+	 */
+	public List<ToaNhaTomTat> tatCaTheoTen() {
+		return this.jdbc.sql("SELECT ma_toa_nha, ten_toa_nha FROM toa_nha ORDER BY ten_toa_nha, ma_toa_nha")
+			.query((rs, rowNum) -> new ToaNhaTomTat(rs.getString("ma_toa_nha"), rs.getString("ten_toa_nha")))
+			.list();
+	}
+
 	public long dem(List<String> maToaNha) {
 		return this.jdbc.sql(DEM).param("ma", maToaNha).query(Long.class).single();
 	}

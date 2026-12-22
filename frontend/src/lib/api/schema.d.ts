@@ -1940,6 +1940,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/accounts/building-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Danh sách tòa cho ô lọc tài khoản
+         * @description Mọi tòa trong hệ thống (mã và tên), tăng dần theo tên. Không phân trang. Chỉ Quản trị viên.
+         *
+         *     Vai trò được phép: QUAN_TRI_VIEN
+         */
+        get: operations["luaChonToaNhaTaiKhoan"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/support-tickets/upload-attachment/{maTep}": {
         parameters: {
             query?: never;
@@ -4353,6 +4375,15 @@ export interface components {
             /** Format: date-time */
             taoLuc: string;
             toaNha: components["schemas"]["ToaNhaTomTat"][];
+        };
+        ApiResponseListToaNhaTomTat: {
+            success?: boolean;
+            /** Format: int32 */
+            code?: number;
+            message?: string;
+            data?: components["schemas"]["ToaNhaTomTat"][];
+            /** Format: date-time */
+            timestamp?: string;
         };
         ApiResponseXoaDemIpResponse: {
             success?: boolean;
@@ -8561,6 +8592,44 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseDongHoCanHoResponse"];
+                };
+            };
+            /** @description Không đủ quyền (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Lỗi theo vỏ bọc chung */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    luaChonToaNhaTaiKhoan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListToaNhaTomTat"];
                 };
             };
             /** @description Không đủ quyền (FORBIDDEN) */

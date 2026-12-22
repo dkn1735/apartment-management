@@ -9,6 +9,8 @@ export type VaiTroTaiKhoan = components["schemas"]["VaiTroTaiKhoan"];
 export type TrangThaiTaiKhoan = TaiKhoanChiTiet["trangThaiTaiKhoan"];
 export type TaiKhoanToaNha = components["schemas"]["TaiKhoanToaNhaResponse"];
 export type ToaNhaPhanCong = TaiKhoanToaNha["toaNha"][number];
+/** Mã và tên một tòa, cho ô lọc Tòa của Admin (spec 0043). */
+export type ToaNhaTomTat = components["schemas"]["ToaNhaTomTat"];
 
 /** Ba trạng thái tài khoản, đúng chuỗi backend lưu (spec 0008, State transitions). */
 export const TRANG_THAI: readonly TrangThaiTaiKhoan[] = ["Hoạt động", "Tạm khóa", "Ngừng hoạt động"];
@@ -101,3 +103,6 @@ export function hienToaCuTru(toaNha: TaiKhoanTomTat["toaNha"], coCuDan: boolean)
 
 /** Giá trị đặc biệt của ô lọc Tòa cho "Chưa có hồ sơ", không bao giờ lên URL (URL dùng `chuaCoHoSo=true`). */
 export const LOC_CHUA_CO_HO_SO = "CHUA_CO_HO_SO";
+
+/** Query key danh sách tòa cho ô lọc Tòa của Admin (spec 0043). */
+export const LUA_CHON_TOA_QUERY_KEY = ["tai-khoan", "lua-chon-toa"] as const;

@@ -896,16 +896,18 @@ Tính năng 44 đã thêm bộ lọc `maToaNha` và `chuaCoHoSo` trên API cho c
 
 từ Deferred (spec [0042](../specs/0042-pham-vi-tai-khoan-bql-toa/index.md) Follow-up)
 
-spec [0043](../specs/0043-o-loc-toa-admin-tai-khoan.md)
+spec [0043](../specs/0043-o-loc-toa-admin-tai-khoan/index.md)
+
+code in `backend/src/main/java/vn/edu/hust/chungcu/auth/controller/LuaChonToaNhaController.java`, `frontend/src/app/(app)/tai-khoan/tai-khoan-view.tsx`
 
 - [x] Design it (spec): `/architect ô lọc tòa cho admin trên /tai-khoan`
-- [ ] Build backend: `/develop ô lọc tòa cho admin trên /tai-khoan backend`
-  - [ ] Endpoint `GET /api/v1/accounts/building-options` chỉ Admin, sắp theo tên, test phân quyền và không hồi quy, OpenAPI (AC-1, AC-2, AC-3, AC-10)
-- [ ] Verify backend: `/check verify ô lọc tòa cho admin trên /tai-khoan backend`
-- [ ] Build frontend: `/develop ô lọc tòa cho admin trên /tai-khoan frontend`
-  - [ ] Ô Tòa cho Admin: nguồn theo vai trò, dòng gợi ý, lựa chọn tạm, lỗi tải, test Vitest, bàn phím và tương phản (AC-4, AC-5, AC-6, AC-7, AC-8, AC-9, AC-10)
-- [ ] Verify it: `/check verify ô lọc tòa cho admin trên /tai-khoan`
-- [ ] Test it: `/test ô lọc tòa cho admin trên /tai-khoan`
+- [x] Build backend: `/develop ô lọc tòa cho admin trên /tai-khoan backend`
+  - [x] Endpoint `GET /api/v1/accounts/building-options` chỉ Admin, sắp theo tên, test phân quyền và không hồi quy, OpenAPI (AC-1, AC-2, AC-3, AC-10)
+- [x] Verify backend: `/check verify ô lọc tòa cho admin trên /tai-khoan backend`
+- [x] Build frontend: `/develop ô lọc tòa cho admin trên /tai-khoan frontend`
+  - [x] Ô Tòa cho Admin: nguồn theo vai trò, dòng gợi ý, lựa chọn tạm, lỗi tải, test Vitest, bàn phím và tương phản (AC-4, AC-5, AC-6, AC-7, AC-8, AC-9, AC-10)
+- [x] Verify it: `/check verify ô lọc tòa cho admin trên /tai-khoan`
+- [x] Test it: `/test ô lọc tòa cho admin trên /tai-khoan`
 
 ## Deferred
 

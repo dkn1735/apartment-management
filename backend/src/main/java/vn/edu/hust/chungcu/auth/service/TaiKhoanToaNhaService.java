@@ -30,9 +30,9 @@ import vn.edu.hust.chungcu.common.error.LoiCoSoDuLieu;
 import vn.edu.hust.chungcu.common.error.ErrorResponse.FieldError;
 
 /**
- * Xem và gán tòa phụ trách của một tài khoản, chỉ Admin (spec 0022, AC-4 đến AC-9). Ghi
- * dưới khóa dòng tài khoản đích, nên chạy nối tiếp với mọi thao tác ghi khác lên tài
- * khoản đó.
+ * Xem và gán tòa phụ trách của một tài khoản, chỉ Admin (spec 0022, AC-4 đến AC-9), và
+ * danh sách tòa cho ô lọc tài khoản của Admin (spec 0043). Ghi dưới khóa dòng tài khoản
+ * đích, nên chạy nối tiếp với mọi thao tác ghi khác lên tài khoản đó.
  */
 @Service
 public class TaiKhoanToaNhaService {
@@ -80,6 +80,18 @@ public class TaiKhoanToaNhaService {
 					.stream()
 					.map((v) -> v.vaiTro())
 					.toList()));
+	}
+
+	/**
+	 * Mọi tòa, tăng dần theo tên, để điền ô lọc Tòa của Admin trên danh sách tài khoản
+	 * (spec 0043, AC-1).
+	 */
+	@Transactional(readOnly = true)
+	public List<vn.edu.hust.chungcu.auth.dto.ToaNhaTomTat> luaChonToa() {
+		return this.toaNhaService.tatCaTheoTen()
+			.stream()
+			.map((t) -> new vn.edu.hust.chungcu.auth.dto.ToaNhaTomTat(t.maToaNha(), t.tenToaNha()))
+			.toList();
 	}
 
 	/** AC-5 đến AC-9. */
