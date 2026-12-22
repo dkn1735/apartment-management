@@ -3489,6 +3489,22 @@
           "schema" : {
             "type" : "string"
           }
+        }, {
+          "name" : "maToaNhaPhuTrach",
+          "in" : "query",
+          "description" : "Chỉ nhân viên đang được phân công ở tòa này (spec 0044)",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "chuaPhanCongToa",
+          "in" : "query",
+          "description" : "true: chỉ nhân viên có vai trò theo tòa mà chưa được gán tòa nào; không dùng cùng maToaNhaPhuTrach",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
         } ],
         "responses" : {
           "200" : {
@@ -11849,9 +11865,20 @@
             "items" : {
               "$ref" : "#/components/schemas/ToaNhaTomTat"
             }
+          },
+          "chuaGanToa" : {
+            "type" : "boolean",
+            "description" : "Có vai trò theo tòa mà chưa được gán tòa nào (spec 0044)"
+          },
+          "toaNhaPhuTrach" : {
+            "type" : "array",
+            "description" : "Tòa đang được phân công, theo tên tòa (spec 0044)",
+            "items" : {
+              "$ref" : "#/components/schemas/ToaNhaTomTat"
+            }
           }
         },
-        "required" : [ "email", "hoTen", "maNguoiDung", "phaiDoiMatKhau", "soDienThoai", "taoLuc", "toaNha", "trangThaiTaiKhoan", "vaiTro" ]
+        "required" : [ "chuaGanToa", "email", "hoTen", "maNguoiDung", "phaiDoiMatKhau", "soDienThoai", "taoLuc", "toaNha", "toaNhaPhuTrach", "trangThaiTaiKhoan", "vaiTro" ]
       },
       "ApiResponseListToaNhaTomTat" : {
         "type" : "object",

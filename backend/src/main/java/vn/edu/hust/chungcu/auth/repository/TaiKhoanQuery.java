@@ -71,7 +71,8 @@ public class TaiKhoanQuery {
 	 * {@code q} không giống số điện thoại.
 	 */
 	public record BoLocTaiKhoan(boolean chiCuDanThuan, String q, String qSo, VaiTro vaiTro, String trangThai,
-			PhamViToaTaiKhoan phamViToa, String maToaNha, boolean chuaCoHoSo) {
+			PhamViToaTaiKhoan phamViToa, String maToaNha, boolean chuaCoHoSo, String maToaNhaPhuTrach,
+			boolean chuaPhanCongToa) {
 	}
 
 	/**
@@ -260,6 +261,13 @@ public class TaiKhoanQuery {
 			}
 			if (boLoc.chuaCoHoSo()) {
 				dieuKien.add(ToaCuDanQuery.chuaCoHoSo());
+			}
+			if (boLoc.maToaNhaPhuTrach() != null) {
+				dieuKien.add(ToaPhuTrachQuery.coPhuTrach("toaPhuTrach"));
+				params.put("toaPhuTrach", boLoc.maToaNhaPhuTrach());
+			}
+			if (boLoc.chuaPhanCongToa()) {
+				dieuKien.add(ToaPhuTrachQuery.chuaPhanCong());
 			}
 			if (boLoc.q() != null) {
 				String mau = "%" + MauTimKiem.thoat(boLoc.q()) + "%";

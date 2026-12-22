@@ -60,7 +60,7 @@ class TaiKhoanPhamViToaHieuNangIntegrationTest {
 		this.jdbc.execute("ANALYZE cu_dan");
 
 		BoLocTaiKhoan boLoc = new BoLocTaiKhoan(true, null, null, null, null, PhamViToaTaiKhoan.chiToa(List.of("A")),
-				null, false);
+				null, false, null, false);
 		long batDau = System.nanoTime();
 		long tong = this.query.dem(boLoc);
 		var trang = this.query.danhSach(boLoc, TrangYeuCau.tu(null, null, null, java.util.Set.of("taoLuc"),

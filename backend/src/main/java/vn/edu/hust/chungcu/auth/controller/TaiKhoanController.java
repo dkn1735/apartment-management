@@ -97,9 +97,14 @@ public class TaiKhoanController {
 			@Parameter(description = "Chỉ cư dân có hồ sơ cư trú ở tòa này (spec 0042)") @RequestParam(
 					required = false) String maToaNha,
 			@Parameter(description = "true: chỉ cư dân chưa có hồ sơ cư trú; không dùng cùng maToaNha") @RequestParam(
-					required = false) String chuaCoHoSo) {
+					required = false) String chuaCoHoSo,
+			@Parameter(description = "Chỉ nhân viên đang được phân công ở tòa này (spec 0044)") @RequestParam(
+					required = false) String maToaNhaPhuTrach,
+			@Parameter(
+					description = "true: chỉ nhân viên có vai trò theo tòa mà chưa được gán tòa nào; không dùng cùng maToaNhaPhuTrach") @RequestParam(
+							required = false) String chuaPhanCongToa) {
 		return ApiResponse.ok(this.traCuu.danhSach(NguoiQuanLy.tu(authentication), page, size, sort, q, vaiTro,
-				trangThai, maToaNha, chuaCoHoSo), "Tra cứu tài khoản thành công");
+				trangThai, maToaNha, chuaCoHoSo, maToaNhaPhuTrach, chuaPhanCongToa), "Tra cứu tài khoản thành công");
 	}
 
 	@Operation(operationId = "taoTaiKhoan", summary = "Tạo tài khoản",

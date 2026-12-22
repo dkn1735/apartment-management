@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { ApiError } from "@/lib/api/api";
-import { doiTenTruongLoi, hienToaCuTru, laLechPhienBan, loiTruong, TRUONG_CUA_VAI_TRO } from "./tai-khoan";
+import {
+  doiTenTruongLoi,
+  hienToaCuTru,
+  hienToaPhuTrach,
+  laLechPhienBan,
+  loiTruong,
+  TRUONG_CUA_VAI_TRO,
+} from "./tai-khoan";
 
 const moTa = (vaiTro: keyof typeof TRUONG_CUA_VAI_TRO, i = 0) => TRUONG_CUA_VAI_TRO[vaiTro][i]!;
 
@@ -107,5 +114,27 @@ describe("hienToaCuTru (spec 0042, AC-11)", () => {
   // covers: AC-11
   it("trả gạch ngang khi không phải cư dân và danh sách tòa rỗng", () => {
     expect(hienToaCuTru([], false)).toBe("—");
+  });
+});
+
+describe("hienToaPhuTrach (spec 0044, AC-10)", () => {
+  it("có phân công thì nối tên theo thứ tự server", () => {
+    expect(
+      hienToaPhuTrach(
+        [
+          { maToaNha: "C", tenToaNha: "Tòa Ánh Dương" },
+          { maToaNha: "A", tenToaNha: "Tòa Bình Minh" },
+        ],
+        false,
+      ),
+    ).toBe("Tòa Ánh Dương, Tòa Bình Minh");
+  });
+
+  it("không có phân công và chuaGanToa thì Chưa được gán", () => {
+    expect(hienToaPhuTrach([], true)).toBe("Chưa được gán");
+  });
+
+  it("còn lại thì dấu gạch dài", () => {
+    expect(hienToaPhuTrach([], false)).toBe("—");
   });
 });

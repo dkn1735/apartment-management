@@ -1,5 +1,6 @@
 import type { StatusTone } from "@/components/data/status-badge";
 import { ApiError } from "@/lib/api/api";
+import { EMPTY_VALUE } from "@/lib/format";
 import type { components } from "@/lib/api/schema";
 import type { VaiTro } from "@/lib/vai-tro";
 
@@ -106,3 +107,15 @@ export const LOC_CHUA_CO_HO_SO = "CHUA_CO_HO_SO";
 
 /** Query key danh sách tòa cho ô lọc Tòa của Admin (spec 0043). */
 export const LUA_CHON_TOA_QUERY_KEY = ["tai-khoan", "lua-chon-toa"] as const;
+
+/**
+ * Tòa phụ trách của tài khoản (spec 0044, AC-10): tên các tòa theo thứ tự server trả, nối bằng dấu phẩy; có vai trò
+ * theo tòa mà chưa được gán thì "Chưa được gán"; còn lại thì "—". Cờ `chuaGanToa` do server tính, frontend không tự suy.
+ */
+export function hienToaPhuTrach(toaNhaPhuTrach: TaiKhoanTomTat["toaNhaPhuTrach"], chuaGanToa: boolean): string {
+  if (toaNhaPhuTrach.length > 0) return toaNhaPhuTrach.map((t) => t.tenToaNha).join(", ");
+  return chuaGanToa ? "Chưa được gán" : EMPTY_VALUE;
+}
+
+/** Giá trị đặc biệt của ô lọc Tòa phụ trách cho "Chưa được gán tòa", không bao giờ lên URL (URL dùng `chuaPhanCongToa=true`). */
+export const LOC_CHUA_PHAN_CONG = "CHUA_PHAN_CONG";

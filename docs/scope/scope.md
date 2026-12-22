@@ -58,6 +58,7 @@ Tài liệu nguồn: `sql/database_schema_quan_ly_chung_cu.sql` (38 bảng) và 
 | 43  | Nâng trần hoặc gộp thư cảnh báo IP theo đợt | Slice 39 | done |
 | 44  | Thu hẹp phạm vi tài khoản của BQL theo tòa | Slice 40 | in-progress |
 | 45  | Ô lọc Tòa cho Admin trên `/tai-khoan` | Slice 41 | in-progress |
+| 46  | Lọc nhân viên theo tòa phụ trách trên `/tai-khoan` | Slice 42 | done |
 
 ## Foundations
 
@@ -909,6 +910,30 @@ code in `backend/src/main/java/vn/edu/hust/chungcu/auth/controller/LuaChonToaNha
 - [x] Verify it: `/check verify ô lọc tòa cho admin trên /tai-khoan`
 - [x] Test it: `/test ô lọc tòa cho admin trên /tai-khoan`
 
+## Slice 42: Lọc nhân viên theo tòa phụ trách trên `/tai-khoan`
+
+### 46. Lọc nhân viên theo tòa phụ trách trên `/tai-khoan` · done
+
+Ô "Tòa" hiện có trên `/tai-khoan` chỉ lọc theo hồ sơ cư trú của cư dân (spec 0042, 0043), nên Admin chưa tìm được nhân viên (BQL, kỹ thuật, ...) theo tòa họ được gán trong `phan_cong_toa_nha` (spec 0022). Tính năng này thêm một bộ lọc riêng cho việc đó, không đổi nghĩa ô "Tòa" cũ. Cần chốt: một ô mới (ví dụ `maToaNhaPhuTrach`) hay một chế độ của ô cũ; chỉ Admin hay cả BQL cũng dùng; kết hợp thế nào với bộ lọc vai trò và với ô "Tòa" theo hồ sơ cư trú khi chọn cả hai; có tính phân công đã kết thúc không; có cần lựa chọn "Chưa được gán tòa" không; danh sách tòa lấy từ nguồn nào (dùng lại `GET /api/v1/accounts/building-options` của spec 0043 hay không).
+**Done when:** Admin chọn một tòa trong ô lọc có nhãn rõ ràng trên `/tai-khoan` và chỉ thấy nhân viên đang được phân công ở tòa đó; lựa chọn nằm trên URL và về trang 1; ô "Tòa" theo hồ sơ cư trú và phạm vi của BQL theo spec 0042 giữ nguyên; không thêm quyền ghi nào mới; `PhanQuyenCoverageTest` vẫn xanh; có test cho nhân viên gán nhiều tòa và nhân viên chưa được gán; đạt WCAG AA.
+
+từ Deferred (spec [0043](../specs/0043-o-loc-toa-admin-tai-khoan/index.md) Follow-up)
+
+spec [0044](../specs/0044-loc-nhan-vien-toa-phu-trach/index.md)
+
+code in `backend/src/main/java/vn/edu/hust/chungcu/auth/repository/ToaPhuTrachQuery.java`
+
+- [x] Design it (spec): `/architect lọc nhân viên theo tòa phụ trách trên /tai-khoan`
+- [x] Build backend: `/develop lọc nhân viên theo tòa phụ trách trên /tai-khoan backend`
+  - [x] Tham số `maToaNhaPhuTrach` và `chuaPhanCongToa` qua `ToaPhuTrachQuery`, kiểm lỗi, ghép VÀ, BQL ra trang rỗng, test tích hợp (AC-1, AC-2, AC-3, AC-5)
+  - [x] Trường `chuaGanToa` và `toaNhaPhuTrach` trong `TaiKhoanTomTat`, đọc theo lô, sửa chỗ dựng record, OpenAPI (AC-4, AC-5, AC-12)
+- [x] Verify backend: `/check verify lọc nhân viên theo tòa phụ trách trên /tai-khoan backend`
+- [x] Build frontend: `/develop lọc nhân viên theo tòa phụ trách trên /tai-khoan frontend`
+  - [x] Tách component ô lọc; ô "Tòa phụ trách" cho Admin với dòng gợi ý, lựa chọn tạm, "Chưa được gán tòa", dùng chung query `building-options`, test Vitest (AC-6, AC-7, AC-8, AC-9)
+  - [x] Cột "Tòa phụ trách" cho Admin qua `hienToaPhuTrach`, sửa fixture, bàn phím và tương phản (AC-10, AC-11, AC-12)
+- [x] Verify it: `/check verify lọc nhân viên theo tòa phụ trách trên /tai-khoan`
+- [x] Test it: `/test lọc nhân viên theo tòa phụ trách trên /tai-khoan`
+
 ## Deferred
 
 Ngoài phạm vi đợt này, ghi lại để kế hoạch trung thực. Mỗi phân hệ sẽ được chia thành các tính năng nhỏ khi bạn chạy lại `/scope` tới lượt nó.
@@ -937,7 +962,8 @@ Ngoài phạm vi đợt này, ghi lại để kế hoạch trung thực. Mỗi p
 - **UC10 Thông báo & truyền thông**: soạn, phát hành, lượt đọc (5 API) · needs a decision
 - **UC11 Khảo sát & biểu quyết**: đợt khảo sát, nộp phiếu, kết quả (6 API) · needs a decision
 - **UC12 Báo cáo & thống kê**: KPI, báo cáo, xuất file nền (5 API) · needs a decision
-- **Lọc nhân viên theo tòa phụ trách trên `/tai-khoan`**: bộ lọc riêng (ví dụ `maToaNhaPhuTrach` đọc `phan_cong_toa_nha`) nếu Admin thường cần tìm nhân viên theo tòa; ô "Tòa" hiện chỉ lọc theo hồ sơ cư trú · needs a decision · from spec 0043
+- **Sắp tòa cư trú theo tên trong danh sách tài khoản**: `toaNha` của `TaiKhoanTomTat` đang sắp theo mã, lệch với `toaNhaPhuTrach` sắp theo tên · needs a decision · from spec 0044
+- **Ẩn hoặc hiện cột trên bảng tài khoản**: bảng của Admin có tám cột, có thể quá rộng trên màn hình nhỏ · needs a decision · from spec 0044
 - **Ẩn cư dân cũ khỏi danh sách tài khoản của tòa**: mặc định ẩn cư dân chỉ còn hồ sơ `Hết hiệu lực` quá lâu, nếu danh sách mỗi tòa dài quá · needs a decision · from spec 0042
 - **Phạm vi tòa riêng theo từng vai trò**: người vừa có vai trò toàn khu (BQT, kế toán) vừa có vai trò theo tòa chỉ ghi được ở tòa được gán; phải đổi `PhamViTruyCap` và các chỗ kiểm phạm vi · needs a decision · from spec 0022
 - **Sửa và xóa tòa nhà, tầng**: sửa tên, địa chỉ tòa; xóa tòa hoặc tầng chưa có căn hộ (ngoài 81 API) · needs a decision · from spec 0011

@@ -4375,6 +4375,10 @@ export interface components {
             /** Format: date-time */
             taoLuc: string;
             toaNha: components["schemas"]["ToaNhaTomTat"][];
+            /** @description Có vai trò theo tòa mà chưa được gán tòa nào (spec 0044) */
+            chuaGanToa: boolean;
+            /** @description Tòa đang được phân công, theo tên tòa (spec 0044) */
+            toaNhaPhuTrach: components["schemas"]["ToaNhaTomTat"][];
         };
         ApiResponseListToaNhaTomTat: {
             success?: boolean;
@@ -7002,6 +7006,10 @@ export interface operations {
                 maToaNha?: string;
                 /** @description true: chỉ cư dân chưa có hồ sơ cư trú; không dùng cùng maToaNha */
                 chuaCoHoSo?: string;
+                /** @description Chỉ nhân viên đang được phân công ở tòa này (spec 0044) */
+                maToaNhaPhuTrach?: string;
+                /** @description true: chỉ nhân viên có vai trò theo tòa mà chưa được gán tòa nào; không dùng cùng maToaNhaPhuTrach */
+                chuaPhanCongToa?: string;
             };
             header?: never;
             path?: never;

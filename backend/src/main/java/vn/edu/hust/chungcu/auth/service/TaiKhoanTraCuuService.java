@@ -17,6 +17,7 @@ import vn.edu.hust.chungcu.auth.dto.VaiTro;
 import vn.edu.hust.chungcu.auth.dto.VaiTroTaiKhoan;
 import vn.edu.hust.chungcu.auth.repository.TaiKhoanQuery;
 import vn.edu.hust.chungcu.auth.repository.ToaCuDanQuery;
+import vn.edu.hust.chungcu.auth.repository.ToaPhuTrachQuery;
 import vn.edu.hust.chungcu.auth.repository.TaiKhoanQuery.BoLocTaiKhoan;
 import vn.edu.hust.chungcu.auth.repository.TaiKhoanQuery.DongTaiKhoan;
 import vn.edu.hust.chungcu.common.api.PageResponse;
@@ -47,12 +48,15 @@ public class TaiKhoanTraCuuService {
 
 	private final ToaCuDanQuery toaCuDan;
 
+	private final ToaPhuTrachQuery toaPhuTrach;
+
 	private final Clock clock;
 
 	public TaiKhoanTraCuuService(TaiKhoanQuery query, TaiKhoanPhamViService phamVi, ToaCuDanQuery toaCuDan,
-			Clock clock) {
+			ToaPhuTrachQuery toaPhuTrach, Clock clock) {
 		this.query = query;
 		this.toaCuDan = toaCuDan;
+		this.toaPhuTrach = toaPhuTrach;
 		this.phamVi = phamVi;
 		this.clock = clock;
 	}
@@ -60,11 +64,13 @@ public class TaiKhoanTraCuuService {
 	/**
 	 * Một trang tài khoản trong phạm vi người quản lý. Tham số sai thì 400, một lỗi mỗi
 	 * tham số theo thứ tự {@code page}, {@code size}, {@code sort}, {@code q},
-	 * {@code vaiTro}, {@code trangThai}. Tối đa ba truy vấn.
+	 * {@code vaiTro}, {@code trangThai}, {@code chuaCoHoSo}, {@code chuaPhanCongToa}. Tối
+	 * đa năm truy vấn: đếm, trang, tòa cư trú, vai trò, tòa phụ trách.
 	 */
 	@Transactional(readOnly = true)
 	public PageResponse<TaiKhoanTomTat> danhSach(NguoiQuanLy nguoi, String page, String size, String sort, String q,
-			String vaiTro, String trangThai, String maToaNha, String chuaCoHoSo) {
+			String vaiTro, String trangThai, String maToaNha, String chuaCoHoSo, String maToaNhaPhuTrach,
+			String chuaPhanCongToa) {
 		List<FieldError> loi = new ArrayList<>();
 		TrangYeuCau trang = TrangYeuCau.tu(page, size, sort, TRUONG_SAP_XEP, SAP_XEP_MAC_DINH, loi);
 		String tuKhoa = (q != null) ? q.strip() : "";
@@ -95,6 +101,21 @@ public class TaiKhoanTraCuuService {
 				locChuaCoHoSo = true;
 			}
 		}
+		String locToaPhuTrach = (maToaNhaPhuTrach != null && !maToaNhaPhuTrach.strip().isEmpty())
+				? maToaNhaPhuTrach.strip() : null;
+		boolean locChuaPhanCong = false;
+		if (chuaPhanCongToa != null && !chuaPhanCongToa.isEmpty() && !"false".equals(chuaPhanCongToa)) {
+			if (!"true".equals(chuaPhanCongToa)) {
+				loi.add(new FieldError("chuaPhanCongToa", "Giá trị lọc không hợp lệ"));
+			}
+			else if (locToaPhuTrach != null) {
+				loi.add(new FieldError("chuaPhanCongToa",
+						"Không lọc cùng lúc theo tòa phụ trách và theo chưa được gán tòa"));
+			}
+			else {
+				locChuaPhanCong = true;
+			}
+		}
 		if (!loi.isEmpty()) {
 			throw TaiKhoanLoi.duLieuKhongHopLe(loi);
 		}
@@ -108,19 +129,29 @@ public class TaiKhoanTraCuuService {
 			qSo = CHI_SO.matcher(chuanHoa).matches() ? chuanHoa : null;
 		}
 		BoLocTaiKhoan boLoc = new BoLocTaiKhoan(this.phamVi.chiCuDanThuan(nguoi), tuKhoa.isEmpty() ? null : tuKhoa, qSo,
-				locVaiTro, locTrangThai, phamViToa, locToa, locChuaCoHoSo);
+				locVaiTro, locTrangThai, phamViToa, locToa, locChuaCoHoSo, locToaPhuTrach, locChuaPhanCong);
 		long tong = this.query.dem(boLoc);
 		List<DongTaiKhoan> dong = (trang.offset() < tong) ? this.query.danhSach(boLoc, trang) : List.of();
 		List<String> maTrang = dong.stream().map(DongTaiKhoan::maNguoiDung).toList();
 		Map<String, List<ToaNhaTomTat>> toaTheoMa = this.toaCuDan.toaCua(maTrang);
 		Map<String, List<VaiTroTaiKhoan>> vaiTroTheoMa = this.query.vaiTroCua(maTrang);
+		Map<String, List<ToaNhaTomTat>> phuTrachTheoMa = this.toaPhuTrach.toaCua(maTrang);
 		List<TaiKhoanTomTat> items = dong.stream()
-			.map((d) -> new TaiKhoanTomTat(d.maNguoiDung(), d.hoTen(), d.soDienThoai(), d.email(),
-					d.trangThaiTaiKhoan(), d.phaiDoiMatKhau(),
-					vaiTroTheoMa.get(d.maNguoiDung()).stream().map(VaiTroTaiKhoan::vaiTro).toList(),
-					d.dangNhapCuoiLuc(), d.taoLuc(), toaTheoMa.get(d.maNguoiDung())))
+			.map((d) -> tomTat(d, vaiTroTheoMa.get(d.maNguoiDung()).stream().map(VaiTroTaiKhoan::vaiTro).toList(),
+					toaTheoMa.get(d.maNguoiDung()), phuTrachTheoMa.get(d.maNguoiDung())))
 			.toList();
 		return PageResponse.of(items, trang, tong);
+	}
+
+	/**
+	 * Một dòng của danh sách; {@code chuaGanToa} cùng luật với
+	 * {@link ToaPhuTrachQuery#chuaPhanCong()} (spec 0044, AC-4).
+	 */
+	private static TaiKhoanTomTat tomTat(DongTaiKhoan d, List<VaiTro> vaiTro, List<ToaNhaTomTat> toaNha,
+			List<ToaNhaTomTat> toaNhaPhuTrach) {
+		boolean chuaGanToa = vaiTro.stream().anyMatch(PhamViTinhToan.THEO_TOA::contains) && toaNhaPhuTrach.isEmpty();
+		return new TaiKhoanTomTat(d.maNguoiDung(), d.hoTen(), d.soDienThoai(), d.email(), d.trangThaiTaiKhoan(),
+				d.phaiDoiMatKhau(), vaiTro, d.dangNhapCuoiLuc(), d.taoLuc(), toaNha, chuaGanToa, toaNhaPhuTrach);
 	}
 
 	/** Chi tiết trong phạm vi; sai dạng, không có, hay ngoài phạm vi đều 404 (AC-6). */

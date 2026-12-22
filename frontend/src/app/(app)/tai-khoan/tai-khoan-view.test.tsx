@@ -37,6 +37,38 @@ const DONG: TaiKhoanTomTat[] = [
       { maToaNha: "A", tenToaNha: "Tòa A" },
       { maToaNha: "B", tenToaNha: "Tòa B" },
     ],
+    // Server sắp theo tên (spec 0044, AC-4), khác thứ tự mã
+    toaNhaPhuTrach: [
+      { maToaNha: "C", tenToaNha: "Tòa Ánh Dương" },
+      { maToaNha: "A", tenToaNha: "Tòa Bình Minh" },
+    ],
+    chuaGanToa: false,
+  },
+  {
+    maNguoiDung: "ND00000021",
+    hoTen: "Trần Thị Bình",
+    soDienThoai: "0912345679",
+    email: "binh@chungcu.test",
+    trangThaiTaiKhoan: "Hoạt động",
+    phaiDoiMatKhau: false,
+    vaiTro: ["KY_THUAT"],
+    taoLuc: "2026-11-15T01:00:00Z",
+    toaNha: [],
+    toaNhaPhuTrach: [],
+    chuaGanToa: true,
+  },
+  {
+    maNguoiDung: "ND00000022",
+    hoTen: "Lê Văn Cường",
+    soDienThoai: "0912345680",
+    email: "cuong@chungcu.test",
+    trangThaiTaiKhoan: "Hoạt động",
+    phaiDoiMatKhau: false,
+    vaiTro: ["KE_TOAN"],
+    taoLuc: "2026-11-14T01:00:00Z",
+    toaNha: [],
+    toaNhaPhuTrach: [],
+    chuaGanToa: false,
   },
 ];
 
@@ -62,7 +94,7 @@ function hienThi(url = "", toaAdmin: () => Promise<unknown> = () => Promise.reso
   get.mockImplementation((duongDan: string) => {
     if (duongDan === "/api/v1/buildings") return Promise.resolve(TOA);
     if (duongDan === "/api/v1/accounts/building-options") return toaAdmin();
-    return Promise.resolve({ items: DONG, page: 1, size: 20, totalItems: 1, totalPages: 1 });
+    return Promise.resolve({ items: DONG, page: 1, size: 20, totalItems: 3, totalPages: 1 });
   });
   return render(
     <QueryClientProvider client={createQueryClient()}>
@@ -199,12 +231,14 @@ describe("Ô lọc Tòa của Admin (spec 0043)", () => {
     return screen.getAllByRole("option").map((lc) => lc.textContent);
   }
 
-  it("ô Tòa nằm giữa Vai trò và Trạng thái, lựa chọn đúng thứ tự server, chỉ gọi building-options (AC-4, AC-8)", async () => {
+  it("ô Tòa nằm sau Vai trò, trước Tòa phụ trách và Trạng thái, lựa chọn đúng thứ tự server, chỉ gọi building-options (AC-4, AC-8)", async () => {
     const { container } = hienThi();
     await screen.findByRole("link", { name: "Nguyễn Văn An" });
     const boLoc = within(screen.getByRole("search", { name: "Lọc tài khoản" }));
     const nhan = boLoc.getAllByRole("combobox").map((o) => o.id);
-    const thuTu = ["Vai trò", "Tòa", "Trạng thái"].map((t) => screen.getByRole("combobox", { name: t }).id);
+    const thuTu = ["Vai trò", "Tòa", "Tòa phụ trách", "Trạng thái"].map(
+      (t) => screen.getByRole("combobox", { name: t }).id,
+    );
     expect(nhan).toEqual(thuTu);
     await moOToa();
     expect(nhanLuaChon()).toEqual(["Tất cả", "Tòa Ánh Dương", "Tòa Bình Minh", "Chưa có hồ sơ"]);
@@ -337,7 +371,7 @@ describe("Ô lọc Tòa của Admin (spec 0043)", () => {
     get.mockImplementation((duongDan: string) =>
       duongDan === "/api/v1/buildings"
         ? new Promise(() => undefined)
-        : Promise.resolve({ items: DONG, page: 1, size: 20, totalItems: 1, totalPages: 1 }),
+        : Promise.resolve({ items: DONG, page: 1, size: 20, totalItems: 3, totalPages: 1 }),
     );
     render(
       <QueryClientProvider client={createQueryClient()}>
@@ -346,5 +380,155 @@ describe("Ô lọc Tòa của Admin (spec 0043)", () => {
     );
     const o = await screen.findByRole("combobox", { name: "Tòa" });
     expect(o).toHaveTextContent(/^ZZ$/);
+  });
+});
+
+describe("Ô lọc và cột Tòa phụ trách của Admin (spec 0044)", () => {
+  async function moOPhuTrach() {
+    const user = userEvent.setup();
+    const o = await screen.findByRole("combobox", { name: "Tòa phụ trách" });
+    await user.click(o);
+    await screen.findByRole("listbox");
+    return { user, o };
+  }
+
+  function nhanLuaChon() {
+    return screen.getAllByRole("option").map((lc) => lc.textContent);
+  }
+
+  it("ô nằm ngay sau ô Tòa, lựa chọn đúng thứ tự, dòng gợi ý gắn bằng aria-describedby; axe sạch (AC-6, AC-7)", async () => {
+    const { container } = hienThi();
+    await screen.findByRole("link", { name: "Nguyễn Văn An" });
+    const o = screen.getByRole("combobox", { name: "Tòa phụ trách" });
+    expect(o).toHaveAccessibleDescription("Theo phân công của nhân viên");
+    await moOPhuTrach();
+    expect(nhanLuaChon()).toEqual(["Tất cả", "Tòa Ánh Dương", "Tòa Bình Minh", "Chưa được gán tòa"]);
+    await userEvent.keyboard("{Escape}");
+    await expectNoA11yViolations(container);
+  });
+
+  it("gửi maToaNhaPhuTrach và chuaPhanCongToa trên URL cho API (AC-6)", async () => {
+    hienThi("maToaNhaPhuTrach=A");
+    await screen.findByRole("link", { name: "Nguyễn Văn An" });
+    expect(get).toHaveBeenCalledWith("/api/v1/accounts", {
+      params: { query: { page: 1, size: 20, maToaNhaPhuTrach: "A" } },
+    });
+  });
+
+  it("chọn tòa ghi maToaNhaPhuTrach và về trang 1, Chưa được gán tòa ghi chuaPhanCongToa, Tất cả xóa cả hai (AC-6)", async () => {
+    hienThi("page=3&maToaNha=A");
+    const { user, o } = await moOPhuTrach();
+    await user.click(screen.getByRole("option", { name: "Tòa Bình Minh" }));
+    let url = String(mockPush.mock.calls.at(-1)?.[0]);
+    expect(url).toContain("maToaNhaPhuTrach=A");
+    expect(url).toContain("maToaNha=A");
+    expect(url).not.toContain("page=");
+
+    await user.click(o);
+    await user.click(await screen.findByRole("option", { name: "Chưa được gán tòa" }));
+    url = String(mockPush.mock.calls.at(-1)?.[0]);
+    expect(url).toContain("chuaPhanCongToa=true");
+    expect(url).not.toContain("maToaNhaPhuTrach");
+  });
+
+  it("chọn Tất cả xóa cả maToaNhaPhuTrach lẫn chuaPhanCongToa, giữ maToaNha (AC-6)", async () => {
+    hienThi("maToaNha=A&maToaNhaPhuTrach=A");
+    const { user } = await moOPhuTrach();
+    await user.click(screen.getByRole("option", { name: "Tất cả" }));
+    const url = String(mockPush.mock.calls.at(-1)?.[0]);
+    expect(url).not.toContain("maToaNhaPhuTrach");
+    expect(url).not.toContain("chuaPhanCongToa");
+    expect(url).toContain("maToaNha=A");
+  });
+
+  it("Xóa bộ lọc xóa cả hai tham số mới cùng tham số cũ (AC-6)", async () => {
+    const user = userEvent.setup();
+    hienThi("maToaNhaPhuTrach=A&vaiTro=KY_THUAT");
+    await screen.findByRole("link", { name: "Nguyễn Văn An" });
+    await user.click(screen.getByRole("button", { name: "Xóa bộ lọc" }));
+    let url = String(mockPush.mock.calls.at(-1)?.[0]);
+    expect(url).toBe("/tai-khoan");
+
+    mockPush.mockClear();
+    hienThi("chuaPhanCongToa=true");
+    await user.click((await screen.findAllByRole("button", { name: "Xóa bộ lọc" })).at(-1)!);
+    url = String(mockPush.mock.calls.at(-1)?.[0]);
+    expect(url).not.toContain("chuaPhanCongToa");
+  });
+
+  it("BQL không có ô và cột Tòa phụ trách (AC-6, AC-10)", async () => {
+    hoSo.vaiTro = ["BAN_QUAN_LY"];
+    hienThi();
+    await screen.findByRole("link", { name: "Nguyễn Văn An" });
+    expect(screen.queryByRole("combobox", { name: "Tòa phụ trách" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("columnheader", { name: "Tòa phụ trách" })).not.toBeInTheDocument();
+  });
+
+  it("hồ sơ chưa tải thì ô và cột chưa hiện (AC-6, AC-10)", async () => {
+    hoSo.vaiTro = null;
+    hienThi();
+    await screen.findByRole("link", { name: "Nguyễn Văn An" });
+    expect(screen.queryByRole("combobox", { name: "Tòa phụ trách" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("columnheader", { name: "Tòa phụ trách" })).not.toBeInTheDocument();
+  });
+
+  it("mã lạ thành lựa chọn tạm đặt sau các tòa, có hậu tố khi đã tải xong; phân biệt hoa thường (AC-8)", async () => {
+    hienThi("maToaNhaPhuTrach=a");
+    const o = await screen.findByRole("combobox", { name: "Tòa phụ trách" });
+    await waitFor(() => expect(o).toHaveTextContent("a (không có trong danh sách)"));
+    await moOPhuTrach();
+    expect(nhanLuaChon()).toEqual([
+      "Tất cả",
+      "Tòa Ánh Dương",
+      "Tòa Bình Minh",
+      "a (không có trong danh sách)",
+      "Chưa được gán tòa",
+    ]);
+  });
+
+  it("lúc danh sách tòa đang tải, lựa chọn tạm chỉ mang mã (AC-8)", async () => {
+    hienThi("maToaNhaPhuTrach=ZZ", () => new Promise(() => undefined));
+    const o = await screen.findByRole("combobox", { name: "Tòa phụ trách" });
+    expect(o).toHaveTextContent(/^ZZ$/);
+  });
+
+  it("có chuaPhanCongToa=true thì ô hiện Chưa được gán tòa, không có lựa chọn tạm (AC-8)", async () => {
+    hienThi("maToaNhaPhuTrach=ZZ&chuaPhanCongToa=true");
+    await screen.findByRole("link", { name: "Nguyễn Văn An" });
+    const { o } = await moOPhuTrach();
+    expect(o).toHaveTextContent("Chưa được gán tòa");
+    expect(nhanLuaChon().some((n) => n?.startsWith("ZZ"))).toBe(false);
+  });
+
+  it("hai ô dùng chung một lần gọi building-options (AC-9)", async () => {
+    hienThi();
+    await screen.findByRole("combobox", { name: "Tòa phụ trách" });
+    await waitFor(() => expect(get).toHaveBeenCalledWith("/api/v1/accounts/building-options"));
+    expect(get.mock.calls.filter(([duongDan]) => duongDan === "/api/v1/accounts/building-options")).toHaveLength(1);
+  });
+
+  it("tải tòa lỗi thì ô vẫn có Tất cả và Chưa được gán tòa, danh sách vẫn hiện, không báo lỗi riêng (AC-9)", async () => {
+    hienThi("", () =>
+      Promise.reject(new ApiError({ status: 500, errorCode: "INTERNAL_ERROR", message: "Lỗi máy chủ" })),
+    );
+    expect(await screen.findByRole("link", { name: "Nguyễn Văn An" })).toBeInTheDocument();
+    await waitFor(() => expect(get).toHaveBeenCalledWith("/api/v1/accounts/building-options"));
+    await moOPhuTrach();
+    expect(nhanLuaChon()).toEqual(["Tất cả", "Chưa được gán tòa"]);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("cột Tòa phụ trách nằm ngay sau cột Tòa, hiện đủ ba trường hợp (AC-10, AC-11)", async () => {
+    hienThi();
+    await screen.findByRole("link", { name: "Nguyễn Văn An" });
+    const tieuDe = screen.getAllByRole("columnheader").map((th) => th.textContent);
+    expect(tieuDe.indexOf("Tòa phụ trách")).toBe(tieuDe.indexOf("Tòa") + 1);
+    const o = (ten: string) => {
+      const dong = screen.getByRole("row", { name: new RegExp(ten) });
+      return within(dong).getAllByRole("cell")[tieuDe.indexOf("Tòa phụ trách")];
+    };
+    expect(o("Nguyễn Văn An")).toHaveTextContent("Tòa Ánh Dương, Tòa Bình Minh");
+    expect(o("Trần Thị Bình")).toHaveTextContent(/^Chưa được gán$/);
+    expect(o("Lê Văn Cường")).toHaveTextContent(/^—$/);
   });
 });
