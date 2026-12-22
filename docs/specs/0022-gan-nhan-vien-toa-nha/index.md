@@ -247,7 +247,7 @@ Lý do và các phương án: xem [rationale.md](rationale.md).
 - Chỉ Admin xem và đổi tòa phụ trách của một tài khoản. BQL không tự mở rộng phạm vi của mình được.
 - Danh sách nhân viên phụ trách chỉ cho BQL và BQT, trong phạm vi tòa của họ. Chỉ trả họ tên, vai trò theo tòa, trạng thái và ngày bắt đầu phụ trách (tối thiểu hóa dữ liệu cá nhân, như spec 0014).
 - Ngoài phạm vi luôn là 404, không lộ sự tồn tại của tòa (spec 0006).
-- Phạm vi quản lý tài khoản của BQL (spec 0008, `TaiKhoanPhamViService`) **không** thu hẹp theo tòa trong spec này.
+- Phạm vi quản lý tài khoản của BQL (spec 0008, `TaiKhoanPhamViService`) **không** thu hẹp theo tòa trong spec này; việc đó làm ở [spec 0042](../0042-pham-vi-tai-khoan-bql-toa/index.md).
 - Giới hạn đã biết: người vừa có vai trò toàn khu vừa có vai trò theo tòa có quyền ghi của vai trò theo tòa ở mọi tòa.
 - Có nhật ký kiểm toán cho mọi lần gán và gỡ.
 

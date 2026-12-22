@@ -93,10 +93,13 @@ public class TaiKhoanController {
 					schema = @Schema(type = "string", maxLength = 100)) @RequestParam(required = false) String q,
 			@Parameter(description = "Mã một vai trò") @RequestParam(required = false) String vaiTro,
 			@Parameter(description = "Hoạt động, Tạm khóa hoặc Ngừng hoạt động") @RequestParam(
-					required = false) String trangThai) {
-		return ApiResponse.ok(
-				this.traCuu.danhSach(NguoiQuanLy.tu(authentication), page, size, sort, q, vaiTro, trangThai),
-				"Tra cứu tài khoản thành công");
+					required = false) String trangThai,
+			@Parameter(description = "Chỉ cư dân có hồ sơ cư trú ở tòa này (spec 0042)") @RequestParam(
+					required = false) String maToaNha,
+			@Parameter(description = "true: chỉ cư dân chưa có hồ sơ cư trú; không dùng cùng maToaNha") @RequestParam(
+					required = false) String chuaCoHoSo) {
+		return ApiResponse.ok(this.traCuu.danhSach(NguoiQuanLy.tu(authentication), page, size, sort, q, vaiTro,
+				trangThai, maToaNha, chuaCoHoSo), "Tra cứu tài khoản thành công");
 	}
 
 	@Operation(operationId = "taoTaiKhoan", summary = "Tạo tài khoản",

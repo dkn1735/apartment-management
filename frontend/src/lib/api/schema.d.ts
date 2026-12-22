@@ -2459,11 +2459,16 @@ export interface components {
             /** Format: int64 */
             phienBan: number;
             vaiTro: components["schemas"]["VaiTroTaiKhoan"][];
+            toaNha: components["schemas"]["ToaNhaTomTat"][];
             /**
              * Format: date-time
              * @description Đang khóa đăng nhập tới thời điểm này; null khi không khóa
              */
             khoaTamDen?: string;
+        };
+        ToaNhaTomTat: {
+            maToaNha: string;
+            tenToaNha: string;
         };
         VaiTroTaiKhoan: {
             /** @enum {string} */
@@ -2728,6 +2733,8 @@ export interface components {
              * @description Bắt buộc khi tình trạng là Tạm trú
              */
             ngayKetThuc?: string | null;
+            /** @description Số điện thoại hoặc CCCD của cư dân; bắt buộc khi cư dân đã có hồ sơ ở tòa BQL không phụ trách (spec 0042) */
+            dinhDanhXacNhan?: string | null;
         };
         TuChoiDeNghiCuTruRequest: {
             lyDoTuChoi: string;
@@ -4345,6 +4352,7 @@ export interface components {
             dangNhapCuoiLuc?: string;
             /** Format: date-time */
             taoLuc: string;
+            toaNha: components["schemas"]["ToaNhaTomTat"][];
         };
         ApiResponseXoaDemIpResponse: {
             success?: boolean;
@@ -6959,6 +6967,10 @@ export interface operations {
                 vaiTro?: string;
                 /** @description Hoạt động, Tạm khóa hoặc Ngừng hoạt động */
                 trangThai?: string;
+                /** @description Chỉ cư dân có hồ sơ cư trú ở tòa này (spec 0042) */
+                maToaNha?: string;
+                /** @description true: chỉ cư dân chưa có hồ sơ cư trú; không dùng cùng maToaNha */
+                chuaCoHoSo?: string;
             };
             header?: never;
             path?: never;

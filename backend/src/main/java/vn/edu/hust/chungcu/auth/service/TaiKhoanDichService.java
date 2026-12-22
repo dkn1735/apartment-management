@@ -62,7 +62,7 @@ public class TaiKhoanDichService {
 			.orElseThrow(() -> ApiException.notFound(TaiKhoanPhamViService.KHONG_TIM_THAY));
 		List<VaiTroTaiKhoan> vaiTro = this.query.vaiTroCua(List.of(maNguoiDung)).get(maNguoiDung);
 		TaiKhoanDich dich = new TaiKhoanDich(dong, vaiTro);
-		this.phamVi.kiemThay(nguoi, dich.maVaiTro());
+		this.phamVi.kiemThay(nguoi, maNguoiDung, dich.maVaiTro());
 		return dich;
 	}
 

@@ -3473,6 +3473,22 @@
           "schema" : {
             "type" : "string"
           }
+        }, {
+          "name" : "maToaNha",
+          "in" : "query",
+          "description" : "Chỉ cư dân có hồ sơ cư trú ở tòa này (spec 0042)",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "chuaCoHoSo",
+          "in" : "query",
+          "description" : "true: chỉ cư dân chưa có hồ sơ cư trú; không dùng cùng maToaNha",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
         } ],
         "responses" : {
           "200" : {
@@ -7081,13 +7097,31 @@
               "$ref" : "#/components/schemas/VaiTroTaiKhoan"
             }
           },
+          "toaNha" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ToaNhaTomTat"
+            }
+          },
           "khoaTamDen" : {
             "type" : "string",
             "format" : "date-time",
             "description" : "Đang khóa đăng nhập tới thời điểm này; null khi không khóa"
           }
         },
-        "required" : [ "capNhatLuc", "email", "hoTen", "maNguoiDung", "phaiDoiMatKhau", "phienBan", "soDienThoai", "taoLuc", "trangThaiTaiKhoan", "vaiTro" ]
+        "required" : [ "capNhatLuc", "email", "hoTen", "maNguoiDung", "phaiDoiMatKhau", "phienBan", "soDienThoai", "taoLuc", "toaNha", "trangThaiTaiKhoan", "vaiTro" ]
+      },
+      "ToaNhaTomTat" : {
+        "type" : "object",
+        "properties" : {
+          "maToaNha" : {
+            "type" : "string"
+          },
+          "tenToaNha" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "maToaNha", "tenToaNha" ]
       },
       "VaiTroTaiKhoan" : {
         "type" : "object",
@@ -7718,6 +7752,11 @@
             "type" : [ "string", "null" ],
             "format" : "date",
             "description" : "Bắt buộc khi tình trạng là Tạm trú"
+          },
+          "dinhDanhXacNhan" : {
+            "type" : [ "string", "null" ],
+            "description" : "Số điện thoại hoặc CCCD của cư dân; bắt buộc khi cư dân đã có hồ sơ ở tòa BQL không phụ trách (spec 0042)",
+            "maxLength" : 20
           }
         },
         "required" : [ "maCanHo", "maCuDan", "ngayBatDau", "tinhTrangCuTru", "vaiTroCuTru" ]
@@ -11764,9 +11803,15 @@
           "taoLuc" : {
             "type" : "string",
             "format" : "date-time"
+          },
+          "toaNha" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ToaNhaTomTat"
+            }
           }
         },
-        "required" : [ "email", "hoTen", "maNguoiDung", "phaiDoiMatKhau", "soDienThoai", "taoLuc", "trangThaiTaiKhoan", "vaiTro" ]
+        "required" : [ "email", "hoTen", "maNguoiDung", "phaiDoiMatKhau", "soDienThoai", "taoLuc", "toaNha", "trangThaiTaiKhoan", "vaiTro" ]
       },
       "ApiResponseXoaDemIpResponse" : {
         "type" : "object",

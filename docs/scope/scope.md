@@ -56,6 +56,8 @@ Tài liệu nguồn: `sql/database_schema_quan_ly_chung_cu.sql` (38 bảng) và 
 | 41  | Tệp ảnh, video đính kèm phiếu        | Slice 37   | in-progress |
 | 42  | Công tắc riêng cho thư tóm tắt cảnh báo IP | Slice 38 | done |
 | 43  | Nâng trần hoặc gộp thư cảnh báo IP theo đợt | Slice 39 | done |
+| 44  | Thu hẹp phạm vi tài khoản của BQL theo tòa | Slice 40 | in-progress |
+| 45  | Ô lọc Tòa cho Admin trên `/tai-khoan` | Slice 41 | planned |
 
 ## Foundations
 
@@ -865,6 +867,37 @@ spec [0041](../specs/0041-gop-thu-canh-bao-ip/index.md) · từ spec [0037](../s
 - [x] Review it (fresh model): `/check review nâng trần hoặc gộp thư cảnh báo IP theo đợt`
 - [x] Document it: `/document nâng trần hoặc gộp thư cảnh báo IP theo đợt`
 
+## Slice 40: Thu hẹp phạm vi tài khoản của BQL theo tòa
+
+### 44. Thu hẹp phạm vi tài khoản của BQL theo tòa · in-progress · GA
+
+Hiện BQL quản lý mọi tài khoản cư dân trên toàn khu (spec 0008), dù từ tính năng 25 họ chỉ làm việc trong tòa được gán (spec 0022). Tính năng này thu hẹp phạm vi quản lý tài khoản của BQL theo tòa cư trú của cư dân, qua `TaiKhoanPhamViService`. Cần chốt: cư dân chưa có hồ sơ cư trú nào (tài khoản vừa tạo) thì ai thấy và ai sửa, để không gãy luồng tạo tài khoản rồi thêm hồ sơ; cư dân có hồ sơ ở nhiều tòa, hoặc chỉ còn hồ sơ đã kết thúc, tính theo tòa nào; BQL chưa được gán tòa nào thì thấy gì; tìm kiếm, chi tiết, sửa, khóa, đặt lại mật khẩu cùng chặn một luật; Admin vẫn thấy toàn bộ.
+**Done when:** BQL chỉ tìm, xem và thao tác được tài khoản cư dân thuộc tòa mình phụ trách trên cả API lẫn giao diện `/tai-khoan`; tài khoản ngoài phạm vi trả lỗi có mã rõ ràng và không lộ thông tin; luồng BQL tạo tài khoản cư dân rồi thêm hồ sơ cư trú vẫn chạy trọn; Admin không bị ảnh hưởng; có dữ liệu mẫu và test cho cư dân ở tòa khác.
+
+spec [0042](../specs/0042-pham-vi-tai-khoan-bql-toa/index.md) · từ Deferred (spec [0022](../specs/0022-gan-nhan-vien-toa-nha/index.md) Follow-up, spec [0008](../specs/0008-quan-ly-tai-khoan/index.md))
+
+- [x] Design it (spec): `/architect thu hẹp phạm vi tài khoản của BQL theo tòa`
+- [x] Build it: `/develop thu hẹp phạm vi tài khoản của BQL theo tòa`
+  - [x] Đường mỏng: `ToaCuDanQuery`, `PhamViToaTaiKhoan`, `kiemThay` mới ở danh sách, chi tiết và bảy endpoint ghi, seed `0900000015`, test hai tòa và chạy đua (AC-1 đến AC-6, AC-10, AC-12, AC-13)
+  - [x] Bộ lọc `maToaNha`, `chuaCoHoSo` và trường `toaNha`, OpenAPI (AC-7, AC-8, AC-10)
+  - [x] Giao diện `/tai-khoan`: cột Tòa, ô lọc Tòa cho BQL, dòng "Tòa cư trú", WCAG AA (AC-11)
+  - [x] Ô chọn cư dân khớp chính xác và `dinhDanhXacNhan` khi thêm hồ sơ cư trú, test hiệu năng, `verify.md` (AC-4, AC-9, AC-14)
+- [x] Verify it: `/check verify thu hẹp phạm vi tài khoản của BQL theo tòa`
+- [x] Test it: `/test thu hẹp phạm vi tài khoản của BQL theo tòa`
+- [x] Review it (fresh model): `/check review thu hẹp phạm vi tài khoản của BQL theo tòa`
+- [x] Document it: `/document thu hẹp phạm vi tài khoản của BQL theo tòa`
+
+## Slice 41: Ô lọc Tòa cho Admin trên `/tai-khoan`
+
+### 45. Ô lọc Tòa cho Admin trên `/tai-khoan` · planned · needs a decision
+
+Tính năng 44 đã thêm bộ lọc `maToaNha` và `chuaCoHoSo` trên API cho cả Admin, nhưng ô lọc Tòa trên giao diện chỉ hiện với BQL, vì danh sách tòa lấy từ `GET /api/v1/buildings` mà Admin không gọi được (spec 0042, AC-11). Tính năng này cho Admin cũng có ô lọc Tòa. Cần chốt: mở `GET /api/v1/buildings` cho Admin (Admin thấy mọi tòa) hay trả danh sách tòa kèm trang tài khoản; nếu mở endpoint thì Admin có được thấy thêm gì khác ở trang tòa nhà không, và ma trận `muc-chuc-nang.ts` có đổi không.
+**Done when:** Admin thấy ô chọn có nhãn "Tòa" trên `/tai-khoan` với "Tất cả", mọi tòa và "Chưa có hồ sơ", lựa chọn nằm trên URL và về trang 1 như của BQL; phạm vi và luật của BQL theo spec 0042 giữ nguyên; Admin không được thêm quyền ghi nào mới; `PhanQuyenCoverageTest` vẫn xanh; đạt WCAG AA.
+
+từ Deferred (spec [0042](../specs/0042-pham-vi-tai-khoan-bql-toa/index.md) Follow-up)
+
+- [ ] Design it (spec): `/architect ô lọc tòa cho admin trên /tai-khoan`
+
 ## Deferred
 
 Ngoài phạm vi đợt này, ghi lại để kế hoạch trung thực. Mỗi phân hệ sẽ được chia thành các tính năng nhỏ khi bạn chạy lại `/scope` tới lượt nó.
@@ -893,7 +926,7 @@ Ngoài phạm vi đợt này, ghi lại để kế hoạch trung thực. Mỗi p
 - **UC10 Thông báo & truyền thông**: soạn, phát hành, lượt đọc (5 API) · needs a decision
 - **UC11 Khảo sát & biểu quyết**: đợt khảo sát, nộp phiếu, kết quả (6 API) · needs a decision
 - **UC12 Báo cáo & thống kê**: KPI, báo cáo, xuất file nền (5 API) · needs a decision
-- **Thu hẹp phạm vi tài khoản của BQL theo tòa**: BQL chỉ thấy tài khoản cư dân của tòa mình phụ trách; cần chốt cư dân chưa có hồ sơ cư trú thì ai thấy · needs a decision · from spec 0022
+- **Ẩn cư dân cũ khỏi danh sách tài khoản của tòa**: mặc định ẩn cư dân chỉ còn hồ sơ `Hết hiệu lực` quá lâu, nếu danh sách mỗi tòa dài quá · needs a decision · from spec 0042
 - **Phạm vi tòa riêng theo từng vai trò**: người vừa có vai trò toàn khu (BQT, kế toán) vừa có vai trò theo tòa chỉ ghi được ở tòa được gán; phải đổi `PhamViTruyCap` và các chỗ kiểm phạm vi · needs a decision · from spec 0022
 - **Sửa và xóa tòa nhà, tầng**: sửa tên, địa chỉ tòa; xóa tòa hoặc tầng chưa có căn hộ (ngoài 81 API) · needs a decision · from spec 0011
 - **Xóa căn hộ và đổi tầng của căn nhập nhầm**: xóa căn chưa có dữ liệu liên quan, chuyển căn sang tầng khác (ngoài 81 API) · needs a decision · from spec 0012

@@ -13,6 +13,7 @@ import java.util.Set;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 import vn.edu.hust.chungcu.auth.dto.ThongTinCuDan;
+import vn.edu.hust.chungcu.auth.service.PhamViToaTaiKhoan;
 
 /**
  * Đọc cư dân và nhân viên BQL cho phân hệ cư trú bằng SQL thuần (spec 0014, AC-3, AC-4,
@@ -75,11 +76,20 @@ public class CuTruDinhDanhQuery {
 	 * Cư dân có tài khoản {@code Hoạt động} hoặc {@code Tạm khóa}, sắp theo họ tên rồi mã
 	 * cư dân (AC-3).
 	 */
-	public List<ThongTinCuDan> timLuaChon(TuKhoa tuKhoa, int gioiHan) {
+	public List<ThongTinCuDan> timLuaChon(TuKhoa tuKhoa, int gioiHan, PhamViToaTaiKhoan phamViToa, String chinhXac) {
 		Map<String, Object> thamSo = new LinkedHashMap<>();
 		StringBuilder sql = new StringBuilder(COT).append("WHERE n.trang_thai_tai_khoan IN ('Hoạt động', 'Tạm khóa')");
 		if (tuKhoa.mau() != null) {
 			sql.append(" AND ").append(khopTuKhoa(tuKhoa, thamSo));
+		}
+		if (!phamViToa.toanBo()) {
+			String toa = phamViToa.maToaNha().isEmpty() ? "" : " OR " + ToaCuDanQuery.coToaTrong("toaPhamVi");
+			sql.append(" AND (").append(ToaCuDanQuery.chuaCoHoSo()).append(toa);
+			sql.append(" OR n.so_dien_thoai = :chinhXac OR c.so_cccd = :chinhXac)");
+			thamSo.put("chinhXac", chinhXac);
+			if (!phamViToa.maToaNha().isEmpty()) {
+				thamSo.put("toaPhamVi", phamViToa.maToaNha());
+			}
 		}
 		sql.append(" ORDER BY n.ho_ten ASC, c.ma_cu_dan ASC LIMIT :gioiHan");
 		thamSo.put("gioiHan", gioiHan);

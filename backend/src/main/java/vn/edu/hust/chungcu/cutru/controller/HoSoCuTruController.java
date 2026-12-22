@@ -102,7 +102,8 @@ public class HoSoCuTruController {
 	public ResponseEntity<ApiResponse<List<CuDanLuaChonResponse>>> timCuDan(
 			@Parameter(description = "Từ khóa, tối đa 100 ký tự",
 					schema = @Schema(type = "string", maxLength = 100)) @RequestParam(required = false) String q) {
-		return ApiResponse.ok(this.timCuDan.tim(q), "Tra cứu danh sách cư dân thành công");
+		return ApiResponse.ok(this.timCuDan.tim(q, this.phamViTruyCap.cuaNguoiDangGoi()),
+				"Tra cứu danh sách cư dân thành công");
 	}
 
 	@Operation(summary = "Thêm mới hồ sơ cư trú (API-UC02-02)",

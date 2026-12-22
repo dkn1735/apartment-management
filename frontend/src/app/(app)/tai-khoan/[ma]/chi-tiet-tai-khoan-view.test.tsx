@@ -54,6 +54,7 @@ const TK: TaiKhoanChiTiet = {
     { vaiTro: "BAN_QUAN_LY", maVaiTro: "BQL00000002", chucVu: "Trưởng ca", boPhan: "Vận hành" },
     { vaiTro: "CU_DAN", maVaiTro: "CD00000009", soCccd: "001203004567" },
   ],
+  toaNha: [{ maToaNha: "A", tenToaNha: "Tòa A" }],
 };
 
 const TOA_PHU_TRACH = {

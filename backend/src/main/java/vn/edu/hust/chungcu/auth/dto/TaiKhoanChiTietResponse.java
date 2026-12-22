@@ -21,6 +21,7 @@ public record TaiKhoanChiTietResponse(
 		@Schema(requiredMode = Schema.RequiredMode.REQUIRED) Instant capNhatLuc,
 		@Schema(requiredMode = Schema.RequiredMode.REQUIRED) long phienBan,
 		@Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<VaiTroTaiKhoan> vaiTro,
+		@Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<ToaNhaTomTat> toaNha,
 		@Schema(description = "Đang khóa đăng nhập tới thời điểm này; null khi không khóa") Instant khoaTamDen){
 
 	@Override

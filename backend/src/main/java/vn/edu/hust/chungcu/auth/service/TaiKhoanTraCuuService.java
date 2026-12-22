@@ -10,10 +10,13 @@ import java.util.regex.Pattern;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.edu.hust.chungcu.auth.dto.TaiKhoanChiTietResponse;
+import vn.edu.hust.chungcu.auth.dto.PhamViTruyCap;
 import vn.edu.hust.chungcu.auth.dto.TaiKhoanTomTat;
+import vn.edu.hust.chungcu.auth.dto.ToaNhaTomTat;
 import vn.edu.hust.chungcu.auth.dto.VaiTro;
 import vn.edu.hust.chungcu.auth.dto.VaiTroTaiKhoan;
 import vn.edu.hust.chungcu.auth.repository.TaiKhoanQuery;
+import vn.edu.hust.chungcu.auth.repository.ToaCuDanQuery;
 import vn.edu.hust.chungcu.auth.repository.TaiKhoanQuery.BoLocTaiKhoan;
 import vn.edu.hust.chungcu.auth.repository.TaiKhoanQuery.DongTaiKhoan;
 import vn.edu.hust.chungcu.common.api.PageResponse;
@@ -42,10 +45,14 @@ public class TaiKhoanTraCuuService {
 
 	private final TaiKhoanPhamViService phamVi;
 
+	private final ToaCuDanQuery toaCuDan;
+
 	private final Clock clock;
 
-	public TaiKhoanTraCuuService(TaiKhoanQuery query, TaiKhoanPhamViService phamVi, Clock clock) {
+	public TaiKhoanTraCuuService(TaiKhoanQuery query, TaiKhoanPhamViService phamVi, ToaCuDanQuery toaCuDan,
+			Clock clock) {
 		this.query = query;
+		this.toaCuDan = toaCuDan;
 		this.phamVi = phamVi;
 		this.clock = clock;
 	}
@@ -57,7 +64,7 @@ public class TaiKhoanTraCuuService {
 	 */
 	@Transactional(readOnly = true)
 	public PageResponse<TaiKhoanTomTat> danhSach(NguoiQuanLy nguoi, String page, String size, String sort, String q,
-			String vaiTro, String trangThai) {
+			String vaiTro, String trangThai, String maToaNha, String chuaCoHoSo) {
 		List<FieldError> loi = new ArrayList<>();
 		TrangYeuCau trang = TrangYeuCau.tu(page, size, sort, TRUONG_SAP_XEP, SAP_XEP_MAC_DINH, loi);
 		String tuKhoa = (q != null) ? q.strip() : "";
@@ -75,8 +82,25 @@ public class TaiKhoanTraCuuService {
 		if (locTrangThai != null && !TrangThaiTaiKhoan.TAT_CA.contains(locTrangThai)) {
 			loi.add(new FieldError("trangThai", "Trạng thái không tồn tại"));
 		}
+		String locToa = (maToaNha != null && !maToaNha.strip().isEmpty()) ? maToaNha.strip() : null;
+		boolean locChuaCoHoSo = false;
+		if (chuaCoHoSo != null && !chuaCoHoSo.isEmpty() && !"false".equals(chuaCoHoSo)) {
+			if (!"true".equals(chuaCoHoSo)) {
+				loi.add(new FieldError("chuaCoHoSo", "Giá trị lọc không hợp lệ"));
+			}
+			else if (locToa != null) {
+				loi.add(new FieldError("chuaCoHoSo", "Không lọc cùng lúc theo tòa và theo chưa có hồ sơ"));
+			}
+			else {
+				locChuaCoHoSo = true;
+			}
+		}
 		if (!loi.isEmpty()) {
 			throw TaiKhoanLoi.duLieuKhongHopLe(loi);
+		}
+		PhamViToaTaiKhoan phamViToa = this.phamVi.phamViToa(nguoi);
+		if (locToa != null && !phamViToa.toanBo() && !phamViToa.maToaNha().contains(locToa)) {
+			throw ApiException.notFound(PhamViTruyCap.KHONG_TIM_THAY);
 		}
 		String qSo = null;
 		if (!tuKhoa.isEmpty()) {
@@ -84,16 +108,17 @@ public class TaiKhoanTraCuuService {
 			qSo = CHI_SO.matcher(chuanHoa).matches() ? chuanHoa : null;
 		}
 		BoLocTaiKhoan boLoc = new BoLocTaiKhoan(this.phamVi.chiCuDanThuan(nguoi), tuKhoa.isEmpty() ? null : tuKhoa, qSo,
-				locVaiTro, locTrangThai);
+				locVaiTro, locTrangThai, phamViToa, locToa, locChuaCoHoSo);
 		long tong = this.query.dem(boLoc);
 		List<DongTaiKhoan> dong = (trang.offset() < tong) ? this.query.danhSach(boLoc, trang) : List.of();
-		Map<String, List<VaiTroTaiKhoan>> vaiTroTheoMa = this.query
-			.vaiTroCua(dong.stream().map(DongTaiKhoan::maNguoiDung).toList());
+		List<String> maTrang = dong.stream().map(DongTaiKhoan::maNguoiDung).toList();
+		Map<String, List<ToaNhaTomTat>> toaTheoMa = this.toaCuDan.toaCua(maTrang);
+		Map<String, List<VaiTroTaiKhoan>> vaiTroTheoMa = this.query.vaiTroCua(maTrang);
 		List<TaiKhoanTomTat> items = dong.stream()
 			.map((d) -> new TaiKhoanTomTat(d.maNguoiDung(), d.hoTen(), d.soDienThoai(), d.email(),
 					d.trangThaiTaiKhoan(), d.phaiDoiMatKhau(),
 					vaiTroTheoMa.get(d.maNguoiDung()).stream().map(VaiTroTaiKhoan::vaiTro).toList(),
-					d.dangNhapCuoiLuc(), d.taoLuc()))
+					d.dangNhapCuoiLuc(), d.taoLuc(), toaTheoMa.get(d.maNguoiDung())))
 			.toList();
 		return PageResponse.of(items, trang, tong);
 	}
@@ -102,7 +127,7 @@ public class TaiKhoanTraCuuService {
 	@Transactional(readOnly = true)
 	public TaiKhoanChiTietResponse chiTiet(NguoiQuanLy nguoi, String maNguoiDung) {
 		TaiKhoanChiTietResponse chiTiet = timChiTiet(maNguoiDung);
-		this.phamVi.kiemThay(nguoi, chiTiet.vaiTro().stream().map(VaiTroTaiKhoan::vaiTro).toList());
+		this.phamVi.kiemThay(nguoi, chiTiet.vaiTro().stream().map(VaiTroTaiKhoan::vaiTro).toList(), chiTiet.toaNha());
 		return chiTiet;
 	}
 
@@ -124,7 +149,8 @@ public class TaiKhoanTraCuuService {
 		}
 		return new TaiKhoanChiTietResponse(d.maNguoiDung(), d.hoTen(), d.soDienThoai(), d.email(),
 				d.trangThaiTaiKhoan(), d.phaiDoiMatKhau(), d.dangNhapCuoiLuc(), d.doiMatKhauLuc(), d.taoLuc(),
-				d.capNhatLuc(), d.phienBan(), vaiTro, khoaTamDen);
+				d.capNhatLuc(), d.phienBan(), vaiTro, this.toaCuDan.toaCua(List.of(maNguoiDung)).get(maNguoiDung),
+				khoaTamDen);
 	}
 
 }

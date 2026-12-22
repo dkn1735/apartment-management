@@ -18,5 +18,7 @@ public record ThemHoSoCuTruRequest(
 		@Schema(requiredMode = Schema.RequiredMode.REQUIRED, type = "string", format = "date",
 				example = "2026-11-16") JsonNode ngayBatDau,
 		@Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED, type = "string", format = "date", nullable = true,
-				description = "Bắt buộc khi tình trạng là Tạm trú") JsonNode ngayKetThuc){
+				description = "Bắt buộc khi tình trạng là Tạm trú") JsonNode ngayKetThuc,
+		@Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED, type = "string", maxLength = 20, nullable = true,
+				description = "Số điện thoại hoặc CCCD của cư dân; bắt buộc khi cư dân đã có hồ sơ ở tòa BQL không phụ trách (spec 0042)") JsonNode dinhDanhXacNhan){
 }

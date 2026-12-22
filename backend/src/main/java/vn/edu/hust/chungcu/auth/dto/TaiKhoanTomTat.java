@@ -16,7 +16,8 @@ public record TaiKhoanTomTat(@Schema(requiredMode = Schema.RequiredMode.REQUIRED
 				"Hoạt động", "Tạm khóa", "Ngừng hoạt động" }) String trangThaiTaiKhoan,
 		@Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean phaiDoiMatKhau,
 		@Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<VaiTro> vaiTro, Instant dangNhapCuoiLuc,
-		@Schema(requiredMode = Schema.RequiredMode.REQUIRED) Instant taoLuc){
+		@Schema(requiredMode = Schema.RequiredMode.REQUIRED) Instant taoLuc,
+		@Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<ToaNhaTomTat> toaNha){
 
 	@Override
 	public String toString() {

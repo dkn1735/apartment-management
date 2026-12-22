@@ -108,6 +108,8 @@ export function ThemHoSoCuTruDialog({ maCanHo, toaNha }: ThemHoSoCuTruDialogProp
   const [tuKhoa, setTuKhoa] = useState("");
   const [tuKhoaTre, setTuKhoaTre] = useState("");
   const [daChon, setDaChon] = useState<CuDanLuaChon | null>(null);
+  // Từ khóa BQL đã gõ lúc chọn cư dân, gửi làm `dinhDanhXacNhan` (spec 0042, AC-14)
+  const [tuKhoaLucChon, setTuKhoaLucChon] = useState("");
   const [tuKhoaCanHo, setTuKhoaCanHo] = useState("");
   const [tuKhoaCanHoTre, setTuKhoaCanHoTre] = useState("");
   const [canHoDaChon, setCanHoDaChon] = useState<CanHo | null>(null);
@@ -178,6 +180,7 @@ export function ThemHoSoCuTruDialog({ maCanHo, toaNha }: ThemHoSoCuTruDialogProp
             tinhTrangCuTru: values.tinhTrangCuTru as TinhTrangCuTru,
             ngayBatDau: values.ngayBatDau,
             ngayKetThuc: values.ngayKetThuc.trim() || null,
+            dinhDanhXacNhan: tuKhoaLucChon.trim().length <= 20 ? tuKhoaLucChon.trim() || undefined : undefined,
           },
         }),
       ),
@@ -342,6 +345,7 @@ export function ThemHoSoCuTruDialog({ maCanHo, toaNha }: ThemHoSoCuTruDialogProp
                   onValueChange={(maMoi) => {
                     const muc = danhSachCuDan.find((c) => c.maCuDan === maMoi) ?? null;
                     setDaChon(muc);
+                    setTuKhoaLucChon(tuKhoa);
                     onChange(maMoi);
                   }}
                   options={luaChonCuDan}

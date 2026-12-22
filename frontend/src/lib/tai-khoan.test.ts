@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ApiError } from "@/lib/api/api";
-import { doiTenTruongLoi, laLechPhienBan, loiTruong, TRUONG_CUA_VAI_TRO } from "./tai-khoan";
+import { doiTenTruongLoi, hienToaCuTru, laLechPhienBan, loiTruong, TRUONG_CUA_VAI_TRO } from "./tai-khoan";
 
 const moTa = (vaiTro: keyof typeof TRUONG_CUA_VAI_TRO, i = 0) => TRUONG_CUA_VAI_TRO[vaiTro][i]!;
 
@@ -82,5 +82,30 @@ describe("laLechPhienBan (spec 0008, AC-7)", () => {
     );
     expect(laLechPhienBan(new ApiError({ status: 409, errorCode: "AUTH_IDENTITY_TAKEN", message: "x" }))).toBe(false);
     expect(laLechPhienBan(new Error("CONCURRENT_MODIFICATION"))).toBe(false);
+  });
+});
+
+describe("hienToaCuTru (spec 0042, AC-11)", () => {
+  // covers: AC-11
+  it("nối tên nhiều tòa bằng dấu phẩy khi có tòa", () => {
+    expect(
+      hienToaCuTru(
+        [
+          { maToaNha: "A", tenToaNha: "Tòa A" },
+          { maToaNha: "B", tenToaNha: "Tòa B" },
+        ],
+        true,
+      ),
+    ).toBe("Tòa A, Tòa B");
+  });
+
+  // covers: AC-11
+  it("trả Chưa có hồ sơ khi là cư dân nhưng danh sách tòa rỗng", () => {
+    expect(hienToaCuTru([], true)).toBe("Chưa có hồ sơ");
+  });
+
+  // covers: AC-11
+  it("trả gạch ngang khi không phải cư dân và danh sách tòa rỗng", () => {
+    expect(hienToaCuTru([], false)).toBe("—");
   });
 });

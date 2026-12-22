@@ -18,6 +18,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 import vn.edu.hust.chungcu.auth.dto.VaiTro;
 import vn.edu.hust.chungcu.auth.dto.VaiTroTaiKhoan;
+import vn.edu.hust.chungcu.auth.service.PhamViToaTaiKhoan;
 import vn.edu.hust.chungcu.common.api.TrangYeuCau;
 
 /**
@@ -69,7 +70,8 @@ public class TaiKhoanQuery {
 	 * {@code q} đã chuẩn hóa như số điện thoại, chỉ gồm chữ số, hoặc {@code null} khi
 	 * {@code q} không giống số điện thoại.
 	 */
-	public record BoLocTaiKhoan(boolean chiCuDanThuan, String q, String qSo, VaiTro vaiTro, String trangThai) {
+	public record BoLocTaiKhoan(boolean chiCuDanThuan, String q, String qSo, VaiTro vaiTro, String trangThai,
+			PhamViToaTaiKhoan phamViToa, String maToaNha, boolean chuaCoHoSo) {
 	}
 
 	/**
@@ -241,6 +243,23 @@ public class TaiKhoanQuery {
 			Map<String, Object> params = new LinkedHashMap<>();
 			if (boLoc.chiCuDanThuan()) {
 				dieuKien.add("(" + CU_DAN_THUAN + ")");
+			}
+			if (!boLoc.phamViToa().toanBo()) {
+				if (boLoc.phamViToa().maToaNha().isEmpty()) {
+					dieuKien.add(ToaCuDanQuery.chuaCoHoSo());
+				}
+				else {
+					dieuKien
+						.add("(" + ToaCuDanQuery.chuaCoHoSo() + " OR " + ToaCuDanQuery.coToaTrong("toaPhamVi") + ")");
+					params.put("toaPhamVi", boLoc.phamViToa().maToaNha());
+				}
+			}
+			if (boLoc.maToaNha() != null) {
+				dieuKien.add(ToaCuDanQuery.coToaTrong("toaLoc"));
+				params.put("toaLoc", List.of(boLoc.maToaNha()));
+			}
+			if (boLoc.chuaCoHoSo()) {
+				dieuKien.add(ToaCuDanQuery.chuaCoHoSo());
 			}
 			if (boLoc.q() != null) {
 				String mau = "%" + MauTimKiem.thoat(boLoc.q()) + "%";

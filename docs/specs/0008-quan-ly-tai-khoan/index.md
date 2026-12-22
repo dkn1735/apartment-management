@@ -288,5 +288,5 @@ Theo Tracer Bullet: lát đầu chạy thật từ DB tới màn hình cho một
 - [ ] Spec 0004 (AC-8, mô tả `HoSoResponse`) và spec 0005 (`LamMoiPhienResponse`) có thêm trường `phaiDoiMatKhau`; `/sync` nên ghi nhận.
 - [ ] Tính năng 12 (khóa tạm khi đăng nhập sai) dùng lại `PUT /accounts/{ma}/status` sang `Hoạt động` cho "Admin mở khóa sớm" thay vì làm endpoint mới; khi thiết kế, xem lại có cần phân biệt tài khoản đang bị khóa tạm (`khoa_tam_den` trong tương lai) trên màn hình danh sách không.
 - [ ] UC02 (cư trú) sẽ gắn tài khoản cư dân với hồ sơ cư trú và căn hộ; khi đó cân nhắc cho BQL tạo tài khoản cư dân ngay từ màn hình hồ sơ cư trú, gọi lại `POST /accounts`.
-- [ ] Mục Deferred "Gán nhân viên vào tòa nhà" sẽ thu hẹp phạm vi của BQL theo tòa; khi làm, `TaiKhoanPhamViService` là nơi duy nhất cần sửa.
+- [x] Thu hẹp phạm vi của BQL theo tòa đã làm ở [spec 0042](../0042-pham-vi-tai-khoan-bql-toa/index.md), trong `TaiKhoanPhamViService`.
 - [ ] Nếu sau này mật khẩu tạm được gửi qua kênh không an toàn (tin nhắn, email), cân nhắc thêm hạn dùng 72 giờ (cột `mat_khau_tam_het_han_luc`), phương án đã cân nhắc và để lại.

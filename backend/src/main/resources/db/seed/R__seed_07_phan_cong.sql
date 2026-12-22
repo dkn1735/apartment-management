@@ -7,7 +7,8 @@ VALUES
     ('Lương Ban Quản Lý B', '0900000011', 'bql.b@chungcu.test', '{bcrypt}$2a$10$VjcLJeAGTK7tD96AcArQyOIIwobXVsCc//Rdi/1MqhcZUi0ykFExq', 'Hoạt động'),
     ('Mai Kỹ Thuật B', '0900000012', 'kythuat.b@chungcu.test', '{bcrypt}$2a$10$VjcLJeAGTK7tD96AcArQyOIIwobXVsCc//Rdi/1MqhcZUi0ykFExq', 'Hoạt động'),
     ('Trịnh Bảo Vệ B', '0900000013', 'baove.b@chungcu.test', '{bcrypt}$2a$10$VjcLJeAGTK7tD96AcArQyOIIwobXVsCc//Rdi/1MqhcZUi0ykFExq', 'Hoạt động'),
-    ('Cao Cư Dân B', '0900000014', 'cudan.b@chungcu.test', '{bcrypt}$2a$10$VjcLJeAGTK7tD96AcArQyOIIwobXVsCc//Rdi/1MqhcZUi0ykFExq', 'Hoạt động')
+    ('Cao Cư Dân B', '0900000014', 'cudan.b@chungcu.test', '{bcrypt}$2a$10$VjcLJeAGTK7tD96AcArQyOIIwobXVsCc//Rdi/1MqhcZUi0ykFExq', 'Hoạt động'),
+    ('Hà Chưa Hồ Sơ', '0900000015', 'chuahoso@chungcu.test', '{bcrypt}$2a$10$VjcLJeAGTK7tD96AcArQyOIIwobXVsCc//Rdi/1MqhcZUi0ykFExq', 'Hoạt động')
 ON CONFLICT (so_dien_thoai) DO NOTHING;
 
 INSERT INTO nhan_vien_bql (ma_nguoi_dung, chuc_vu, bo_phan)
@@ -23,7 +24,8 @@ SELECT ma_nguoi_dung, 'Sảnh tòa B' FROM nguoi_dung_he_thong WHERE so_dien_tho
 ON CONFLICT (ma_nguoi_dung) DO NOTHING;
 
 INSERT INTO cu_dan (ma_nguoi_dung, so_cccd)
-SELECT ma_nguoi_dung, '001026000014' FROM nguoi_dung_he_thong WHERE so_dien_thoai = '0900000014'
+SELECT n.ma_nguoi_dung, c.cccd FROM nguoi_dung_he_thong n
+JOIN (VALUES ('0900000014', '001026000014'), ('0900000015', '001026000015')) AS c (sdt, cccd) ON c.sdt = n.so_dien_thoai
 ON CONFLICT (ma_nguoi_dung) DO NOTHING;
 
 -- Không gian tòa B: 2 tầng, 2 căn hộ, 1 khu vực dùng chung

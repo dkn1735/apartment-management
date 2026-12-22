@@ -2,6 +2,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { ApiError } from "@/lib/api/api";
 import { createQueryClient } from "@/lib/api/query-client";
 import type { TaiKhoanTomTat } from "@/lib/tai-khoan";
 import { expectNoA11yViolations } from "@/test/axe";
@@ -31,12 +32,31 @@ const DONG: TaiKhoanTomTat[] = [
     phaiDoiMatKhau: true,
     vaiTro: ["BAN_QUAN_LY", "CU_DAN"],
     taoLuc: "2026-11-16T01:00:00Z",
+    toaNha: [
+      { maToaNha: "A", tenToaNha: "Tòa A" },
+      { maToaNha: "B", tenToaNha: "Tòa B" },
+    ],
   },
 ];
 
+const TOA = {
+  items: [
+    { maToaNha: "A", tenToaNha: "Tòa A" },
+    { maToaNha: "B", tenToaNha: "Tòa B" },
+  ],
+  page: 1,
+  size: 100,
+  totalItems: 2,
+  totalPages: 1,
+};
+
 function hienThi(url = "") {
   mockSearchParams.mockReturnValue(new URLSearchParams(url));
-  get.mockResolvedValue({ items: DONG, page: 1, size: 20, totalItems: 1, totalPages: 1 });
+  get.mockImplementation((duongDan: string) =>
+    duongDan === "/api/v1/buildings"
+      ? Promise.resolve(TOA)
+      : Promise.resolve({ items: DONG, page: 1, size: 20, totalItems: 1, totalPages: 1 }),
+  );
   return render(
     <QueryClientProvider client={createQueryClient()}>
       <TaiKhoanView />
@@ -111,5 +131,46 @@ describe("Danh sách tài khoản (spec 0008, AC-5, AC-17)", () => {
     await screen.findByRole("link", { name: "Nguyễn Văn An" });
     expect(screen.queryByLabelText("Vai trò")).not.toBeInTheDocument();
     expect(screen.getByLabelText("Trạng thái")).toBeInTheDocument();
+  });
+
+  it("hiện cột Tòa theo tên tòa của cư dân (spec 0042, AC-11)", async () => {
+    hienThi();
+    expect(await screen.findByText("Tòa A, Tòa B")).toBeInTheDocument();
+  });
+
+  it("Admin không có ô lọc Tòa (spec 0042, AC-11)", async () => {
+    hienThi();
+    await screen.findByRole("link", { name: "Nguyễn Văn An" });
+    expect(screen.queryByLabelText("Tòa")).not.toBeInTheDocument();
+  });
+
+  it("BQL có ô lọc Tòa gắn nhãn và gửi maToaNha trên URL cho API", async () => {
+    hoSo.vaiTro = ["BAN_QUAN_LY"];
+    hienThi("maToaNha=B");
+    await screen.findByRole("link", { name: "Nguyễn Văn An" });
+    expect(screen.getByLabelText("Tòa")).toBeInTheDocument();
+    expect(get).toHaveBeenCalledWith("/api/v1/accounts", {
+      params: { query: { page: 1, size: 20, maToaNha: "B" } },
+    });
+  });
+
+  it("tòa ngoài phạm vi trả NOT_FOUND thì hiện nút Bỏ lọc tòa", async () => {
+    hoSo.vaiTro = ["BAN_QUAN_LY"];
+    mockSearchParams.mockReturnValue(new URLSearchParams("maToaNha=Z"));
+    get.mockImplementation((duongDan: string) =>
+      duongDan === "/api/v1/buildings"
+        ? Promise.resolve(TOA)
+        : Promise.reject(
+            new ApiError({ status: 404, errorCode: "NOT_FOUND", message: "Không tìm thấy dữ liệu yêu cầu" }),
+          ),
+    );
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        <TaiKhoanView />
+      </QueryClientProvider>,
+    );
+    const nut = await screen.findByRole("button", { name: "Bỏ lọc tòa" });
+    await userEvent.setup().click(nut);
+    expect(String(mockPush.mock.calls.at(-1)?.[0])).not.toContain("maToaNha");
   });
 });
