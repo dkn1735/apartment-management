@@ -148,7 +148,7 @@ Theo Tracer Bullet: lát đầu dựng một đường thật mỏng từ SQL t�
 ## Follow-up
 
 - [ ] Đánh dấu xong mục Follow-up "bộ lọc riêng `maToaNhaPhuTrach`" của spec 0043 khi tính năng này `done`.
-- [ ] Nếu sau này cần, cân nhắc sắp `toaNha` (tòa cư trú) theo tên cho đồng bộ với `toaNhaPhuTrach`; ngoài phạm vi spec này vì đổi thứ tự của API đã có.
+- [x] Nếu sau này cần, cân nhắc sắp `toaNha` (tòa cư trú) theo tên cho đồng bộ với `toaNhaPhuTrach`; ngoài phạm vi spec này vì đổi thứ tự của API đã có. Đã xử lý ở [spec 0045](../0045-sap-toa-cu-tru-theo-ten.md).
 - [ ] Nếu bảng của Admin quá rộng trên màn hình nhỏ, cân nhắc cho người dùng ẩn hoặc hiện cột.
 
 ## Rationale

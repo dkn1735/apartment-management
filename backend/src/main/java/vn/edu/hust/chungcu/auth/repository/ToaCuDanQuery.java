@@ -47,8 +47,9 @@ public class ToaCuDanQuery {
 	}
 
 	/**
-	 * Tòa của nhiều tài khoản trong một truy vấn, mỗi danh sách tăng dần theo mã tòa,
-	 * không lặp. Tài khoản không có tòa nào cho danh sách rỗng.
+	 * Tòa của nhiều tài khoản trong một truy vấn, mỗi danh sách theo tên tòa (collation
+	 * {@code vi-VN-x-icu} của cột) rồi mã tòa (spec 0045), không lặp. Tài khoản không có
+	 * tòa nào cho danh sách rỗng.
 	 */
 	public Map<String, List<ToaNhaTomTat>> toaCua(Collection<String> maNguoiDung) {
 		Map<String, List<ToaNhaTomTat>> ketQua = new LinkedHashMap<>();
@@ -61,7 +62,7 @@ public class ToaCuDanQuery {
 					+ " FROM cu_dan cd JOIN ho_so_cu_tru h ON h.ma_cu_dan = cd.ma_cu_dan AND h.trang_thai_ho_so IN "
 					+ TRANG_THAI_TINH + " JOIN can_ho ch ON ch.ma_can_ho = h.ma_can_ho"
 					+ " JOIN tang t ON t.ma_tang = ch.ma_tang JOIN toa_nha tn ON tn.ma_toa_nha = t.ma_toa_nha"
-					+ " WHERE cd.ma_nguoi_dung IN (:ma) ORDER BY cd.ma_nguoi_dung, tn.ma_toa_nha")
+					+ " WHERE cd.ma_nguoi_dung IN (:ma) ORDER BY cd.ma_nguoi_dung, tn.ten_toa_nha, tn.ma_toa_nha")
 			.param("ma", maNguoiDung)
 			.query((rs, rowNum) -> {
 				ketQua.get(rs.getString("ma_nguoi_dung"))

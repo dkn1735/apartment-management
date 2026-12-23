@@ -2481,6 +2481,7 @@ export interface components {
             /** Format: int64 */
             phienBan: number;
             vaiTro: components["schemas"]["VaiTroTaiKhoan"][];
+            /** @description Tòa cư trú, theo tên tòa (spec 0045) */
             toaNha: components["schemas"]["ToaNhaTomTat"][];
             /**
              * Format: date-time
@@ -4374,6 +4375,7 @@ export interface components {
             dangNhapCuoiLuc?: string;
             /** Format: date-time */
             taoLuc: string;
+            /** @description Tòa cư trú, theo tên tòa (spec 0045) */
             toaNha: components["schemas"]["ToaNhaTomTat"][];
             /** @description Có vai trò theo tòa mà chưa được gán tòa nào (spec 0044) */
             chuaGanToa: boolean;

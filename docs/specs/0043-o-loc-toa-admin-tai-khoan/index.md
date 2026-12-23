@@ -1,7 +1,7 @@
 # 0043. Ô lọc Tòa cho Admin trên `/tai-khoan`: danh sách tòa qua một endpoint chỉ dành cho Admin trong phân hệ `auth`
 
 **Date**: 2026-12-22
-**Status**: In Progress
+**Status**: Accepted
 
 Lịch sử quyết định (Context, Options considered, Rationale) ở [rationale.md](rationale.md).
 

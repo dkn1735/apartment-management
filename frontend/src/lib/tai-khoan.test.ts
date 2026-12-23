@@ -106,6 +106,19 @@ describe("hienToaCuTru (spec 0042, AC-11)", () => {
     ).toBe("Tòa A, Tòa B");
   });
 
+  // covers: spec 0045 AC-5
+  it("giữ đúng thứ tự server trả, không tự sắp lại theo bảng chữ cái", () => {
+    expect(
+      hienToaCuTru(
+        [
+          { maToaNha: "TA", tenToaNha: "Tòa Sen" },
+          { maToaNha: "TB", tenToaNha: "Tòa Ánh Dương" },
+        ],
+        true,
+      ),
+    ).toBe("Tòa Sen, Tòa Ánh Dương");
+  });
+
   // covers: AC-11
   it("trả Chưa có hồ sơ khi là cư dân nhưng danh sách tòa rỗng", () => {
     expect(hienToaCuTru([], true)).toBe("Chưa có hồ sơ");

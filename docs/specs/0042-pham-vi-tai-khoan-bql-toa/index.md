@@ -1,7 +1,7 @@
 # 0042. Phạm vi tài khoản của BQL theo tòa: cư dân thuộc tòa qua hồ sơ cư trú thật, cư dân chưa có hồ sơ để mọi BQL thấy
 
 **Date**: 2026-12-18
-**Status**: In Progress
+**Status**: Accepted
 
 ## Summary
 
@@ -33,7 +33,7 @@ Hiện BQL thấy và thao tác được mọi tài khoản cư dân trên toàn
   - `maToaNha`: chỉ giữ tài khoản mà tòa của cư dân có chứa tòa này. Giá trị chỉ được cắt khoảng trắng hai đầu, không đổi hoa thường, không kiểm định dạng; sau khi cắt mà rỗng thì coi như không gửi. Với BQL, tòa không nằm trong tòa của BQL (kể cả tòa không tồn tại) trả 404 `NOT_FOUND` "Không tìm thấy dữ liệu yêu cầu" (`PhamViTruyCap.yeuCauToaNha`, giống `/residency-records`). Với Admin, mọi giá trị đều được nhận, tòa không tồn tại cho trang rỗng.
   - `chuaCoHoSo`: đúng chữ `true` viết thường thì chỉ giữ cư dân chưa có hồ sơ; đúng chữ `false` hoặc rỗng coi như không gửi; giá trị khác (kể cả `TRUE`, `True`) trả 400 `VALIDATION_FAILED` với lỗi ở ô `chuaCoHoSo` "Giá trị lọc không hợp lệ".
   - Gửi `maToaNha` cùng `chuaCoHoSo=true` trả 400 `VALIDATION_FAILED` với lỗi ở ô `chuaCoHoSo` "Không lọc cùng lúc theo tòa và theo chưa có hồ sơ". Lỗi 400 được gom chung với các lỗi 400 khác của AC-5 spec 0008 và trả trước bước 404 tòa.
-- **AC-8**: `TaiKhoanTomTat` và `TaiKhoanChiTietResponse` có thêm trường bắt buộc `toaNha`: mảng `{ maToaNha, tenToaNha }` là tòa của cư dân, sắp tăng dần theo `maToaNha`, không lặp. Tài khoản không có `CU_DAN` và cư dân chưa có hồ sơ nhận mảng rỗng. Mảng liệt kê mọi tòa của cư dân, kể cả tòa ngoài tòa của BQL. Danh sách lấy `toaNha` cho cả trang bằng đúng một truy vấn thêm. `TaiKhoanTraCuuService.timChiTiet` điền trường này, nên phản hồi của mọi thao tác ghi (tạo, sửa, vai trò, trạng thái, gỡ khóa đăng nhập) cũng có `toaNha` đúng, với cái giá một truy vấn thêm mỗi lần ghi.
+- **AC-8**: `TaiKhoanTomTat` và `TaiKhoanChiTietResponse` có thêm trường bắt buộc `toaNha`: mảng `{ maToaNha, tenToaNha }` là tòa của cư dân, sắp tăng dần theo `maToaNha`, không lặp. Tài khoản không có `CU_DAN` và cư dân chưa có hồ sơ nhận mảng rỗng. Mảng liệt kê mọi tòa của cư dân, kể cả tòa ngoài tòa của BQL. Danh sách lấy `toaNha` cho cả trang bằng đúng một truy vấn thêm. `TaiKhoanTraCuuService.timChiTiet` điền trường này, nên phản hồi của mọi thao tác ghi (tạo, sửa, vai trò, trạng thái, gỡ khóa đăng nhập) cũng có `toaNha` đúng, với cái giá một truy vấn thêm mỗi lần ghi. Phần thứ tự được [spec 0045](../0045-sap-toa-cu-tru-theo-ten.md) thay: theo tên tòa rồi mã tòa.
 - **AC-9**: `GET /api/v1/residency-records/resident-options?q=` (ô chọn cư dân khi thêm hồ sơ, spec 0014, AC-3) với người gọi là BQL:
   - Cư dân chưa có hồ sơ, hoặc có tòa giao với tòa của BQL, được tìm như hiện nay (tên, một phần số điện thoại hoặc CCCD).
   - Cư dân còn lại chỉ hiện khi `q`, sau khi bỏ dấu cách và dấu phân cách như `SoDienThoaiChuanHoa.boPhanCach`, **bằng đúng** `so_dien_thoai` hoặc `so_cccd` của họ.

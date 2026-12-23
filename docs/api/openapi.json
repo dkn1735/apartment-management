@@ -7155,6 +7155,7 @@
           },
           "toaNha" : {
             "type" : "array",
+            "description" : "Tòa cư trú, theo tên tòa (spec 0045)",
             "items" : {
               "$ref" : "#/components/schemas/ToaNhaTomTat"
             }
@@ -11862,6 +11863,7 @@
           },
           "toaNha" : {
             "type" : "array",
+            "description" : "Tòa cư trú, theo tên tòa (spec 0045)",
             "items" : {
               "$ref" : "#/components/schemas/ToaNhaTomTat"
             }

@@ -94,8 +94,9 @@ export function laLechPhienBan(error: unknown): boolean {
 }
 
 /**
- * Tòa cư trú của tài khoản (spec 0042, AC-11): tên các tòa nối bằng dấu phẩy; cư dân chưa có hồ sơ thì "Chưa có hồ
- * sơ"; tài khoản không phải cư dân thì "—".
+ * Tòa cư trú của tài khoản (spec 0042, AC-11): tên các tòa nối bằng dấu phẩy, giữ đúng thứ tự server trả (theo tên
+ * tòa rồi mã tòa, spec 0045), không tự sắp lại; cư dân chưa có hồ sơ thì "Chưa có hồ sơ"; tài khoản không phải cư dân
+ * thì "—".
  */
 export function hienToaCuTru(toaNha: TaiKhoanTomTat["toaNha"], coCuDan: boolean): string {
   if (toaNha.length > 0) return toaNha.map((t) => t.tenToaNha).join(", ");

@@ -20,7 +20,10 @@ import org.springframework.test.web.servlet.ResultActions;
 import tools.jackson.databind.json.JsonMapper;
 import vn.edu.hust.chungcu.SeedTestcontainersConfiguration;
 
-/** Phạm vi tài khoản của BQL theo tòa (spec 0042, AC-1 đến AC-8, AC-10, AC-12). */
+/**
+ * Phạm vi tài khoản của BQL theo tòa (spec 0042, AC-1 đến AC-8, AC-10, AC-12) và thứ tự
+ * tòa cư trú theo tên (spec 0045, AC-2).
+ */
 @Import(SeedTestcontainersConfiguration.class)
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -38,6 +41,8 @@ class TaiKhoanPhamViToaIntegrationTest {
 	JdbcTemplate jdbc;
 
 	final List<String> taoTrongTest = new ArrayList<>();
+
+	final List<String> toaTrongTest = new ArrayList<>();
 
 	String admin;
 
@@ -65,6 +70,24 @@ class TaiKhoanPhamViToaIntegrationTest {
 					ma);
 		}
 		this.taoTrongTest.clear();
+		for (String toa : this.toaTrongTest) {
+			this.jdbc.update("DELETE FROM can_ho WHERE ma_tang IN (SELECT ma_tang FROM tang WHERE ma_toa_nha = ?)",
+					toa);
+			this.jdbc.update("DELETE FROM tang WHERE ma_toa_nha = ?", toa);
+			this.jdbc.update("DELETE FROM toa_nha WHERE ma_toa_nha = ?", toa);
+		}
+		this.toaTrongTest.clear();
+	}
+
+	/** Tòa một tầng một căn ({@code <ma>-0101}), xóa lại sau test. */
+	void toaMoi(String ma, String ten) {
+		this.toaTrongTest.add(ma);
+		this.jdbc.update(
+				"INSERT INTO toa_nha (ma_toa_nha, ten_toa_nha, so_tang, dia_chi_khu_vuc) VALUES (?, ?, 1, 'K')", ma,
+				ten);
+		this.jdbc.update("INSERT INTO tang (ma_tang, ma_toa_nha, so_tang) VALUES (?, ?, 1)", ma + "-01", ma);
+		this.jdbc.update("INSERT INTO can_ho (ma_can_ho, ma_tang, dien_tich) VALUES (?, ?, 50)", ma + "-0101",
+				ma + "-01");
 	}
 
 	List<String> tim(String token, String... thamSo) throws Exception {
@@ -158,6 +181,52 @@ class TaiKhoanPhamViToaIntegrationTest {
 		chiTiet(this.bqlA, haiToa).andExpect(jsonPath("$.data.toaNha.length()").value(2))
 			.andExpect(jsonPath("$.data.toaNha[0].maToaNha").value("A"))
 			.andExpect(jsonPath("$.data.toaNha[1].maToaNha").value("B"));
+	}
+
+	// covers: spec 0045 AC-2: chi tiết và phản hồi của thao tác sửa xếp toaNha theo tên
+	// tòa
+	// (collation vi-VN) rồi mã, không theo mã
+	@Test
+	void chiTietVaThaoTacSuaSapToaCuTruTheoTen() throws Exception {
+		toaMoi("SA", "Tòa Sen Thử");
+		toaMoi("SB", "Tòa Ánh Dương Thử");
+		String cuDan = cuDanMoi();
+		hoSo(cuDan, "SA-0101", "Hợp lệ");
+		hoSo(cuDan, "SB-0101", "Chờ xác minh");
+
+		MvcResult r = chiTiet(this.admin, cuDan).andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.toaNha.length()").value(2))
+			.andExpect(jsonPath("$.data.toaNha[0].maToaNha").value("SB"))
+			.andExpect(jsonPath("$.data.toaNha[0].tenToaNha").value("Tòa Ánh Dương Thử"))
+			.andExpect(jsonPath("$.data.toaNha[1].maToaNha").value("SA"))
+			.andReturn();
+		var data = JSON.readTree(r.getResponse().getContentAsString()).get("data");
+		var body = java.util.Map.of("hoTen", "Tên Đã Sửa", "soDienThoai", data.get("soDienThoai").asString(), "email",
+				data.get("email").asString(), "phienBan", data.get("phienBan").asLong());
+
+		this.mockMvc.perform(TaiKhoanApi.sua(this.admin, cuDan, body))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.toaNha[0].maToaNha").value("SB"))
+			.andExpect(jsonPath("$.data.toaNha[1].maToaNha").value("SA"));
+	}
+
+	// covers: spec 0045 AC-1: danh sách cũng xếp toaNha theo tên tòa rồi mã, khớp chi
+	// tiết
+	@Test
+	void danhSachSapToaCuTruTheoTen() throws Exception {
+		toaMoi("SA", "Tòa Sen Thử");
+		toaMoi("SB", "Tòa Ánh Dương Thử");
+		String cuDan = cuDanMoi();
+		hoSo(cuDan, "SA-0101", "Hợp lệ");
+		hoSo(cuDan, "SB-0101", "Chờ xác minh");
+
+		this.mockMvc.perform(TaiKhoanApi.danhSach(this.admin).param("size", "100").param("maToaNha", "SA"))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.items.length()").value(1))
+			.andExpect(jsonPath("$.data.items[0].maNguoiDung").value(cuDan))
+			.andExpect(jsonPath("$.data.items[0].toaNha.length()").value(2))
+			.andExpect(jsonPath("$.data.items[0].toaNha[0].maToaNha").value("SB"))
+			.andExpect(jsonPath("$.data.items[0].toaNha[1].maToaNha").value("SA"));
 	}
 
 	@Test
