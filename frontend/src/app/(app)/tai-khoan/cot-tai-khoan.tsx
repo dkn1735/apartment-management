@@ -10,6 +10,8 @@ const col = dataTableColumns<TaiKhoanTomTat>();
 const truocToa = [
   col.accessor("hoTen", {
     header: "Họ tên",
+    // Chứa link vào chi tiết nên luôn hiện (spec 0046, AC-2)
+    enableHiding: false,
     cell: (info) => (
       <span className="flex flex-col">
         <Link href={`/tai-khoan/${info.row.original.maNguoiDung}`}>{info.getValue()}</Link>

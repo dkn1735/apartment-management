@@ -60,6 +60,7 @@ Tài liệu nguồn: `sql/database_schema_quan_ly_chung_cu.sql` (38 bảng) và 
 | 45  | Ô lọc Tòa cho Admin trên `/tai-khoan` | Slice 41 | done |
 | 46  | Lọc nhân viên theo tòa phụ trách trên `/tai-khoan` | Slice 42 | done |
 | 47  | Sắp tòa cư trú theo tên trong danh sách tài khoản | Slice 43 | in-progress |
+| 48  | Ẩn hoặc hiện cột trên bảng tài khoản | Slice 44 | done |
 
 ## Foundations
 
@@ -956,10 +957,31 @@ spec [0045](../specs/0045-sap-toa-cu-tru-theo-ten.md) · code in `backend/src/ma
 - [x] Verify it: `/check verify sắp tòa cư trú theo tên trong danh sách tài khoản`
 - [x] Test it: `/test sắp tòa cư trú theo tên trong danh sách tài khoản`
 
+## Slice 44: Ẩn hoặc hiện cột trên bảng tài khoản
+
+### 48. Ẩn hoặc hiện cột trên bảng tài khoản · done
+
+Bảng `/tai-khoan` của Admin có tám cột (BQL có bảy), nên dễ phải cuộn ngang trên màn hình nhỏ. Tính năng này cho người dùng tự chọn cột nào hiện trên bảng, chỉ đổi cách hiển thị ở giao diện. Cần chốt: cột nào luôn hiện (ví dụ "Họ tên", vì chứa link vào chi tiết); mặc định hiện đủ cột hay ẩn bớt trên màn hình nhỏ; lựa chọn được nhớ ở đâu (URL, trình duyệt hay tài khoản) và có tách theo người dùng trên máy dùng chung không; làm riêng cho `/tai-khoan` hay thêm vào `DataTable` dùng chung để bảng khác bật sau.
+**Done when:** Admin và BQL ẩn, hiện được từng cột cho phép ẩn trên `/tai-khoan` và đưa về mặc định được; cột luôn hiện không ẩn được; lựa chọn còn nguyên khi đổi trang, đổi bộ lọc và theo cách nhớ đã chốt; BQL không thấy cột "Tòa phụ trách" trong danh sách chọn; bộ lọc, phân trang, API và các bảng khác không đổi; dùng được hoàn toàn bằng bàn phím và đạt WCAG AA.
+
+từ Deferred (spec [0044](../specs/0044-loc-nhan-vien-toa-phu-trach/index.md) Follow-up)
+
+spec [0046](../specs/0046-an-hien-cot-tai-khoan.md) · code in `frontend/src/components/data/`, `frontend/src/app/(app)/tai-khoan/`
+
+- [x] Design it (spec): `/architect ẩn hoặc hiện cột trên bảng tài khoản`
+- [x] Build frontend: `/develop ẩn hoặc hiện cột trên bảng tài khoản frontend`
+  - [x] Đường mỏng: nút "Cột" trong `DataTable`, nhớ lựa chọn theo người dùng, bật ở `/tai-khoan` (AC-1, AC-2, AC-3, AC-4, AC-7, AC-8, AC-12, AC-14)
+  - [x] Số cột ẩn trên nút, "Hiện tất cả cột", focus và bàn phím (AC-5, AC-6, AC-13)
+  - [x] Lưu trữ bền: dữ liệu hỏng, trình duyệt chặn lưu, đồng bộ tab (AC-9, AC-10, AC-11)
+  - [x] Test theo kịch bản của spec, cập nhật `frontend/design.md` (AC-4, AC-13, AC-14)
+- [x] Verify it: `/check verify ẩn hoặc hiện cột trên bảng tài khoản`
+- [x] Test it: `/test ẩn hoặc hiện cột trên bảng tài khoản`
+
 ## Deferred
 
 Ngoài phạm vi đợt này, ghi lại để kế hoạch trung thực. Mỗi phân hệ sẽ được chia thành các tính năng nhỏ khi bạn chạy lại `/scope` tới lượt nó.
 
+- **Ẩn hoặc hiện cột cho các bảng nhiều cột khác**: bật `khoaChonCot` của `DataTable` cho `/thong-bao-phi`, `/nhat-ky` khi có người cần · from spec 0046
 - **Đợt gộp cảnh báo IP dài hơn khi nối tiếp**: nếu dò liên tục quá 50 phút xảy ra thường xuyên (xem `dot_gop_canh_bao_ip`, `tom_tat_canh_bao_ip`), cho đợt nối tiếp dài hơn thay vì nâng trần · needs a decision · from spec 0041
 - **Bảng tùy chọn thông báo riêng cho Quản trị viên**: chỉ khi có thêm loại thư cảnh báo IP thứ tư, thay cho mẫu một cột boolean mỗi loại · needs a decision · from spec 0040
 - **Bổ sung tệp sau khi gửi phiếu và tua video**: cư dân thêm tệp khi phiếu chưa hoàn thành (ghi dòng thời gian), hỗ trợ `Range` để tua video khi chưa tải xong · needs a decision · from spec 0039
@@ -984,7 +1006,6 @@ Ngoài phạm vi đợt này, ghi lại để kế hoạch trung thực. Mỗi p
 - **UC10 Thông báo & truyền thông**: soạn, phát hành, lượt đọc (5 API) · needs a decision
 - **UC11 Khảo sát & biểu quyết**: đợt khảo sát, nộp phiếu, kết quả (6 API) · needs a decision
 - **UC12 Báo cáo & thống kê**: KPI, báo cáo, xuất file nền (5 API) · needs a decision
-- **Ẩn hoặc hiện cột trên bảng tài khoản**: bảng của Admin có tám cột, có thể quá rộng trên màn hình nhỏ · needs a decision · from spec 0044
 - **Ẩn cư dân cũ khỏi danh sách tài khoản của tòa**: mặc định ẩn cư dân chỉ còn hồ sơ `Hết hiệu lực` quá lâu, nếu danh sách mỗi tòa dài quá · needs a decision · from spec 0042
 - **Phạm vi tòa riêng theo từng vai trò**: người vừa có vai trò toàn khu (BQT, kế toán) vừa có vai trò theo tòa chỉ ghi được ở tòa được gán; phải đổi `PhamViTruyCap` và các chỗ kiểm phạm vi · needs a decision · from spec 0022
 - **Sửa và xóa tòa nhà, tầng**: sửa tên, địa chỉ tòa; xóa tòa hoặc tầng chưa có căn hộ (ngoài 81 API) · needs a decision · from spec 0011

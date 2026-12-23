@@ -11,7 +11,7 @@ import { TaiKhoanView } from "./tai-khoan-view";
 
 const get = vi.hoisted(() => vi.fn());
 // vaiTro null giả lập lúc hồ sơ chưa tải xong
-const hoSo = vi.hoisted(() => ({ vaiTro: ["QUAN_TRI_VIEN"] as string[] | null }));
+const hoSo = vi.hoisted(() => ({ vaiTro: ["QUAN_TRI_VIEN"] as string[] | null, maNguoiDung: "ND00000001" }));
 
 vi.mock("@/lib/api/api", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/api/api")>();
@@ -20,7 +20,7 @@ vi.mock("@/lib/api/api", async (importOriginal) => {
 
 vi.mock("@/lib/auth/use-ho-so", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/auth/use-ho-so")>()),
-  useHoSo: () => ({ data: hoSo.vaiTro ? { vaiTro: hoSo.vaiTro } : undefined }),
+  useHoSo: () => ({ data: hoSo.vaiTro ? { vaiTro: hoSo.vaiTro, maNguoiDung: hoSo.maNguoiDung } : undefined }),
 }));
 
 const DONG: TaiKhoanTomTat[] = [
@@ -109,6 +109,8 @@ beforeEach(() => {
   mockReplace.mockClear();
   mockPathname.mockReturnValue("/tai-khoan");
   hoSo.vaiTro = ["QUAN_TRI_VIEN"];
+  hoSo.maNguoiDung = "ND00000001";
+  window.localStorage.clear();
 });
 
 describe("Danh sách tài khoản (spec 0008, AC-5, AC-17)", () => {
@@ -530,5 +532,102 @@ describe("Ô lọc và cột Tòa phụ trách của Admin (spec 0044)", () => {
     expect(o("Nguyễn Văn An")).toHaveTextContent("Tòa Ánh Dương, Tòa Bình Minh");
     expect(o("Trần Thị Bình")).toHaveTextContent(/^Chưa được gán$/);
     expect(o("Lê Văn Cường")).toHaveTextContent(/^—$/);
+  });
+});
+
+describe("Ẩn hiện cột (spec 0046)", () => {
+  const tieuDe = () => screen.getAllByRole("columnheader").map((th) => th.textContent);
+  const moMenu = async (user: ReturnType<typeof userEvent.setup>) =>
+    user.click(await screen.findByRole("button", { name: /^Cột/ }));
+  const mucCot = () => screen.getAllByRole("menuitemcheckbox").map((m) => m.textContent);
+
+  it("Admin ẩn Email và Tòa, vẽ lại vẫn giữ, người khác không bị ảnh hưởng (AC-1, AC-5, AC-7, AC-8)", async () => {
+    const user = userEvent.setup();
+    const lan1 = hienThi();
+    await screen.findByRole("link", { name: "Nguyễn Văn An" });
+    await moMenu(user);
+    expect(mucCot()).toEqual([
+      "Số điện thoại",
+      "Email",
+      "Tòa",
+      "Tòa phụ trách",
+      "Vai trò",
+      "Trạng thái",
+      "Đăng nhập gần nhất",
+    ]);
+    await user.click(screen.getByRole("menuitemcheckbox", { name: "Email" }));
+    await user.click(screen.getByRole("menuitemcheckbox", { name: "Tòa" }));
+    await user.keyboard("{Escape}");
+    expect(await screen.findByRole("button", { name: "Cột (ẩn 2)" })).toBeInTheDocument();
+    expect(tieuDe()).toHaveLength(6);
+    expect(mockPush).not.toHaveBeenCalled();
+    lan1.unmount();
+
+    const lan2 = hienThi();
+    await screen.findByRole("link", { name: "Nguyễn Văn An" });
+    expect(tieuDe()).toHaveLength(6);
+    lan2.unmount();
+
+    hoSo.maNguoiDung = "ND00000002";
+    hienThi();
+    await screen.findByRole("link", { name: "Nguyễn Văn An" });
+    expect(tieuDe()).toHaveLength(8);
+  });
+
+  it("BQL có sáu mục; Tòa phụ trách đã lưu không được đếm, Họ tên đã lưu vẫn hiện (AC-1, AC-2, AC-5)", async () => {
+    hoSo.vaiTro = ["BAN_QUAN_LY"];
+    window.localStorage.setItem("chungcu:cot-an:tai-khoan:ND00000001", '["hoTen","toaNhaPhuTrach","email"]');
+    const user = userEvent.setup();
+    hienThi();
+    await screen.findByRole("link", { name: "Nguyễn Văn An" });
+    expect(tieuDe()).toContain("Họ tên");
+    expect(screen.getByRole("button", { name: "Cột (ẩn 1)" })).toBeInTheDocument();
+    await moMenu(user);
+    expect(mucCot()).toHaveLength(6);
+    expect(mucCot()).not.toContain("Tòa phụ trách");
+  });
+
+  it("ẩn cột Vai trò khi đang lọc theo vai trò không đổi URL, không gọi thêm API (AC-12)", async () => {
+    const user = userEvent.setup();
+    hienThi("vaiTro=KY_THUAT");
+    await screen.findByRole("link", { name: "Nguyễn Văn An" });
+    await waitFor(() => expect(get).toHaveBeenCalledWith("/api/v1/accounts/building-options"));
+    const soLan = get.mock.calls.length;
+    await moMenu(user);
+    await user.click(screen.getByRole("menuitemcheckbox", { name: "Vai trò" }));
+    expect(get.mock.calls).toHaveLength(soLan);
+    expect(mockPush).not.toHaveBeenCalled();
+    expect(mockReplace).not.toHaveBeenCalled();
+  });
+});
+
+describe("Ẩn hết cột trên /tai-khoan (spec 0046)", () => {
+  const khoa = "chungcu:cot-an:tai-khoan:ND00000001";
+  const tieuDe = () => screen.getAllByRole("columnheader").map((th) => th.textContent);
+  const cho = () => screen.findByRole("link", { name: "Nguyễn Văn An" });
+
+  it("mặc định đủ cột, ẩn hết thì còn Họ tên, giữ qua trang và bộ lọc, Hiện tất cả đưa về đủ (AC-2, AC-3, AC-6, AC-7)", async () => {
+    const user = userEvent.setup();
+    const lan1 = hienThi();
+    await cho();
+    expect(tieuDe()).toHaveLength(8);
+    await user.click(screen.getByRole("button", { name: "Cột" }));
+    for (const muc of screen.getAllByRole("menuitemcheckbox")) await user.click(muc);
+    await user.keyboard("{Escape}");
+    expect(tieuDe()).toEqual(["Họ tên"]);
+    const dong = screen.getByRole("row", { name: /Nguyễn Văn An/ });
+    expect(within(dong).getAllByRole("cell")).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Cột (ẩn 7)" })).toBeInTheDocument();
+    lan1.unmount();
+
+    hienThi("page=2&size=10&trangThai=Ho%E1%BA%A1t+%C4%91%E1%BB%99ng");
+    await cho();
+    expect(tieuDe()).toEqual(["Họ tên"]);
+    await user.click(screen.getByRole("button", { name: "Cột (ẩn 7)" }));
+    await user.click(screen.getByRole("menuitem", { name: "Hiện tất cả cột" }));
+    await user.keyboard("{Escape}");
+    expect(tieuDe()).toHaveLength(8);
+    expect(window.localStorage.getItem(khoa)).toBeNull();
+    expect(mockPush).not.toHaveBeenCalled();
   });
 });

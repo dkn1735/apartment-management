@@ -7,6 +7,7 @@ import { useSearchParams } from "next/navigation";
 import { DataTable } from "@/components/data/data-table";
 import { parseTableParams } from "@/components/data/table-params";
 import { useCapNhatUrl } from "@/components/data/use-cap-nhat-url";
+import { khoaCot } from "@/components/data/use-cot-an";
 import { ErrorState } from "@/components/feedback/error-state";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
@@ -117,6 +118,7 @@ export function TaiKhoanView() {
             caption="Danh sách tài khoản"
             hideCaption
             columns={cotTaiKhoan(laAdmin)}
+            khoaChonCot={khoaCot("tai-khoan", hoSo?.maNguoiDung)}
             query={query}
             page={page}
             size={size}

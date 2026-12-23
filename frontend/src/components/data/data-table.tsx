@@ -9,15 +9,17 @@ import { EmptyState } from "@/components/feedback/empty-state";
 import { QueryErrorState } from "@/components/feedback/query-error-state";
 import { RetryButton } from "@/components/feedback/retry-button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCaption, TableCell, TableHeader, TableRow } from "@/components/ui/table";
 import type { ApiError } from "@/lib/api/api";
 import { messageFor } from "@/lib/api/error-messages";
 import type { PageResponse } from "@/lib/api/page";
 import { dataTableFeatures, type DataTableColumn } from "./data-table-columns";
+import { DataTableColumnMenu } from "./data-table-column-menu";
 import { DataTablePagination } from "./data-table-pagination";
+import { SkeletonRows } from "./data-table-skeleton";
 import { DataTableSortHeader } from "./data-table-sort-header";
 import type { PageSize, TableSort } from "./table-params";
+import { useChonCot } from "./use-cot-an";
 
 export type DataTableProps<T extends RowData> = {
   /** Tên bảng cho trình đọc màn hình; `hideCaption` để ẩn khỏi mắt. */
@@ -37,14 +39,15 @@ export type DataTableProps<T extends RowData> = {
   getRowId?: (row: T) => string;
   /** Nội dung mở rộng bên dưới dòng khi cần (ví dụ bảng chi tiết con). */
   renderExpandedRow?: (row: T) => { id: string; content: ReactNode } | null;
+  /** Có giá trị thì người dùng ẩn hiện được cột, nhớ dưới khóa này (spec 0046); dựng bằng `khoaCot`. */
+  khoaChonCot?: string;
 };
-
-const SKELETON_ROWS = 5;
 
 /** Bảng phân trang và sắp xếp phía server (spec 0003, Giao diện DataTable; AC-9, AC-10). */
 export function DataTable<T extends RowData>(props: DataTableProps<T>) {
   const { caption, hideCaption, columns, query, page, size, sort, onPageChange, onSizeChange, onSortChange } = props;
   const data = query.data;
+  const chonCot = useChonCot(columns, props.khoaChonCot);
 
   const table = useTable({
     features: dataTableFeatures,
@@ -54,7 +57,7 @@ export function DataTable<T extends RowData>(props: DataTableProps<T>) {
     manualSorting: true,
     manualPagination: true,
     rowCount: data?.totalItems ?? 0,
-    state: { pagination: { pageIndex: page - 1, pageSize: size } },
+    state: { pagination: { pageIndex: page - 1, pageSize: size }, columnVisibility: chonCot.columnVisibility },
   });
 
   // Trang hiện tại vượt quá tổng số trang (ví dụ sau khi xóa) thì về trang cuối
@@ -75,7 +78,7 @@ export function DataTable<T extends RowData>(props: DataTableProps<T>) {
   const isInitialLoad = query.isPending;
   const isRefetching = query.isFetching && !isInitialLoad;
   const isEmpty = data?.totalItems === 0;
-  const columnCount = columns.length;
+  const columnCount = table.getVisibleLeafColumns().length;
 
   return (
     <div className="flex flex-col gap-3">
@@ -90,6 +93,13 @@ export function DataTable<T extends RowData>(props: DataTableProps<T>) {
             </AlertDescription>
           )}
         </Alert>
+      )}
+      {chonCot.cot.length > 0 && (
+        <DataTableColumnMenu
+          cot={chonCot.cot}
+          onDoi={(id, hien) => chonCot.datAn(id, !hien)}
+          onHienTatCa={chonCot.hienTatCa}
+        />
       )}
       {/* Bảng rộng hơn màn hình cuộn ngang trong khung này; khung nhận focus để cuộn bằng phím mũi tên (AC-10) */}
       {/* `relative` để khung cuộn chứa cả phần tử `absolute` bên trong (như `sr-only`), không đẩy cả trang tràn ngang */}
@@ -144,7 +154,7 @@ export function DataTable<T extends RowData>(props: DataTableProps<T>) {
                 <Fragment key={row.id}>
                   {/* bg-muted chứ không bg-accent: link màu --primary trên --accent chỉ đạt 4,40:1 */}
                   <TableRow className="hover:bg-muted">
-                    {row.getAllCells().map((cell) => {
+                    {row.getVisibleCells().map((cell) => {
                       const meta = cell.column.columnDef.meta;
                       return (
                         <TableCell
@@ -189,16 +199,3 @@ export function DataTable<T extends RowData>(props: DataTableProps<T>) {
 }
 
 const EMPTY: never[] = [];
-
-function SkeletonRows({ columnCount }: { columnCount: number }) {
-  return Array.from({ length: SKELETON_ROWS }, (_, index) => (
-    <TableRow key={index}>
-      {Array.from({ length: columnCount }, (_, cell) => (
-        <TableCell key={cell}>
-          {index === 0 && cell === 0 && <span className="sr-only">Đang tải</span>}
-          <Skeleton className="h-4 w-3/4" />
-        </TableCell>
-      ))}
-    </TableRow>
-  ));
-}

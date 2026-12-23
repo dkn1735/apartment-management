@@ -1,4 +1,5 @@
 import {
+  columnVisibilityFeature,
   createColumnHelper,
   metaHelper,
   rowPaginationFeature,
@@ -25,10 +26,11 @@ export type DataTableColumnMeta = {
   align?: "left" | "right";
 };
 
-/** Bộ tính năng TanStack Table v9 mà DataTable dùng: sắp xếp và phân trang đều chạy phía server. */
+/** Bộ tính năng TanStack Table v9 mà DataTable dùng: sắp xếp và phân trang đều chạy phía server, ẩn cột chạy ở trình duyệt. */
 export const dataTableFeatures = tableFeatures({
   rowSortingFeature,
   rowPaginationFeature,
+  columnVisibilityFeature,
   columnMeta: metaHelper<DataTableColumnMeta>(),
 });
 
