@@ -2,6 +2,7 @@ package vn.edu.hust.chungcu.auth;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -60,7 +61,7 @@ class TaiKhoanPhamViToaHieuNangIntegrationTest {
 		this.jdbc.execute("ANALYZE cu_dan");
 
 		BoLocTaiKhoan boLoc = new BoLocTaiKhoan(true, null, null, null, null, PhamViToaTaiKhoan.chiToa(List.of("A")),
-				null, false, null, false);
+				null, false, null, false, null);
 		long batDau = System.nanoTime();
 		long tong = this.query.dem(boLoc);
 		var trang = this.query.danhSach(boLoc, TrangYeuCau.tu(null, null, null, java.util.Set.of("taoLuc"),
@@ -83,6 +84,19 @@ class TaiKhoanPhamViToaHieuNangIntegrationTest {
 		// cộng cư dân seed
 		assertThat(tong).isGreaterThan(3000);
 		assertThat(ms).isLessThan(2000);
+
+		// Spec 0047: thêm mốc ẩn cư dân cũ. Mọi hồ sơ dựng ở trên đã hết hiệu lực từ
+		// 2020.
+		BoLocTaiKhoan coMoc = new BoLocTaiKhoan(true, null, null, null, null, PhamViToaTaiKhoan.chiToa(List.of("A")),
+				null, false, null, false, LocalDate.of(2026, 1, 1));
+		batDau = System.nanoTime();
+		long tongAn = this.query.dem(coMoc);
+		this.query.danhSach(coMoc, TrangYeuCau.tu(null, null, null, java.util.Set.of("taoLuc"), "taoLuc,desc",
+				new java.util.ArrayList<>()));
+		long msAn = (System.nanoTime() - batDau) / 1_000_000;
+		System.out.println("PHAMVITOA-AN tong=" + tongAn + " ms=" + msAn);
+		assertThat(tongAn).isBetween((long) SO_CU_DAN / 3, tong - 1);
+		assertThat(msAn).isLessThan(2000);
 	}
 
 }

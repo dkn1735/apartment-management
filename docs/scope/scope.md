@@ -61,6 +61,7 @@ Tài liệu nguồn: `sql/database_schema_quan_ly_chung_cu.sql` (38 bảng) và 
 | 46  | Lọc nhân viên theo tòa phụ trách trên `/tai-khoan` | Slice 42 | done |
 | 47  | Sắp tòa cư trú theo tên trong danh sách tài khoản | Slice 43 | in-progress |
 | 48  | Ẩn hoặc hiện cột trên bảng tài khoản | Slice 44 | done |
+| 49  | Ẩn cư dân cũ khỏi danh sách tài khoản của tòa | Slice 45 | done |
 
 ## Foundations
 
@@ -977,6 +978,28 @@ spec [0046](../specs/0046-an-hien-cot-tai-khoan.md) · code in `frontend/src/com
 - [x] Verify it: `/check verify ẩn hoặc hiện cột trên bảng tài khoản`
 - [x] Test it: `/test ẩn hoặc hiện cột trên bảng tài khoản`
 
+## Slice 45: Ẩn cư dân cũ khỏi danh sách tài khoản của tòa
+
+### 49. Ẩn cư dân cũ khỏi danh sách tài khoản của tòa · done
+
+Hồ sơ `Hết hiệu lực` vẫn được tính vào tòa của cư dân (spec 0042 AC-3), nên người đã chuyển đi nằm mãi trong danh sách `/tai-khoan` của BQL tòa cũ và danh sách dài dần. Tính năng này mặc định ẩn cư dân chỉ còn hồ sơ `Hết hiệu lực` đã quá lâu, và cho người dùng bật hiện lại khi cần. Cần chốt: mốc "quá lâu" là bao nhiêu và tính từ ngày nào; cư dân có hồ sơ ở nhiều tòa thì xét theo từng tòa hay toàn khu; Admin và ô lọc "Tòa" có theo cùng mặc định không; tìm đúng tên hay số điện thoại của một người đang bị ẩn thì báo thế nào.
+**Done when:** BQL mở `/tai-khoan` mặc định không thấy cư dân chỉ còn hồ sơ `Hết hiệu lực` quá mốc đã chốt, và bật hiện lại được bằng một lựa chọn có nhãn, nằm trên URL và về trang 1; cư dân còn hồ sơ `Hợp lệ` hoặc `Chờ xác minh` ở tòa đang xét, và cư dân chưa có hồ sơ nào, vẫn hiện như cũ; tổng số và phân trang khớp với danh sách đang hiện; đây chỉ là cách lọc danh sách, nên BQL tòa cũ vẫn mở được chi tiết và thao tác theo phạm vi của spec 0042.
+
+từ Deferred (spec [0042](../specs/0042-pham-vi-tai-khoan-bql-toa/index.md) Follow-up)
+
+spec [0047](../specs/0047-an-cu-dan-cu-tai-khoan/index.md) · code in `backend/src/main/java/vn/edu/hust/chungcu/auth/`, `frontend/src/app/(app)/tai-khoan/`
+
+- [x] Design it (spec): `/architect ẩn cư dân cũ khỏi danh sách tài khoản của tòa`
+- [x] Build backend: `/develop ẩn cư dân cũ khỏi danh sách tài khoản của tòa backend`
+  - [x] Luật ẩn theo tòa và mốc 90 ngày, tham số `hienCuDanCu`, Admin và phạm vi không đổi (AC-1, AC-2, AC-3, AC-4, AC-5, AC-6, AC-7)
+  - [x] Cư dân cũ mẫu trong seed, test hiệu năng, `openapi.json` (AC-1, AC-5, AC-11)
+- [x] Verify backend: `/check verify ẩn cư dân cũ khỏi danh sách tài khoản của tòa backend`
+- [x] Build frontend: `/develop ẩn cư dân cũ khỏi danh sách tài khoản của tòa frontend`
+  - [x] Ô "Hiện cả cư dân cũ" nối với URL và "Xóa bộ lọc" (AC-8, AC-10)
+  - [x] Câu nhắc và nút bật hiện trong khung rỗng, chuyển focus (AC-9, AC-10)
+- [x] Verify it: `/check verify ẩn cư dân cũ khỏi danh sách tài khoản của tòa`
+- [x] Test it: `/test ẩn cư dân cũ khỏi danh sách tài khoản của tòa`
+
 ## Deferred
 
 Ngoài phạm vi đợt này, ghi lại để kế hoạch trung thực. Mỗi phân hệ sẽ được chia thành các tính năng nhỏ khi bạn chạy lại `/scope` tới lượt nó.
@@ -1006,7 +1029,7 @@ Ngoài phạm vi đợt này, ghi lại để kế hoạch trung thực. Mỗi p
 - **UC10 Thông báo & truyền thông**: soạn, phát hành, lượt đọc (5 API) · needs a decision
 - **UC11 Khảo sát & biểu quyết**: đợt khảo sát, nộp phiếu, kết quả (6 API) · needs a decision
 - **UC12 Báo cáo & thống kê**: KPI, báo cáo, xuất file nền (5 API) · needs a decision
-- **Ẩn cư dân cũ khỏi danh sách tài khoản của tòa**: mặc định ẩn cư dân chỉ còn hồ sơ `Hết hiệu lực` quá lâu, nếu danh sách mỗi tòa dài quá · needs a decision · from spec 0042
+- **Nhãn "Cư dân cũ" trên bảng tài khoản**: đánh dấu dòng là cư dân cũ khi đã bật hiện, cần thêm một trường trong API · needs a decision · from spec 0047
 - **Phạm vi tòa riêng theo từng vai trò**: người vừa có vai trò toàn khu (BQT, kế toán) vừa có vai trò theo tòa chỉ ghi được ở tòa được gán; phải đổi `PhamViTruyCap` và các chỗ kiểm phạm vi · needs a decision · from spec 0022
 - **Sửa và xóa tòa nhà, tầng**: sửa tên, địa chỉ tòa; xóa tòa hoặc tầng chưa có căn hộ (ngoài 81 API) · needs a decision · from spec 0011
 - **Xóa căn hộ và đổi tầng của căn nhập nhầm**: xóa căn chưa có dữ liệu liên quan, chuyển căn sang tầng khác (ngoài 81 API) · needs a decision · from spec 0012

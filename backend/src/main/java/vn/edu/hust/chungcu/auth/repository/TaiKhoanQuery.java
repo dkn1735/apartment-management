@@ -3,6 +3,7 @@ package vn.edu.hust.chungcu.auth.repository;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -68,11 +69,12 @@ public class TaiKhoanQuery {
 	/**
 	 * Bộ lọc danh sách đã kiểm; trường {@code null} là không lọc. {@code qSo} là
 	 * {@code q} đã chuẩn hóa như số điện thoại, chỉ gồm chữ số, hoặc {@code null} khi
-	 * {@code q} không giống số điện thoại.
+	 * {@code q} không giống số điện thoại. {@code mocCuDanCu} khác {@code null} thì ẩn cư
+	 * dân cũ so với mốc đó (spec 0047).
 	 */
 	public record BoLocTaiKhoan(boolean chiCuDanThuan, String q, String qSo, VaiTro vaiTro, String trangThai,
 			PhamViToaTaiKhoan phamViToa, String maToaNha, boolean chuaCoHoSo, String maToaNhaPhuTrach,
-			boolean chuaPhanCongToa) {
+			boolean chuaPhanCongToa, LocalDate mocCuDanCu) {
 	}
 
 	/**
@@ -262,6 +264,7 @@ public class TaiKhoanQuery {
 			if (boLoc.chuaCoHoSo()) {
 				dieuKien.add(ToaCuDanQuery.chuaCoHoSo());
 			}
+			anCuDanCu(boLoc, dieuKien, params);
 			if (boLoc.maToaNhaPhuTrach() != null) {
 				dieuKien.add(ToaPhuTrachQuery.coPhuTrach("toaPhuTrach"));
 				params.put("toaPhuTrach", boLoc.maToaNhaPhuTrach());
@@ -294,6 +297,37 @@ public class TaiKhoanQuery {
 			}
 			String where = dieuKien.isEmpty() ? "" : "WHERE " + String.join(" AND ", dieuKien);
 			return new DieuKien(where, params);
+		}
+
+		/**
+		 * Điều kiện ẩn cư dân cũ (spec 0047), đứng riêng khỏi điều kiện phạm vi: một bên
+		 * là cách hiển thị, một bên là bảo mật. Tòa đang xét là tòa đang lọc, không thì
+		 * các tòa trong phạm vi.
+		 */
+		private static void anCuDanCu(BoLocTaiKhoan boLoc, List<String> dieuKien, Map<String, Object> params) {
+			PhamViToaTaiKhoan phamVi = boLoc.phamViToa();
+			if (boLoc.mocCuDanCu() == null || boLoc.chuaCoHoSo()) {
+				return;
+			}
+			String conTinh;
+			if (boLoc.maToaNha() != null) {
+				conTinh = ToaCuDanQuery.conHoSoTinhTrong("toaXet", "mocCuDanCu");
+				params.put("toaXet", List.of(boLoc.maToaNha()));
+			}
+			else if (phamVi.toanBo()) {
+				conTinh = ToaCuDanQuery.conHoSoTinh("mocCuDanCu");
+			}
+			else if (!phamVi.maToaNha().isEmpty()) {
+				conTinh = ToaCuDanQuery.conHoSoTinhTrong("toaXet", "mocCuDanCu");
+				params.put("toaXet", phamVi.maToaNha());
+			}
+			else {
+				// Chưa được gán tòa: phạm vi chỉ còn cư dân chưa có hồ sơ, không có ai để
+				// ẩn
+				return;
+			}
+			dieuKien.add("(" + ToaCuDanQuery.chuaCoHoSo() + " OR " + conTinh + ")");
+			params.put("mocCuDanCu", boLoc.mocCuDanCu());
 		}
 
 	}

@@ -8,7 +8,8 @@ VALUES
     ('Mai Kỹ Thuật B', '0900000012', 'kythuat.b@chungcu.test', '{bcrypt}$2a$10$VjcLJeAGTK7tD96AcArQyOIIwobXVsCc//Rdi/1MqhcZUi0ykFExq', 'Hoạt động'),
     ('Trịnh Bảo Vệ B', '0900000013', 'baove.b@chungcu.test', '{bcrypt}$2a$10$VjcLJeAGTK7tD96AcArQyOIIwobXVsCc//Rdi/1MqhcZUi0ykFExq', 'Hoạt động'),
     ('Cao Cư Dân B', '0900000014', 'cudan.b@chungcu.test', '{bcrypt}$2a$10$VjcLJeAGTK7tD96AcArQyOIIwobXVsCc//Rdi/1MqhcZUi0ykFExq', 'Hoạt động'),
-    ('Hà Chưa Hồ Sơ', '0900000015', 'chuahoso@chungcu.test', '{bcrypt}$2a$10$VjcLJeAGTK7tD96AcArQyOIIwobXVsCc//Rdi/1MqhcZUi0ykFExq', 'Hoạt động')
+    ('Hà Chưa Hồ Sơ', '0900000015', 'chuahoso@chungcu.test', '{bcrypt}$2a$10$VjcLJeAGTK7tD96AcArQyOIIwobXVsCc//Rdi/1MqhcZUi0ykFExq', 'Hoạt động'),
+    ('Đinh Cư Dân Cũ', '0900000016', 'cudan.cu@chungcu.test', '{bcrypt}$2a$10$VjcLJeAGTK7tD96AcArQyOIIwobXVsCc//Rdi/1MqhcZUi0ykFExq', 'Hoạt động')
 ON CONFLICT (so_dien_thoai) DO NOTHING;
 
 INSERT INTO nhan_vien_bql (ma_nguoi_dung, chuc_vu, bo_phan)
@@ -25,7 +26,8 @@ ON CONFLICT (ma_nguoi_dung) DO NOTHING;
 
 INSERT INTO cu_dan (ma_nguoi_dung, so_cccd)
 SELECT n.ma_nguoi_dung, c.cccd FROM nguoi_dung_he_thong n
-JOIN (VALUES ('0900000014', '001026000014'), ('0900000015', '001026000015')) AS c (sdt, cccd) ON c.sdt = n.so_dien_thoai
+JOIN (VALUES ('0900000014', '001026000014'), ('0900000015', '001026000015'),
+    ('0900000016', '001026000016')) AS c (sdt, cccd) ON c.sdt = n.so_dien_thoai
 ON CONFLICT (ma_nguoi_dung) DO NOTHING;
 
 -- Không gian tòa B: 2 tầng, 2 căn hộ, 1 khu vực dùng chung
@@ -64,6 +66,20 @@ CROSS JOIN (
     WHERE nq.so_dien_thoai = '0900000011') AS b
 WHERE n.so_dien_thoai = '0900000014'
     AND NOT EXISTS (SELECT 1 FROM ho_so_cu_tru h WHERE h.ma_can_ho = 'B-0101' AND h.ma_cu_dan = c.ma_cu_dan);
+
+-- Cư dân cũ của tòa B (spec 0047, AC-11): hồ sơ Hết hiệu lực đã kết thúc từ lâu
+INSERT INTO ho_so_cu_tru (ma_can_ho, ma_cu_dan, ma_nvbql_xac_minh, vai_tro_cu_tru, tinh_trang_cu_tru,
+    ngay_bat_dau, ngay_ket_thuc, trang_thai_ho_so, tao_luc, cap_nhat_luc)
+SELECT 'B-0201', c.ma_cu_dan, b.ma_nv, 'Khách thuê', 'Tạm trú', DATE '2025-01-01', DATE '2025-06-30', 'Hết hiệu lực',
+    TIMESTAMPTZ '2025-01-01 08:00:00+07', TIMESTAMPTZ '2025-07-01 08:00:00+07'
+FROM nguoi_dung_he_thong n
+JOIN cu_dan c ON c.ma_nguoi_dung = n.ma_nguoi_dung
+CROSS JOIN (
+    SELECT q.ma_nv FROM nhan_vien_bql q
+    JOIN nguoi_dung_he_thong nq ON nq.ma_nguoi_dung = q.ma_nguoi_dung
+    WHERE nq.so_dien_thoai = '0900000011') AS b
+WHERE n.so_dien_thoai = '0900000016'
+    AND NOT EXISTS (SELECT 1 FROM ho_so_cu_tru h WHERE h.ma_can_ho = 'B-0201' AND h.ma_cu_dan = c.ma_cu_dan);
 
 -- Một phương tiện đang hoạt động của cư dân tòa B
 INSERT INTO phuong_tien (ma_can_ho, ma_cu_dan_so_huu, loai_phuong_tien, bien_so, nhan_hieu_mau_sac,

@@ -75,7 +75,7 @@ public class TaiKhoanController {
 	}
 
 	@Operation(operationId = "traCuuTaiKhoan", summary = "Tra cứu tài khoản",
-			description = "Mới tạo trước. q tìm họ tên không dấu, số điện thoại, email, mã. BQL chỉ thấy tài khoản cư dân thuần.")
+			description = "Mới tạo trước. q tìm họ tên không dấu, số điện thoại, email, mã. BQL chỉ thấy tài khoản cư dân thuần, mặc định ẩn cư dân cũ.")
 	@ChoPhep({ QUAN_TRI_VIEN, BAN_QUAN_LY })
 	@GetMapping
 	public ResponseEntity<ApiResponse<PageResponse<TaiKhoanTomTat>>> danhSach(Authentication authentication,
@@ -102,9 +102,13 @@ public class TaiKhoanController {
 					required = false) String maToaNhaPhuTrach,
 			@Parameter(
 					description = "true: chỉ nhân viên có vai trò theo tòa mà chưa được gán tòa nào; không dùng cùng maToaNhaPhuTrach") @RequestParam(
-							required = false) String chuaPhanCongToa) {
+							required = false) String chuaPhanCongToa,
+			@Parameter(
+					description = "true: hiện cả cư dân đã rời tòa hơn 90 ngày; mặc định ẩn, trừ với Admin") @RequestParam(
+							required = false) String hienCuDanCu) {
 		return ApiResponse.ok(this.traCuu.danhSach(NguoiQuanLy.tu(authentication), page, size, sort, q, vaiTro,
-				trangThai, maToaNha, chuaCoHoSo, maToaNhaPhuTrach, chuaPhanCongToa), "Tra cứu tài khoản thành công");
+				trangThai, maToaNha, chuaCoHoSo, maToaNhaPhuTrach, chuaPhanCongToa, hienCuDanCu),
+				"Tra cứu tài khoản thành công");
 	}
 
 	@Operation(operationId = "taoTaiKhoan", summary = "Tạo tài khoản",

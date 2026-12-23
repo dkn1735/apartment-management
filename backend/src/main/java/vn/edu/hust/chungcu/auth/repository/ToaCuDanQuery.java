@@ -12,7 +12,7 @@ import vn.edu.hust.chungcu.auth.dto.ToaNhaTomTat;
 /**
  * Nơi duy nhất viết luật "tòa của cư dân" (spec 0042, Thuật ngữ): các tòa có hồ sơ cư trú
  * {@code Hợp lệ}, {@code Chờ xác minh} hoặc {@code Hết hiệu lực}, nối qua
- * {@code can_ho → tang}. Hai đoạn SQL dùng lại theo bí danh {@code n} của
+ * {@code can_ho → tang}. Các đoạn SQL dùng lại theo bí danh {@code n} của
  * {@code nguoi_dung_he_thong}; chuỗi của người dùng chỉ đi vào dưới dạng tham số bind.
  */
 @Repository
@@ -44,6 +44,23 @@ public class ToaCuDanQuery {
 	public static String chuaCoHoSo() {
 		return "(EXISTS (SELECT 1 FROM cu_dan cx WHERE cx.ma_nguoi_dung = n.ma_nguoi_dung)"
 				+ " AND NOT EXISTS (SELECT 1 " + HO_SO_TINH + "))";
+	}
+
+	/**
+	 * Tài khoản có hồ sơ còn tính (spec 0047) ở bất kỳ tòa nào: hồ sơ được tính, trừ hồ
+	 * sơ {@code Hết hiệu lực} đã kết thúc trước ngày ở tham số bind {@code moc}.
+	 */
+	public static String conHoSoTinh(String moc) {
+		return "EXISTS (SELECT 1 " + HO_SO_TINH + conHan(moc) + ")";
+	}
+
+	/** Như {@link #conHoSoTinh}, chỉ xét các tòa trong tham số bind {@code thamSo}. */
+	public static String conHoSoTinhTrong(String thamSo, String moc) {
+		return "EXISTS (SELECT 1 " + HO_SO_TINH + " AND t.ma_toa_nha IN (:" + thamSo + ")" + conHan(moc) + ")";
+	}
+
+	private static String conHan(String moc) {
+		return " AND (h.trang_thai_ho_so <> 'Hết hiệu lực' OR h.ngay_ket_thuc >= :" + moc + ")";
 	}
 
 	/**

@@ -13,6 +13,12 @@ export type ToaNhaPhanCong = TaiKhoanToaNha["toaNha"][number];
 /** Mã và tên một tòa, cho ô lọc Tòa của Admin (spec 0043). */
 export type ToaNhaTomTat = components["schemas"]["ToaNhaTomTat"];
 
+/**
+ * Số ngày sau khi rời tòa thì cư dân bị ẩn mặc định (spec 0047). Đổi thì đổi cả `SO_NGAY_AN_CU_DAN_CU` trong
+ * `TaiKhoanTraCuuService` của backend.
+ */
+export const SO_NGAY_AN_CU_DAN_CU = 90;
+
 /** Ba trạng thái tài khoản, đúng chuỗi backend lưu (spec 0008, State transitions). */
 export const TRANG_THAI: readonly TrangThaiTaiKhoan[] = ["Hoạt động", "Tạm khóa", "Ngừng hoạt động"];
 

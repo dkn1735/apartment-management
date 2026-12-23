@@ -2,6 +2,7 @@ package vn.edu.hust.chungcu.auth.service;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -38,6 +39,12 @@ public class TaiKhoanTraCuuService {
 
 	static final int Q_TOI_DA = 100;
 
+	/**
+	 * Cư dân rời tòa quá số ngày này bị ẩn mặc định (spec 0047). Đổi thì sửa cả hằng cùng
+	 * tên ở {@code frontend/src/app/(app)/tai-khoan/lib/tai-khoan.ts}.
+	 */
+	static final int SO_NGAY_AN_CU_DAN_CU = 90;
+
 	private static final Pattern MA_NGUOI_DUNG = Pattern.compile("^ND[0-9]{8}$");
 
 	private static final Pattern CHI_SO = Pattern.compile("^[0-9]+$");
@@ -64,13 +71,15 @@ public class TaiKhoanTraCuuService {
 	/**
 	 * Một trang tài khoản trong phạm vi người quản lý. Tham số sai thì 400, một lỗi mỗi
 	 * tham số theo thứ tự {@code page}, {@code size}, {@code sort}, {@code q},
-	 * {@code vaiTro}, {@code trangThai}, {@code chuaCoHoSo}, {@code chuaPhanCongToa}. Tối
-	 * đa năm truy vấn: đếm, trang, tòa cư trú, vai trò, tòa phụ trách.
+	 * {@code vaiTro}, {@code trangThai}, {@code chuaCoHoSo}, {@code chuaPhanCongToa},
+	 * {@code hienCuDanCu}. Người không phải Admin không thấy cư dân cũ trừ khi
+	 * {@code hienCuDanCu} là {@code true} (spec 0047). Tối đa năm truy vấn: đếm, trang,
+	 * tòa cư trú, vai trò, tòa phụ trách.
 	 */
 	@Transactional(readOnly = true)
 	public PageResponse<TaiKhoanTomTat> danhSach(NguoiQuanLy nguoi, String page, String size, String sort, String q,
 			String vaiTro, String trangThai, String maToaNha, String chuaCoHoSo, String maToaNhaPhuTrach,
-			String chuaPhanCongToa) {
+			String chuaPhanCongToa, String hienCuDanCu) {
 		List<FieldError> loi = new ArrayList<>();
 		TrangYeuCau trang = TrangYeuCau.tu(page, size, sort, TRUONG_SAP_XEP, SAP_XEP_MAC_DINH, loi);
 		String tuKhoa = (q != null) ? q.strip() : "";
@@ -89,33 +98,18 @@ public class TaiKhoanTraCuuService {
 			loi.add(new FieldError("trangThai", "Trạng thái không tồn tại"));
 		}
 		String locToa = (maToaNha != null && !maToaNha.strip().isEmpty()) ? maToaNha.strip() : null;
-		boolean locChuaCoHoSo = false;
-		if (chuaCoHoSo != null && !chuaCoHoSo.isEmpty() && !"false".equals(chuaCoHoSo)) {
-			if (!"true".equals(chuaCoHoSo)) {
-				loi.add(new FieldError("chuaCoHoSo", "Giá trị lọc không hợp lệ"));
-			}
-			else if (locToa != null) {
-				loi.add(new FieldError("chuaCoHoSo", "Không lọc cùng lúc theo tòa và theo chưa có hồ sơ"));
-			}
-			else {
-				locChuaCoHoSo = true;
-			}
+		boolean locChuaCoHoSo = docCo("chuaCoHoSo", chuaCoHoSo, loi);
+		if (locChuaCoHoSo && locToa != null) {
+			loi.add(new FieldError("chuaCoHoSo", "Không lọc cùng lúc theo tòa và theo chưa có hồ sơ"));
 		}
 		String locToaPhuTrach = (maToaNhaPhuTrach != null && !maToaNhaPhuTrach.strip().isEmpty())
 				? maToaNhaPhuTrach.strip() : null;
-		boolean locChuaPhanCong = false;
-		if (chuaPhanCongToa != null && !chuaPhanCongToa.isEmpty() && !"false".equals(chuaPhanCongToa)) {
-			if (!"true".equals(chuaPhanCongToa)) {
-				loi.add(new FieldError("chuaPhanCongToa", "Giá trị lọc không hợp lệ"));
-			}
-			else if (locToaPhuTrach != null) {
-				loi.add(new FieldError("chuaPhanCongToa",
-						"Không lọc cùng lúc theo tòa phụ trách và theo chưa được gán tòa"));
-			}
-			else {
-				locChuaPhanCong = true;
-			}
+		boolean locChuaPhanCong = docCo("chuaPhanCongToa", chuaPhanCongToa, loi);
+		if (locChuaPhanCong && locToaPhuTrach != null) {
+			loi.add(new FieldError("chuaPhanCongToa",
+					"Không lọc cùng lúc theo tòa phụ trách và theo chưa được gán tòa"));
 		}
+		boolean hienCu = docCo("hienCuDanCu", hienCuDanCu, loi);
 		if (!loi.isEmpty()) {
 			throw TaiKhoanLoi.duLieuKhongHopLe(loi);
 		}
@@ -128,8 +122,10 @@ public class TaiKhoanTraCuuService {
 			String chuanHoa = SoDienThoaiChuanHoa.boPhanCach(tuKhoa);
 			qSo = CHI_SO.matcher(chuanHoa).matches() ? chuanHoa : null;
 		}
+		LocalDate mocCuDanCu = (nguoi.laAdmin() || hienCu) ? null
+				: LocalDate.now(this.clock).minusDays(SO_NGAY_AN_CU_DAN_CU);
 		BoLocTaiKhoan boLoc = new BoLocTaiKhoan(this.phamVi.chiCuDanThuan(nguoi), tuKhoa.isEmpty() ? null : tuKhoa, qSo,
-				locVaiTro, locTrangThai, phamViToa, locToa, locChuaCoHoSo, locToaPhuTrach, locChuaPhanCong);
+				locVaiTro, locTrangThai, phamViToa, locToa, locChuaCoHoSo, locToaPhuTrach, locChuaPhanCong, mocCuDanCu);
 		long tong = this.query.dem(boLoc);
 		List<DongTaiKhoan> dong = (trang.offset() < tong) ? this.query.danhSach(boLoc, trang) : List.of();
 		List<String> maTrang = dong.stream().map(DongTaiKhoan::maNguoiDung).toList();
@@ -141,6 +137,18 @@ public class TaiKhoanTraCuuService {
 					toaTheoMa.get(d.maNguoiDung()), phuTrachTheoMa.get(d.maNguoiDung())))
 			.toList();
 		return PageResponse.of(items, trang, tong);
+	}
+
+	/** Cờ lọc: vắng, rỗng hay {@code false} là tắt; khác {@code true} thì ghi lỗi. */
+	private static boolean docCo(String ten, String giaTri, List<FieldError> loi) {
+		if (giaTri == null || giaTri.isEmpty() || "false".equals(giaTri)) {
+			return false;
+		}
+		if (!"true".equals(giaTri)) {
+			loi.add(new FieldError(ten, "Giá trị lọc không hợp lệ"));
+			return false;
+		}
+		return true;
 	}
 
 	/**

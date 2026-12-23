@@ -4,12 +4,12 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { CircleAlert, Plus } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { useRef } from "react";
 import { DataTable } from "@/components/data/data-table";
 import { parseTableParams } from "@/components/data/table-params";
 import { useCapNhatUrl } from "@/components/data/use-cap-nhat-url";
 import { khoaCot } from "@/components/data/use-cot-an";
 import { ErrorState } from "@/components/feedback/error-state";
-import { EmptyState } from "@/components/feedback/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -18,8 +18,9 @@ import type { PageResponse } from "@/lib/api/page";
 import { useHoSo } from "@/lib/auth/use-ho-so";
 import { LUA_CHON_TOA_QUERY_KEY, type TaiKhoanTomTat, type ToaNhaTomTat } from "@/lib/tai-khoan";
 import { TOA_NHA_QUERY_KEY, type ToaNha } from "@/lib/toa-nha";
-import { BoLocTaiKhoan, chonToa, docBoLoc, THAM_SO_LOC } from "./bo-loc-tai-khoan";
+import { BoLocTaiKhoan, chonToa, docBoLoc, doiHienCuDanCu, THAM_SO_LOC } from "./bo-loc-tai-khoan";
 import { cotTaiKhoan } from "./cot-tai-khoan";
+import { KhungRongTaiKhoan } from "./cu-dan-cu";
 
 /**
  * Danh sách tài khoản (spec 0008, AC-5, AC-17) theo mẫu Bảng danh sách của `design.md`. Ô tìm gửi sau 300 ms ngừng
@@ -31,6 +32,7 @@ export function TaiKhoanView() {
   const { page, size } = parseTableParams(searchParams);
   const boLoc = docBoLoc(searchParams);
   const capNhatUrl = useCapNhatUrl(searchParams);
+  const oCuDanCuRef = useRef<HTMLButtonElement>(null);
   const hoSo = useHoSo().data;
   const laAdmin = hoSo?.vaiTro.includes("QUAN_TRI_VIEN") ?? false;
   // Chờ biết vai trò rồi mới chọn nguồn tòa: lúc hoSo chưa có, laAdmin là false (spec 0043, AC-4, AC-8)
@@ -62,7 +64,15 @@ export function TaiKhoanView() {
     placeholderData: keepPreviousData,
   });
 
-  const dangLoc = THAM_SO_LOC.some((ten) => boLoc[ten]);
+  // Bật hiện cư dân cũ chỉ làm danh sách rộng ra, nên không tính là đang lọc (spec 0047)
+  const dangLoc = THAM_SO_LOC.some((ten) => ten !== "hienCuDanCu" && boLoc[ten]);
+  const coTheDangAnCuDanCu =
+    hoSo !== undefined && !laAdmin && boLoc.hienCuDanCu !== "true" && boLoc.chuaCoHoSo !== "true";
+  function hienCuDanCu() {
+    // Nút sẽ biến mất cùng khung rỗng, nên chuyển focus về ô đánh dấu trước (AC-10)
+    oCuDanCuRef.current?.focus();
+    doiHienCuDanCu(capNhatUrl, true);
+  }
   const loiToa = query.error?.errorCode === "NOT_FOUND" && boLoc.maToaNha ? query.error : null;
   const loiBoLoc = query.error?.errorCode === "VALIDATION_FAILED" ? query.error : null;
 
@@ -90,6 +100,7 @@ export function TaiKhoanView() {
           laAdmin={hoSo === undefined ? undefined : laAdmin}
           nguonToa={nguonToa}
           capNhatUrl={capNhatUrl}
+          oCuDanCuRef={oCuDanCuRef}
         />
         {loiToa ? (
           <ErrorState
@@ -127,14 +138,7 @@ export function TaiKhoanView() {
             // Danh sách chỉ sắp theo mới tạo trước (AC-5), không cột nào bấm sắp xếp được
             onSortChange={() => undefined}
             emptyState={
-              dangLoc ? (
-                <EmptyState
-                  title="Không có tài khoản nào khớp bộ lọc"
-                  description="Thử từ khóa khác hoặc bỏ bớt điều kiện lọc."
-                />
-              ) : (
-                <EmptyState title="Chưa có tài khoản nào" />
-              )
+              <KhungRongTaiKhoan dangLoc={dangLoc} coTheDangAn={coTheDangAnCuDanCu} onHienCuDanCu={hienCuDanCu} />
             }
             getRowId={(row) => row.maNguoiDung}
           />

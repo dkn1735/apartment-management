@@ -3416,7 +3416,7 @@
       "get" : {
         "tags" : [ "Tài khoản" ],
         "summary" : "Tra cứu tài khoản",
-        "description" : "Mới tạo trước. q tìm họ tên không dấu, số điện thoại, email, mã. BQL chỉ thấy tài khoản cư dân thuần.\n\nVai trò được phép: QUAN_TRI_VIEN, BAN_QUAN_LY",
+        "description" : "Mới tạo trước. q tìm họ tên không dấu, số điện thoại, email, mã. BQL chỉ thấy tài khoản cư dân thuần, mặc định ẩn cư dân cũ.\n\nVai trò được phép: QUAN_TRI_VIEN, BAN_QUAN_LY",
         "operationId" : "traCuuTaiKhoan",
         "parameters" : [ {
           "name" : "page",
@@ -3501,6 +3501,14 @@
           "name" : "chuaPhanCongToa",
           "in" : "query",
           "description" : "true: chỉ nhân viên có vai trò theo tòa mà chưa được gán tòa nào; không dùng cùng maToaNhaPhuTrach",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "hienCuDanCu",
+          "in" : "query",
+          "description" : "true: hiện cả cư dân đã rời tòa hơn 90 ngày; mặc định ẩn, trừ với Admin",
           "required" : false,
           "schema" : {
             "type" : "string"

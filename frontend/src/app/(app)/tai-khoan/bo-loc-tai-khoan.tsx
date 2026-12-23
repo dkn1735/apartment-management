@@ -1,5 +1,6 @@
 "use client";
 
+import type { Ref } from "react";
 import { ChonLoc, OTimKiem } from "@/components/data/bo-loc";
 import { Button } from "@/components/ui/button";
 import {
@@ -10,8 +11,9 @@ import {
   type TrangThaiTaiKhoan,
 } from "@/lib/tai-khoan";
 import { NHAN_VAI_TRO, THU_TU_VAI_TRO } from "@/lib/vai-tro";
+import { OHienCuDanCu } from "./cu-dan-cu";
 
-/** Bộ lọc nằm trên URL (spec 0008, AC-17; spec 0044, AC-6); thiếu là không lọc. */
+/** Bộ lọc nằm trên URL (spec 0008, AC-17; spec 0044, AC-6; spec 0047, AC-8); thiếu là không lọc. */
 export const THAM_SO_LOC = [
   "q",
   "vaiTro",
@@ -20,6 +22,7 @@ export const THAM_SO_LOC = [
   "chuaCoHoSo",
   "maToaNhaPhuTrach",
   "chuaPhanCongToa",
+  "hienCuDanCu",
 ] as const;
 export type ThamSoLoc = (typeof THAM_SO_LOC)[number];
 export type BoLoc = Partial<Record<ThamSoLoc, string>>;
@@ -81,6 +84,11 @@ function chonToaPhuTrach(capNhatUrl: CapNhatUrl, giaTri: string | undefined) {
   );
 }
 
+/** Bật hoặc tắt hiện cư dân cũ (spec 0047, AC-8). */
+export function doiHienCuDanCu(capNhatUrl: CapNhatUrl, hien: boolean) {
+  capNhatUrl({ hienCuDanCu: hien ? "true" : undefined, page: undefined }, { themLichSu: true });
+}
+
 export type BoLocTaiKhoanProps = {
   boLoc: BoLoc;
   /** `undefined` khi hồ sơ chưa tải xong: chưa hiện ô Vai trò, Tòa, Tòa phụ trách (spec 0043, AC-4; spec 0044, AC-6). */
@@ -88,13 +96,14 @@ export type BoLocTaiKhoanProps = {
   /** Tòa cho ô Tòa (Admin: `building-options`, BQL: tòa trong phạm vi) và ô Tòa phụ trách (chỉ Admin, cùng nguồn). */
   nguonToa: { toa: readonly ToaNhaTomTat[]; daTai: boolean };
   capNhatUrl: CapNhatUrl;
+  oCuDanCuRef?: Ref<HTMLButtonElement>;
 };
 
 /**
  * Các ô lọc của danh sách tài khoản (spec 0008, 0043, 0044). BQL không có ô Vai trò và ô Tòa phụ trách. Ô Tòa phụ
  * trách của Admin dùng chung danh sách tòa với ô Tòa (spec 0044, AC-9).
  */
-export function BoLocTaiKhoan({ boLoc, laAdmin, nguonToa, capNhatUrl }: BoLocTaiKhoanProps) {
+export function BoLocTaiKhoan({ boLoc, laAdmin, nguonToa, capNhatUrl, oCuDanCuRef }: BoLocTaiKhoanProps) {
   const daBietVaiTro = laAdmin !== undefined;
   const loc = (ten: ThamSoLoc, giaTri: string | undefined) =>
     capNhatUrl({ [ten]: giaTri || undefined, page: undefined }, { themLichSu: true });
@@ -157,6 +166,13 @@ export function BoLocTaiKhoan({ boLoc, laAdmin, nguonToa, capNhatUrl }: BoLocTai
         luaChon={TRANG_THAI.map((t: TrangThaiTaiKhoan) => ({ value: t, label: t }))}
         onChon={(v) => loc("trangThai", v)}
       />
+      {laAdmin === false && (
+        <OHienCuDanCu
+          ref={oCuDanCuRef}
+          daChon={boLoc.hienCuDanCu === "true"}
+          onDoi={(hien) => doiHienCuDanCu(capNhatUrl, hien)}
+        />
+      )}
       {dangLoc && (
         <div className="flex items-end">
           <Button type="button" variant="outline" onClick={() => capNhatUrl(XOA_HET, { themLichSu: true })}>

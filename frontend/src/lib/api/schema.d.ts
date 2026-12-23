@@ -1135,7 +1135,7 @@ export interface paths {
         };
         /**
          * Tra cứu tài khoản
-         * @description Mới tạo trước. q tìm họ tên không dấu, số điện thoại, email, mã. BQL chỉ thấy tài khoản cư dân thuần.
+         * @description Mới tạo trước. q tìm họ tên không dấu, số điện thoại, email, mã. BQL chỉ thấy tài khoản cư dân thuần, mặc định ẩn cư dân cũ.
          *
          *     Vai trò được phép: QUAN_TRI_VIEN, BAN_QUAN_LY
          */
@@ -7012,6 +7012,8 @@ export interface operations {
                 maToaNhaPhuTrach?: string;
                 /** @description true: chỉ nhân viên có vai trò theo tòa mà chưa được gán tòa nào; không dùng cùng maToaNhaPhuTrach */
                 chuaPhanCongToa?: string;
+                /** @description true: hiện cả cư dân đã rời tòa hơn 90 ngày; mặc định ẩn, trừ với Admin */
+                hienCuDanCu?: string;
             };
             header?: never;
             path?: never;
