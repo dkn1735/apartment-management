@@ -71,12 +71,34 @@ class ChiSoSeedIntegrationTest {
 			.containsEntry("ky_cu", false);
 	}
 
+	/**
+	 * Kịch bản demo: mọi đồng hồ căn hộ đang dùng có bản ghi tháng liền trước để tính
+	 * phí, chỉ A-0201 chờ BQL xác minh, và bản ghi tháng này của SEED-DH-001 nối tiếp số
+	 * đó.
+	 */
+	@Test
+	void seedDuChiSoThangTruocChoKichBanDemo() {
+		List<Map<String, Object>> thangTruoc = this.jdbc.queryForList("""
+				SELECT d.so_seri, g.trang_thai_ghi
+				FROM dong_ho_tieu_thu d LEFT JOIN bang_ghi_chi_so g ON g.ma_dong_ho = d.ma_dong_ho
+				    AND g.ky_ghi_chi_so = to_char(now() AT TIME ZONE 'Asia/Ho_Chi_Minh' - interval '1 month', 'YYYY-MM')
+				WHERE d.so_seri LIKE 'SEED-DH-%' AND d.ma_can_ho IS NOT NULL AND d.trang_thai_dong_ho = 'Đang hoạt động'
+				ORDER BY d.so_seri""");
+		assertThat(thangTruoc).extracting((d) -> d.get("so_seri") + " " + d.get("trang_thai_ghi"))
+			.containsExactlyInAnyOrder("SEED-DH-001 Đã ghi nhận", "SEED-DH-002 Đã ghi nhận",
+					"SEED-DH-003 Chờ xác minh ngoại lệ", "SEED-DH-004 Đã ghi nhận", "SEED-DH-009 Đã ghi nhận",
+					"SEED-DH-B01 Đã ghi nhận");
+		assertThat(banGhiSeed("SEED-DH-001")).containsEntry("ky_cu", false)
+			.containsEntry("chi_so_ky_truoc", new BigDecimal("1380.00"))
+			.containsEntry("chi_so_hien_tai", new BigDecimal("1505.00"));
+	}
+
 	private Map<String, Object> banGhiSeed(String soSeri) {
 		return this.jdbc.queryForMap("""
 				SELECT g.trang_thai_ghi, g.loai_su_co, g.chi_so_ky_truoc, g.chi_so_hien_tai,
 				    g.ky_ghi_chi_so < to_char(now() AT TIME ZONE 'Asia/Ho_Chi_Minh', 'YYYY-MM') AS ky_cu
 				FROM bang_ghi_chi_so g JOIN dong_ho_tieu_thu d ON d.ma_dong_ho = g.ma_dong_ho
-				WHERE d.so_seri = ?""", soSeri);
+				WHERE d.so_seri = ? ORDER BY g.ky_ghi_chi_so DESC LIMIT 1""", soSeri);
 	}
 
 	@Test

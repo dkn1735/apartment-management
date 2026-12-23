@@ -109,6 +109,20 @@ FROM (
 WHERE NOT EXISTS (SELECT 1 FROM dong_ho_tieu_thu d WHERE d.so_seri = 'SEED-DH-B01')
 ON CONFLICT DO NOTHING;
 
+-- Chỉ số điện tháng liền trước của căn B-0101, để tính phí kỳ đó đủ cả hai tòa (docs/demo/kich-ban-demo.md)
+INSERT INTO bang_ghi_chi_so (ma_dong_ho, ma_nv_ky_thuat, ky_ghi_chi_so, chi_so_ky_truoc, chi_so_hien_tai,
+    luong_tieu_thu, trang_thai_ghi, thoi_gian_ghi)
+SELECT d.ma_dong_ho, kt.ma_nv, to_char(t.thang, 'YYYY-MM'), d.chi_so_ban_dau, d.chi_so_ban_dau + 110.00, 110.00,
+    'Đã ghi nhận', (t.thang + interval '24 days 9 hours') AT TIME ZONE 'Asia/Ho_Chi_Minh'
+FROM (SELECT date_trunc('month', now() AT TIME ZONE 'Asia/Ho_Chi_Minh') - interval '1 month' AS thang) AS t
+JOIN dong_ho_tieu_thu d ON d.so_seri = 'SEED-DH-B01' AND d.trang_thai_dong_ho = 'Đang hoạt động'
+    AND t.thang >= date_trunc('month', d.ngay_lap_dat::timestamp)
+CROSS JOIN (
+    SELECT k.ma_nv FROM nhan_vien_ky_thuat k
+    JOIN nguoi_dung_he_thong n ON n.ma_nguoi_dung = k.ma_nguoi_dung
+    WHERE n.so_dien_thoai = '0900000012') AS kt
+WHERE NOT EXISTS (SELECT 1 FROM bang_ghi_chi_so g WHERE g.ma_dong_ho = d.ma_dong_ho);
+
 -- Phân công: nhân viên cũ chỉ tòa A, nhân viên mới chỉ tòa B
 INSERT INTO phan_cong_toa_nha (ma_nguoi_dung, ma_toa_nha)
 SELECT n.ma_nguoi_dung, v.ma_toa_nha
