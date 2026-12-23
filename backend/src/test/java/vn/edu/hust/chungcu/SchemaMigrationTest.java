@@ -167,7 +167,7 @@ class SchemaMigrationTest {
 	@Test
 	void seedCoTamTaiKhoanPhuDuVaiTro() {
 		assertThat(count("SELECT count(*) FROM nguoi_dung_he_thong WHERE so_dien_thoai LIKE '09000000%'"))
-			.isEqualTo(14);
+			.isEqualTo(16);
 		for (String bangVaiTro : List.of("quan_tri_vien", "nhan_vien_bql", "nhan_vien_ky_thuat", "ke_toan",
 				"nhan_vien_bao_ve", "thanh_vien_ban_quan_tri", "cu_dan")) {
 			assertThat(count("SELECT count(*) FROM " + bangVaiTro)).as(bangVaiTro).isPositive();
@@ -189,7 +189,7 @@ class SchemaMigrationTest {
 		PasswordEncoder encoder = PasswordEncoderFactories.createDelegatingPasswordEncoder();
 		List<String> hashes = this.jdbc.queryForList(
 				"SELECT mat_khau_hash FROM nguoi_dung_he_thong WHERE so_dien_thoai LIKE '09000000%'", String.class);
-		assertThat(hashes).hasSize(14).allMatch((hash) -> encoder.matches("ChungCu@2026", hash));
+		assertThat(hashes).hasSize(16).allMatch((hash) -> encoder.matches("ChungCu@2026", hash));
 	}
 
 	// AC-6
@@ -217,11 +217,12 @@ class SchemaMigrationTest {
 							AND h.ngay_bat_dau <= DATE '2026-11-16' AND (h.ngay_ket_thuc IS NULL OR h.ngay_ket_thuc >= DATE '2026-11-16'))
 						AND c.trang_thai_su_dung <> 'Đang sửa chữa'"""))
 			.isZero();
-		assertThat(count("""
-				SELECT count(*) FROM cu_dan c
-				JOIN nguoi_dung_he_thong n ON n.ma_nguoi_dung = c.ma_nguoi_dung AND n.so_dien_thoai LIKE '09000000%'
-				WHERE NOT EXISTS (
-					SELECT 1 FROM ho_so_cu_tru h WHERE h.ma_cu_dan = c.ma_cu_dan AND h.trang_thai_ho_so = 'Hợp lệ')"""))
+		assertThat(
+				count("""
+						SELECT count(*) FROM cu_dan c
+						JOIN nguoi_dung_he_thong n ON n.ma_nguoi_dung = c.ma_nguoi_dung AND n.so_dien_thoai LIKE '09000000%' AND n.so_dien_thoai NOT IN ('0900000015', '0900000016')
+						WHERE NOT EXISTS (
+							SELECT 1 FROM ho_so_cu_tru h WHERE h.ma_cu_dan = c.ma_cu_dan AND h.trang_thai_ho_so = 'Hợp lệ')"""))
 			.isZero();
 	}
 

@@ -206,6 +206,7 @@ const columns = col.columns([
 
 - Chỉ cột có `meta.sortField` sắp xếp được; tên đó phải nằm trong danh sách trắng của endpoint. Bấm tiêu đề xoay vòng tăng, giảm, bỏ.
 - Cột số, tiền đặt `meta.align: "right"`. Cột mô tả dài đặt `meta.description: true` để cắt 2 dòng.
+- Cho người dùng ẩn hiện cột: truyền `khoaChonCot={khoaCot("<bảng>", maNguoiDung)}` và đặt `enableHiding: false` cho cột luôn hiện. Chỉ cột có `header` là chuỗi nằm trong danh sách chọn. Lựa chọn nhớ trong `localStorage` theo người dùng; mã cột (`id`) là dữ liệu lưu lâu dài nên đừng đổi tên. Hiện chỉ `/tai-khoan` bật.
 - DataTable tự lo: skeleton lần đầu, giữ dữ liệu cũ làm mờ khi chuyển trang, rỗng, lỗi có "Thử lại", về trang cuối khi trang vượt quá, về trang 1 khi đổi sắp xếp hay số dòng.
 - `DataTable` dùng TanStack Table v9 bên trong; trang chỉ dùng `dataTableColumns` và `DataTableColumn`, không gọi thẳng `useTable`.
 

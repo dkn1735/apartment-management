@@ -119,10 +119,11 @@ class CuTruLogicTest {
 		CanHoCuTruService canHo = mock(CanHoCuTruService.class);
 		ThemHoSoCuTruService service = new ThemHoSoCuTruService(dinhDanh, canHo, mock(HoSoCuTruQuery.class),
 				mock(HoSoCuTruGhi.class), mock(KiemChongNgay.class), mock(DongBoTrangThaiCanHo.class),
-				mock(DungHoSoCuTru.class), mock(NhatKyService.class),
+				mock(DungHoSoCuTru.class), mock(NhatKyService.class), mock(KiemPhamViCuDan.class),
 				Clock.fixed(Instant.parse("2026-11-16T01:00:00Z"), ZoneId.of("Asia/Ho_Chi_Minh")));
 		PhamViTruyCap phamVi = new PhamViTruyCap("ND00000002", Set.of(VaiTro.BAN_QUAN_LY), List.of("A"), List.of());
-		assertThatThrownBy(() -> service.them(phamVi, new ThemHoSoCuTruRequest(null, null, null, null, null, null)))
+		assertThatThrownBy(
+				() -> service.them(phamVi, new ThemHoSoCuTruRequest(null, null, null, null, null, null, null)))
 			.isInstanceOfSatisfying(ApiException.class, ex -> {
 				assertThat(ex.getStatus()).isEqualTo(HttpStatus.FORBIDDEN);
 				assertThat(ex.getErrorCode()).isEqualTo("FORBIDDEN");

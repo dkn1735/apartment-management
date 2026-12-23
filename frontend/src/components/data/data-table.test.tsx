@@ -2,12 +2,12 @@ import { keepPreviousData, QueryClient, QueryClientProvider, useQuery } from "@t
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/lib/api/api";
 import type { PageResponse } from "@/lib/api/page";
 import { expectNoA11yViolations } from "@/test/axe";
 import { DataTable } from "./data-table";
-import { dataTableColumns } from "./data-table-columns";
+import { dataTableColumns, type DataTableColumn } from "./data-table-columns";
 import type { PageSize, TableSort } from "./table-params";
 
 type Row = { ma: string; ten: string; moTa: string };
@@ -45,7 +45,17 @@ function pageOf(params: Params, total: number): PageResponse<Row> {
   };
 }
 
-function Harness({ fetcher }: { fetcher: (params: Params) => Promise<PageResponse<Row>> }) {
+function Harness({
+  fetcher,
+  khoaChonCot,
+  cot = columns,
+  moRong,
+}: {
+  fetcher: (params: Params) => Promise<PageResponse<Row>>;
+  khoaChonCot?: string;
+  cot?: DataTableColumn<Row>[];
+  moRong?: string;
+}) {
   const [page, setPage] = useState(1);
   const [size, setSize] = useState<PageSize>(10);
   const [sort, setSort] = useState<TableSort>();
@@ -57,7 +67,9 @@ function Harness({ fetcher }: { fetcher: (params: Params) => Promise<PageRespons
   return (
     <DataTable
       caption="Danh sách thử"
-      columns={columns}
+      columns={cot}
+      renderExpandedRow={(row) => (row.ma === moRong ? { id: "mo-rong", content: <p>Mở rộng</p> } : null)}
+      khoaChonCot={khoaChonCot}
       query={query}
       page={page}
       size={size}
@@ -69,12 +81,16 @@ function Harness({ fetcher }: { fetcher: (params: Params) => Promise<PageRespons
   );
 }
 
-function setup(fetcher: (params: Params) => Promise<PageResponse<Row>>) {
+function setup(
+  fetcher: (params: Params) => Promise<PageResponse<Row>>,
+  khoaChonCot?: string,
+  them: { cot?: DataTableColumn<Row>[]; moRong?: string } = {},
+) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const user = userEvent.setup();
   const view = render(
     <QueryClientProvider client={client}>
-      <Harness fetcher={fetcher} />
+      <Harness fetcher={fetcher} khoaChonCot={khoaChonCot} {...them} />
     </QueryClientProvider>,
   );
   return { user, client, ...view };
@@ -281,5 +297,168 @@ describe("DataTable (AC-9, AC-10)", () => {
 
     await user.click(nutDangMo);
     expect(screen.queryByText("Chi tiết của M1")).not.toBeInTheDocument();
+  });
+});
+
+describe("DataTable ẩn cột (spec 0046)", () => {
+  beforeEach(() => window.localStorage.clear());
+
+  const nut = () => screen.getByRole("button", { name: /^Cột/ });
+
+  it("không có khoaChonCot thì không có nút, không đụng localStorage (AC-14)", async () => {
+    const doc = vi.spyOn(Storage.prototype, "getItem");
+    setup(controllableFetcher().fetcher);
+    await screen.findByText("M1");
+    expect(screen.queryByRole("button", { name: /^Cột/ })).not.toBeInTheDocument();
+    expect(screen.getAllByRole("columnheader")).toHaveLength(3);
+    expect(doc).not.toHaveBeenCalled();
+    doc.mockRestore();
+  });
+
+  it("khung chờ và dòng rỗng khớp số cột đang hiện (AC-4)", async () => {
+    window.localStorage.setItem("k", '["ten"]');
+    const control = controllableFetcher(0);
+    control.holdNext();
+    setup(control.fetcher, "k");
+    const dong = screen.getByText("Đang tải").closest("tr")!;
+    expect(within(dong).getAllByRole("cell")).toHaveLength(2);
+    await waitFor(() => expect(control.fetcher).toHaveBeenCalled());
+    control.release();
+    await waitFor(() => expect(screen.queryByText("Đang tải")).not.toBeInTheDocument());
+    expect(screen.getAllByRole("cell")[0]).toHaveAttribute("colspan", "2");
+  });
+
+  it("danh sách giữ mở, bàn phím dùng được, Hiện tất cả giữ focus (AC-4, AC-5, AC-6, AC-13)", async () => {
+    const { user } = setup(controllableFetcher().fetcher, "k");
+    await screen.findByText("M1");
+    nut().focus();
+    await user.keyboard("{Enter}");
+    const muc = (ten: string) => screen.getByRole("menuitemcheckbox", { name: ten });
+    const tatCa = () => screen.getByRole("menuitem", { name: "Hiện tất cả cột" });
+    expect(tatCa()).toHaveAttribute("aria-disabled", "true");
+    await waitFor(() => expect(muc("Mã")).toHaveFocus());
+    await user.keyboard(" ");
+    expect(muc("Mã")).toHaveAttribute("aria-checked", "false");
+    await user.keyboard("{ArrowDown}{Enter}");
+    expect(muc("Tên")).toHaveAttribute("aria-checked", "false");
+    expect(screen.getByRole("button", { name: "Cột (ẩn 2)", hidden: true })).toBeInTheDocument();
+    expect(screen.getAllByRole("columnheader", { hidden: true })).toHaveLength(1);
+    expect(within(screen.getAllByText("Dài", { selector: "div" })[0]!.closest("tbody")!).queryByText("M1")).toBeNull();
+    await expectNoA11yViolations(screen.getByRole("menu"));
+    await user.keyboard("{End}{Enter}");
+    expect(screen.getAllByRole("columnheader", { hidden: true })).toHaveLength(3);
+    expect(window.localStorage.getItem("k")).toBeNull();
+    expect(tatCa()).toHaveFocus();
+    await user.keyboard("{ArrowDown}");
+    expect(muc("Mã")).toHaveFocus();
+    await user.keyboard("{End}");
+    tatCa().focus();
+    await user.keyboard("{ArrowUp}");
+    expect(muc("Mô tả")).toHaveFocus();
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(nut()).toHaveFocus());
+  });
+});
+
+describe("DataTable ẩn cột, trường hợp biên (spec 0046)", () => {
+  beforeEach(() => window.localStorage.clear());
+
+  const nut = () => screen.queryByRole("button", { name: /^Cột/ });
+  const tieuDe = () => screen.getAllByRole("columnheader").map((th) => th.textContent);
+  const tuTabKhac = () => act(() => void window.dispatchEvent(new StorageEvent("storage", { key: "k" })));
+
+  it("cột mới tự hiện, cột đã ẩn vẫn ẩn (AC-11)", async () => {
+    window.localStorage.setItem("k", '["ten"]');
+    const cot = col.columns([...columns, col.display({ id: "moi", header: "Cột mới", cell: () => "x" })]);
+    setup(controllableFetcher().fetcher, "k", { cot });
+    await screen.findByText("M1");
+    expect(tieuDe()).toContain("Cột mới");
+    expect(tieuDe()).not.toContain("Tên");
+  });
+
+  it("cột cố định và cột có header không phải chuỗi luôn hiện, không nằm trong danh sách (AC-2)", async () => {
+    window.localStorage.setItem("k", '["coDinh","nut"]');
+    const cot = col.columns([
+      col.accessor("ma", { header: "Mã" }),
+      col.display({ id: "coDinh", header: "Cố định", enableHiding: false, cell: () => "x" }),
+      col.display({ id: "nut", header: () => <span>Thao tác</span>, cell: () => "y" }),
+    ]);
+    const { user } = setup(controllableFetcher().fetcher, "k", { cot });
+    await screen.findByText("M1");
+    expect(tieuDe()).toEqual(["Mã", "Cố định", "Thao tác"]);
+    await user.click(screen.getByRole("button", { name: "Cột" }));
+    expect(screen.getAllByRole("menuitemcheckbox").map((m) => m.textContent)).toEqual(["Mã"]);
+  });
+
+  it("dòng mở rộng, thanh đang tải và từng dòng khớp số cột đang hiện khi chuyển trang (AC-4, AC-7)", async () => {
+    window.localStorage.setItem("k", '["ten"]');
+    const control = controllableFetcher();
+    const { user, container } = setup(control.fetcher, "k", { moRong: "M1" });
+    await screen.findByText("M1");
+    expect(screen.getByText("Mở rộng").closest("td")).toHaveAttribute("colspan", "2");
+    control.holdNext();
+    await user.click(screen.getByRole("button", { name: /Trang sau/ }));
+    await waitFor(() => expect(screen.getByRole("table")).toHaveAttribute("aria-busy", "true"));
+    expect(container.querySelector("thead tr[aria-hidden] td")).toHaveAttribute("colspan", "2");
+    control.release();
+    const dong = (await screen.findByText("M11")).closest("tr")!;
+    expect(within(dong).getAllByRole("cell")).toHaveLength(2);
+    expect(tieuDe()).toHaveLength(2);
+  });
+
+  it("bảng đang hiện đổi theo tab khác, không cần tải lại (AC-9)", async () => {
+    const { fetcher } = controllableFetcher();
+    setup(fetcher, "k");
+    await screen.findByText("M1");
+    window.localStorage.setItem("k", '["ten","moTa"]');
+    tuTabKhac();
+    expect(tieuDe()).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Cột (ẩn 2)" })).toBeInTheDocument();
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+
+  it("trình duyệt chặn lưu trữ thì vẫn ẩn được cột và không báo lỗi (AC-10)", async () => {
+    const nem = () => {
+      throw new Error("bị chặn");
+    };
+    const doc = vi.spyOn(Storage.prototype, "getItem").mockImplementation(nem);
+    const ghi = vi.spyOn(Storage.prototype, "setItem").mockImplementation(nem);
+    // Khóa riêng, vì bản dự phòng trong bộ nhớ sống theo module
+    const { user } = setup(controllableFetcher().fetcher, "bi-chan");
+    await screen.findByText("M1");
+    await user.click(screen.getByRole("button", { name: "Cột" }));
+    await user.click(screen.getByRole("menuitemcheckbox", { name: "Tên" }));
+    await user.keyboard("{Escape}");
+    expect(tieuDe()).toHaveLength(2);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    doc.mockRestore();
+    ghi.mockRestore();
+  });
+
+  it("nút Cột vẫn còn khi lỗi mà có dữ liệu cũ, không có khi lỗi và chưa có dữ liệu", async () => {
+    let hong = false;
+    const fetcher = vi.fn(async (params: Params) => {
+      if (hong) throw new ApiError({ status: 500, errorCode: "INTERNAL_ERROR", message: "raw" });
+      return pageOf(params, 3);
+    });
+    const lan1 = setup(fetcher, "k");
+    await screen.findByText("M1");
+    hong = true;
+    await act(() => lan1.client.refetchQueries());
+    await screen.findByRole("alert");
+    expect(nut()).toBeInTheDocument();
+    lan1.unmount();
+
+    setup(fetcher, "k");
+    await screen.findByRole("heading", { name: "Không tải được dữ liệu" });
+    expect(nut()).not.toBeInTheDocument();
+  });
+
+  it("nút mở được bằng phím Space (AC-13)", async () => {
+    const { user } = setup(controllableFetcher().fetcher, "k");
+    await screen.findByText("M1");
+    nut()!.focus();
+    await user.keyboard(" ");
+    expect(await screen.findByRole("menu")).toBeInTheDocument();
   });
 });

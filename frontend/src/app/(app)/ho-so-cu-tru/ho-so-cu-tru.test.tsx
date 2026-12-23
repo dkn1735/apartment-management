@@ -293,6 +293,7 @@ describe("Màn hình /ho-so-cu-tru (spec 0015, AC-16, AC-17, AC-18)", () => {
       await user.click(await screen.findByRole("option", { name: /A-0101/ }));
 
       await user.click(within(dialog).getByRole("combobox", { name: /Cư dân/ }));
+      await user.type(await screen.findByRole("combobox", { name: "Tìm cư dân" }), "0912");
       await user.click(await screen.findByRole("option", { name: /Nguyễn Văn Mới/ }));
       await user.click(within(dialog).getByRole("combobox", { name: /Vai trò cư trú/ }));
       await user.click(await screen.findByRole("option", { name: "Chủ căn hộ" }));
@@ -304,7 +305,7 @@ describe("Màn hình /ho-so-cu-tru (spec 0015, AC-16, AC-17, AC-18)", () => {
       expect(post).toHaveBeenCalledWith(
         "/api/v1/residency-records",
         expect.objectContaining({
-          body: expect.objectContaining({ maCanHo: "A-0101", maCuDan: "CD00000005" }),
+          body: expect.objectContaining({ maCanHo: "A-0101", maCuDan: "CD00000005", dinhDanhXacNhan: "0912" }),
         }),
       );
       expect(spyInvalidate).toHaveBeenCalledWith({ queryKey: ["ho-so-cu-tru"] });

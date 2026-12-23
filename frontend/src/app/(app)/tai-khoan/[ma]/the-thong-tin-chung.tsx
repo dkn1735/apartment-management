@@ -16,7 +16,7 @@ import { FieldGroup } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { api, client } from "@/lib/api/api";
 import { formatNgayGio } from "@/lib/format";
-import { CAU_LECH_PHIEN_BAN, khoaChiTiet, laLechPhienBan, type TaiKhoanChiTiet } from "@/lib/tai-khoan";
+import { CAU_LECH_PHIEN_BAN, hienToaCuTru, khoaChiTiet, laLechPhienBan, type TaiKhoanChiTiet } from "@/lib/tai-khoan";
 
 const schema = z.object({
   hoTen: z.string().trim().min(1, "Vui lòng nhập họ tên").max(100, "Họ tên tối đa 100 ký tự"),
@@ -119,6 +119,13 @@ export function TheThongTinChung({ taiKhoan }: { taiKhoan: TaiKhoanChiTiet }) {
             { label: "Họ tên", value: taiKhoan.hoTen },
             { label: "Số điện thoại", value: taiKhoan.soDienThoai },
             { label: "Email", value: <span className="break-all">{taiKhoan.email}</span> },
+            {
+              label: "Tòa cư trú",
+              value: hienToaCuTru(
+                taiKhoan.toaNha,
+                taiKhoan.vaiTro.some((v) => v.vaiTro === "CU_DAN"),
+              ),
+            },
             { label: "Tạo lúc", value: formatNgayGio(taiKhoan.taoLuc) },
             { label: "Đăng nhập gần nhất", value: formatNgayGio(taiKhoan.dangNhapCuoiLuc) },
           ]}

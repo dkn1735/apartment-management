@@ -91,15 +91,18 @@ export type ChonLocProps = {
   tatCa: string;
   luaChon: readonly { value: string; label: string }[];
   onChon(giaTri: string | undefined): void;
+  /** Dòng gợi ý dưới ô, gắn bằng `aria-describedby` như `OTimKiem`. */
+  goiY?: ReactNode;
 };
 
-export function ChonLoc({ nhan, giaTri, tatCa, luaChon, onChon }: ChonLocProps) {
+export function ChonLoc({ nhan, giaTri, tatCa, luaChon, onChon, goiY }: ChonLocProps) {
   const id = useId();
+  const idGoiY = `${id}-goi-y`;
   return (
     <div className="flex flex-col gap-1.5">
       <Label htmlFor={id}>{nhan}</Label>
       <Select value={giaTri ?? TAT_CA} onValueChange={(v) => onChon(v === TAT_CA ? undefined : v)}>
-        <SelectTrigger id={id}>
+        <SelectTrigger id={id} aria-describedby={goiY ? idGoiY : undefined}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -111,6 +114,11 @@ export function ChonLoc({ nhan, giaTri, tatCa, luaChon, onChon }: ChonLocProps) 
           ))}
         </SelectContent>
       </Select>
+      {goiY && (
+        <p id={idGoiY} className="type-caption text-muted-foreground">
+          {goiY}
+        </p>
+      )}
     </div>
   );
 }

@@ -49,11 +49,14 @@ public class ThemHoSoCuTruService {
 
 	private final NhatKyService nhatKy;
 
+	private final KiemPhamViCuDan kiemCuDan;
+
 	private final Clock clock;
 
 	public ThemHoSoCuTruService(CuTruDinhDanhService dinhDanh, CanHoCuTruService canHo, HoSoCuTruQuery query,
 			HoSoCuTruGhi ghi, KiemChongNgay chongNgay, DongBoTrangThaiCanHo dongBo, DungHoSoCuTru dungHoSo,
-			NhatKyService nhatKy, Clock clock) {
+			NhatKyService nhatKy, KiemPhamViCuDan kiemCuDan, Clock clock) {
+		this.kiemCuDan = kiemCuDan;
 		this.dinhDanh = dinhDanh;
 		this.canHo = canHo;
 		this.query = query;
@@ -79,6 +82,7 @@ public class ThemHoSoCuTruService {
 		if (cuDan == null) {
 			throw CuTruLoi.khongThayCuDan();
 		}
+		this.kiemCuDan.kiem(phamVi, cuDan, request.dinhDanhXacNhan());
 		if (TrangThaiTaiKhoan.NGUNG_HOAT_DONG.equals(cuDan.trangThaiTaiKhoan())) {
 			throw CuTruLoi.taiKhoanNgungHoatDong();
 		}

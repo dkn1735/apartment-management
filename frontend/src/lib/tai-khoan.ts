@@ -1,5 +1,6 @@
 import type { StatusTone } from "@/components/data/status-badge";
 import { ApiError } from "@/lib/api/api";
+import { EMPTY_VALUE } from "@/lib/format";
 import type { components } from "@/lib/api/schema";
 import type { VaiTro } from "@/lib/vai-tro";
 
@@ -9,6 +10,14 @@ export type VaiTroTaiKhoan = components["schemas"]["VaiTroTaiKhoan"];
 export type TrangThaiTaiKhoan = TaiKhoanChiTiet["trangThaiTaiKhoan"];
 export type TaiKhoanToaNha = components["schemas"]["TaiKhoanToaNhaResponse"];
 export type ToaNhaPhanCong = TaiKhoanToaNha["toaNha"][number];
+/** Mã và tên một tòa, cho ô lọc Tòa của Admin (spec 0043). */
+export type ToaNhaTomTat = components["schemas"]["ToaNhaTomTat"];
+
+/**
+ * Số ngày sau khi rời tòa thì cư dân bị ẩn mặc định (spec 0047). Đổi thì đổi cả `SO_NGAY_AN_CU_DAN_CU` trong
+ * `TaiKhoanTraCuuService` của backend.
+ */
+export const SO_NGAY_AN_CU_DAN_CU = 90;
 
 /** Ba trạng thái tài khoản, đúng chuỗi backend lưu (spec 0008, State transitions). */
 export const TRANG_THAI: readonly TrangThaiTaiKhoan[] = ["Hoạt động", "Tạm khóa", "Ngừng hoạt động"];
@@ -89,3 +98,31 @@ export const CAU_LECH_PHIEN_BAN = "Tài khoản vừa được thay đổi ở n
 export function laLechPhienBan(error: unknown): boolean {
   return error instanceof ApiError && error.errorCode === "CONCURRENT_MODIFICATION";
 }
+
+/**
+ * Tòa cư trú của tài khoản (spec 0042, AC-11): tên các tòa nối bằng dấu phẩy, giữ đúng thứ tự server trả (theo tên
+ * tòa rồi mã tòa, spec 0045), không tự sắp lại; cư dân chưa có hồ sơ thì "Chưa có hồ sơ"; tài khoản không phải cư dân
+ * thì "—".
+ */
+export function hienToaCuTru(toaNha: TaiKhoanTomTat["toaNha"], coCuDan: boolean): string {
+  if (toaNha.length > 0) return toaNha.map((t) => t.tenToaNha).join(", ");
+  return coCuDan ? "Chưa có hồ sơ" : "—";
+}
+
+/** Giá trị đặc biệt của ô lọc Tòa cho "Chưa có hồ sơ", không bao giờ lên URL (URL dùng `chuaCoHoSo=true`). */
+export const LOC_CHUA_CO_HO_SO = "CHUA_CO_HO_SO";
+
+/** Query key danh sách tòa cho ô lọc Tòa của Admin (spec 0043). */
+export const LUA_CHON_TOA_QUERY_KEY = ["tai-khoan", "lua-chon-toa"] as const;
+
+/**
+ * Tòa phụ trách của tài khoản (spec 0044, AC-10): tên các tòa theo thứ tự server trả, nối bằng dấu phẩy; có vai trò
+ * theo tòa mà chưa được gán thì "Chưa được gán"; còn lại thì "—". Cờ `chuaGanToa` do server tính, frontend không tự suy.
+ */
+export function hienToaPhuTrach(toaNhaPhuTrach: TaiKhoanTomTat["toaNhaPhuTrach"], chuaGanToa: boolean): string {
+  if (toaNhaPhuTrach.length > 0) return toaNhaPhuTrach.map((t) => t.tenToaNha).join(", ");
+  return chuaGanToa ? "Chưa được gán" : EMPTY_VALUE;
+}
+
+/** Giá trị đặc biệt của ô lọc Tòa phụ trách cho "Chưa được gán tòa", không bao giờ lên URL (URL dùng `chuaPhanCongToa=true`). */
+export const LOC_CHUA_PHAN_CONG = "CHUA_PHAN_CONG";

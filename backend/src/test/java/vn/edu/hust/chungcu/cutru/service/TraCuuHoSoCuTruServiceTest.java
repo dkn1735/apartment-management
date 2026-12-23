@@ -25,6 +25,8 @@ import vn.edu.hust.chungcu.auth.dto.PhamViTruyCap;
 import vn.edu.hust.chungcu.auth.dto.ThongTinCuDan;
 import vn.edu.hust.chungcu.auth.dto.VaiTro;
 import vn.edu.hust.chungcu.auth.service.CuTruDinhDanhService;
+import vn.edu.hust.chungcu.auth.service.PhamViToaTaiKhoan;
+import vn.edu.hust.chungcu.auth.service.TaiKhoanPhamViService;
 import vn.edu.hust.chungcu.canho.service.CanHoCuTruService;
 import vn.edu.hust.chungcu.common.error.ApiException;
 import vn.edu.hust.chungcu.common.error.ErrorResponse.FieldError;
@@ -123,22 +125,27 @@ class TraCuuHoSoCuTruServiceTest {
 		assertThat(kq.lichSuCuTru().get(0).hoTenNguoiXacMinh()).isEqualTo("Trần Ban Quản Lý");
 	}
 
+	static final PhamViTruyCap BQL_A = new PhamViTruyCap("ND00000002", Set.of(VaiTro.BAN_QUAN_LY), List.of("A"),
+			List.of());
+
+	static final TaiKhoanPhamViService PHAM_VI_BQL = new TaiKhoanPhamViService(null, null);
+
 	// covers: AC-3
 	@Test
 	void timCuDanChuanHoaNfcTruocKhiDemDoDaiVaGioiHan20() {
 		CuTruDinhDanhService dinhDanh = mock(CuTruDinhDanhService.class);
-		when(dinhDanh.timCuDanLuaChon(anyString(), anyInt())).thenReturn(List.of(new ThongTinCuDan("CD00000001",
+		when(dinhDanh.timCuDanLuaChon(anyString(), anyInt(), any())).thenReturn(List.of(new ThongTinCuDan("CD00000001",
 				"ND00000006", "Vũ Cư Dân", "0900000006", "vu@chungcu.test", "001026000006", "Hoạt động")));
-		TimCuDanService service = new TimCuDanService(dinhDanh);
+		TimCuDanService service = new TimCuDanService(dinhDanh, PHAM_VI_BQL);
 
 		String nfd100KyTu = " " + "a\u0323".repeat(100) + " ";
-		List<CuDanLuaChonResponse> kq = service.tim(nfd100KyTu);
+		List<CuDanLuaChonResponse> kq = service.tim(nfd100KyTu, BQL_A);
 		assertThat(kq).extracting(CuDanLuaChonResponse::maCuDan).containsExactly("CD00000001");
-		verify(dinhDanh).timCuDanLuaChon("ạ".repeat(100), 20);
+		verify(dinhDanh).timCuDanLuaChon("ạ".repeat(100), 20, PhamViToaTaiKhoan.chiToa(List.of("A")));
 
 		CuTruDinhDanhService khongGoi = mock(CuTruDinhDanhService.class);
-		TimCuDanService chanDai = new TimCuDanService(khongGoi);
-		assertThatThrownBy(() -> chanDai.tim("ạ".repeat(101))).isInstanceOfSatisfying(ApiException.class, ex -> {
+		TimCuDanService chanDai = new TimCuDanService(khongGoi, PHAM_VI_BQL);
+		assertThatThrownBy(() -> chanDai.tim("ạ".repeat(101), BQL_A)).isInstanceOfSatisfying(ApiException.class, ex -> {
 			assertThat(ex.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
 			assertThat(ex.getErrors()).extracting(FieldError::field, FieldError::message)
 				.containsExactly(org.assertj.core.groups.Tuple.tuple("q", "Từ khóa tối đa 100 ký tự"));

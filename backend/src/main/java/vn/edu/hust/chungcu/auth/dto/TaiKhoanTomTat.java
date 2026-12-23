@@ -16,7 +16,13 @@ public record TaiKhoanTomTat(@Schema(requiredMode = Schema.RequiredMode.REQUIRED
 				"Hoạt động", "Tạm khóa", "Ngừng hoạt động" }) String trangThaiTaiKhoan,
 		@Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean phaiDoiMatKhau,
 		@Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<VaiTro> vaiTro, Instant dangNhapCuoiLuc,
-		@Schema(requiredMode = Schema.RequiredMode.REQUIRED) Instant taoLuc){
+		@Schema(requiredMode = Schema.RequiredMode.REQUIRED) Instant taoLuc,
+		@Schema(requiredMode = Schema.RequiredMode.REQUIRED,
+				description = "Tòa cư trú, theo tên tòa (spec 0045)") List<ToaNhaTomTat> toaNha,
+		@Schema(requiredMode = Schema.RequiredMode.REQUIRED,
+				description = "Có vai trò theo tòa mà chưa được gán tòa nào (spec 0044)") boolean chuaGanToa,
+		@Schema(requiredMode = Schema.RequiredMode.REQUIRED,
+				description = "Tòa đang được phân công, theo tên tòa (spec 0044)") List<ToaNhaTomTat> toaNhaPhuTrach){
 
 	@Override
 	public String toString() {

@@ -69,10 +69,12 @@ public class CuTruDinhDanhService {
 	/**
 	 * Tìm cư dân để chọn khi tạo hồ sơ (AC-3).
 	 * @param q đã đổi NFC và cắt khoảng trắng; {@code null} hoặc rỗng là không lọc
+	 * @param phamViToa cư dân ngoài phạm vi chỉ hiện khi {@code q} khớp đúng số (spec
+	 * 0042, AC-9)
 	 */
 	@Transactional(readOnly = true)
-	public List<ThongTinCuDan> timCuDanLuaChon(String q, int gioiHan) {
-		return this.query.timLuaChon(tuKhoa(q), gioiHan);
+	public List<ThongTinCuDan> timCuDanLuaChon(String q, int gioiHan, PhamViToaTaiKhoan phamViToa) {
+		return this.query.timLuaChon(tuKhoa(q), gioiHan, phamViToa, SoDienThoaiChuanHoa.boPhanCach(q));
 	}
 
 	/**

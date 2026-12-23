@@ -75,7 +75,7 @@ public class TaiKhoanController {
 	}
 
 	@Operation(operationId = "traCuuTaiKhoan", summary = "Tra cứu tài khoản",
-			description = "Mới tạo trước. q tìm họ tên không dấu, số điện thoại, email, mã. BQL chỉ thấy tài khoản cư dân thuần.")
+			description = "Mới tạo trước. q tìm họ tên không dấu, số điện thoại, email, mã. BQL chỉ thấy tài khoản cư dân thuần, mặc định ẩn cư dân cũ.")
 	@ChoPhep({ QUAN_TRI_VIEN, BAN_QUAN_LY })
 	@GetMapping
 	public ResponseEntity<ApiResponse<PageResponse<TaiKhoanTomTat>>> danhSach(Authentication authentication,
@@ -93,9 +93,21 @@ public class TaiKhoanController {
 					schema = @Schema(type = "string", maxLength = 100)) @RequestParam(required = false) String q,
 			@Parameter(description = "Mã một vai trò") @RequestParam(required = false) String vaiTro,
 			@Parameter(description = "Hoạt động, Tạm khóa hoặc Ngừng hoạt động") @RequestParam(
-					required = false) String trangThai) {
-		return ApiResponse.ok(
-				this.traCuu.danhSach(NguoiQuanLy.tu(authentication), page, size, sort, q, vaiTro, trangThai),
+					required = false) String trangThai,
+			@Parameter(description = "Chỉ cư dân có hồ sơ cư trú ở tòa này (spec 0042)") @RequestParam(
+					required = false) String maToaNha,
+			@Parameter(description = "true: chỉ cư dân chưa có hồ sơ cư trú; không dùng cùng maToaNha") @RequestParam(
+					required = false) String chuaCoHoSo,
+			@Parameter(description = "Chỉ nhân viên đang được phân công ở tòa này (spec 0044)") @RequestParam(
+					required = false) String maToaNhaPhuTrach,
+			@Parameter(
+					description = "true: chỉ nhân viên có vai trò theo tòa mà chưa được gán tòa nào; không dùng cùng maToaNhaPhuTrach") @RequestParam(
+							required = false) String chuaPhanCongToa,
+			@Parameter(
+					description = "true: hiện cả cư dân đã rời tòa hơn 90 ngày; mặc định ẩn, trừ với Admin") @RequestParam(
+							required = false) String hienCuDanCu) {
+		return ApiResponse.ok(this.traCuu.danhSach(NguoiQuanLy.tu(authentication), page, size, sort, q, vaiTro,
+				trangThai, maToaNha, chuaCoHoSo, maToaNhaPhuTrach, chuaPhanCongToa, hienCuDanCu),
 				"Tra cứu tài khoản thành công");
 	}
 

@@ -4,82 +4,56 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { CircleAlert, Plus } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ChonLoc, OTimKiem } from "@/components/data/bo-loc";
+import { useRef } from "react";
 import { DataTable } from "@/components/data/data-table";
-import { dataTableColumns } from "@/components/data/data-table-columns";
-import { StatusBadge } from "@/components/data/status-badge";
 import { parseTableParams } from "@/components/data/table-params";
 import { useCapNhatUrl } from "@/components/data/use-cap-nhat-url";
-import { EmptyState } from "@/components/feedback/empty-state";
+import { khoaCot } from "@/components/data/use-cot-an";
+import { ErrorState } from "@/components/feedback/error-state";
 import { PageHeader } from "@/components/layout/page-header";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { api, client, type ApiError } from "@/lib/api/api";
 import type { PageResponse } from "@/lib/api/page";
 import { useHoSo } from "@/lib/auth/use-ho-so";
-import { EMPTY_VALUE, formatNgayGio } from "@/lib/format";
-import { TONE_TRANG_THAI, TRANG_THAI, type TaiKhoanTomTat, type TrangThaiTaiKhoan } from "@/lib/tai-khoan";
-import { NHAN_VAI_TRO, THU_TU_VAI_TRO, type VaiTro } from "@/lib/vai-tro";
-
-/** Bộ lọc nằm trên URL (spec 0008, AC-17); thiếu là không lọc. */
-const THAM_SO_LOC = ["q", "vaiTro", "trangThai"] as const;
-type BoLoc = Partial<Record<(typeof THAM_SO_LOC)[number], string>>;
-
-const col = dataTableColumns<TaiKhoanTomTat>();
-const columns = col.columns([
-  col.accessor("hoTen", {
-    header: "Họ tên",
-    cell: (info) => (
-      <span className="flex flex-col">
-        <Link href={`/tai-khoan/${info.row.original.maNguoiDung}`}>{info.getValue()}</Link>
-        <span className="text-xs text-muted-foreground">{info.row.original.maNguoiDung}</span>
-      </span>
-    ),
-  }),
-  col.accessor("soDienThoai", { header: "Số điện thoại" }),
-  col.accessor("email", { header: "Email", cell: (info) => <span className="break-all">{info.getValue()}</span> }),
-  col.accessor("vaiTro", {
-    header: "Vai trò",
-    cell: (info) =>
-      info
-        .getValue()
-        .map((v) => NHAN_VAI_TRO[v as VaiTro])
-        .join(", ") || EMPTY_VALUE,
-  }),
-  col.accessor("trangThaiTaiKhoan", {
-    header: "Trạng thái",
-    cell: (info) => (
-      <span className="flex flex-wrap gap-1">
-        <StatusBadge tone={TONE_TRANG_THAI[info.getValue()]}>{info.getValue()}</StatusBadge>
-        {info.row.original.phaiDoiMatKhau && <StatusBadge tone="info">Chờ đổi mật khẩu</StatusBadge>}
-      </span>
-    ),
-  }),
-  col.accessor("dangNhapCuoiLuc", {
-    header: "Đăng nhập gần nhất",
-    cell: (info) => <span className="whitespace-nowrap">{formatNgayGio(info.getValue())}</span>,
-  }),
-]);
-
-function docBoLoc(searchParams: URLSearchParams): BoLoc {
-  const boLoc: BoLoc = {};
-  for (const ten of THAM_SO_LOC) {
-    const giaTri = searchParams.get(ten);
-    if (giaTri) boLoc[ten] = giaTri;
-  }
-  return boLoc;
-}
+import { LUA_CHON_TOA_QUERY_KEY, type TaiKhoanTomTat, type ToaNhaTomTat } from "@/lib/tai-khoan";
+import { TOA_NHA_QUERY_KEY, type ToaNha } from "@/lib/toa-nha";
+import { BoLocTaiKhoan, chonToa, docBoLoc, doiHienCuDanCu, THAM_SO_LOC } from "./bo-loc-tai-khoan";
+import { cotTaiKhoan } from "./cot-tai-khoan";
+import { KhungRongTaiKhoan } from "./cu-dan-cu";
 
 /**
  * Danh sách tài khoản (spec 0008, AC-5, AC-17) theo mẫu Bảng danh sách của `design.md`. Ô tìm gửi sau 300 ms ngừng
- * gõ hoặc khi nhấn Enter; mọi bộ lọc và trang nằm trên URL. BQL không có ô lọc vai trò.
+ * gõ hoặc khi nhấn Enter; mọi bộ lọc và trang nằm trên URL. BQL không có ô lọc vai trò. Ô lọc Tòa lấy danh sách tòa
+ * theo vai trò (spec 0043). Admin có thêm ô lọc và cột Tòa phụ trách, dùng chung danh sách tòa (spec 0044).
  */
 export function TaiKhoanView() {
   const searchParams = useSearchParams();
   const { page, size } = parseTableParams(searchParams);
   const boLoc = docBoLoc(searchParams);
   const capNhatUrl = useCapNhatUrl(searchParams);
-  const laAdmin = useHoSo().data?.vaiTro.includes("QUAN_TRI_VIEN") ?? false;
+  const oCuDanCuRef = useRef<HTMLButtonElement>(null);
+  const hoSo = useHoSo().data;
+  const laAdmin = hoSo?.vaiTro.includes("QUAN_TRI_VIEN") ?? false;
+  // Chờ biết vai trò rồi mới chọn nguồn tòa: lúc hoSo chưa có, laAdmin là false (spec 0043, AC-4, AC-8)
+  const coOLocToa = hoSo !== undefined;
+  // BQL lấy tòa trong phạm vi từ GET /buildings (spec 0042); Admin lấy mọi tòa từ endpoint riêng (spec 0043)
+  const toaNhaBql = useQuery<PageResponse<ToaNha>, ApiError>({
+    queryKey: [...TOA_NHA_QUERY_KEY, "lua-chon"],
+    queryFn: () =>
+      api<PageResponse<ToaNha>>(
+        client.GET("/api/v1/buildings", { params: { query: { size: 100, sort: "tenToaNha,asc" } } }),
+      ),
+    enabled: coOLocToa && !laAdmin,
+  });
+  const toaNhaAdmin = useQuery<ToaNhaTomTat[], ApiError>({
+    queryKey: LUA_CHON_TOA_QUERY_KEY,
+    queryFn: () => api<ToaNhaTomTat[]>(client.GET("/api/v1/accounts/building-options")),
+    enabled: coOLocToa && laAdmin,
+  });
+  const nguonToa = laAdmin
+    ? { toa: toaNhaAdmin.data ?? [], daTai: toaNhaAdmin.isSuccess }
+    : { toa: toaNhaBql.data?.items ?? [], daTai: toaNhaBql.isSuccess };
 
   const query = useQuery<PageResponse<TaiKhoanTomTat>, ApiError>({
     queryKey: ["tai-khoan", "danh-sach", page, size, boLoc],
@@ -90,11 +64,16 @@ export function TaiKhoanView() {
     placeholderData: keepPreviousData,
   });
 
-  function loc(ten: (typeof THAM_SO_LOC)[number], giaTri: string | undefined) {
-    capNhatUrl({ [ten]: giaTri || undefined, page: undefined }, { themLichSu: true });
+  // Bật hiện cư dân cũ chỉ làm danh sách rộng ra, nên không tính là đang lọc (spec 0047)
+  const dangLoc = THAM_SO_LOC.some((ten) => ten !== "hienCuDanCu" && boLoc[ten]);
+  const coTheDangAnCuDanCu =
+    hoSo !== undefined && !laAdmin && boLoc.hienCuDanCu !== "true" && boLoc.chuaCoHoSo !== "true";
+  function hienCuDanCu() {
+    // Nút sẽ biến mất cùng khung rỗng, nên chuyển focus về ô đánh dấu trước (AC-10)
+    oCuDanCuRef.current?.focus();
+    doiHienCuDanCu(capNhatUrl, true);
   }
-
-  const dangLoc = THAM_SO_LOC.some((ten) => boLoc[ten]);
+  const loiToa = query.error?.errorCode === "NOT_FOUND" && boLoc.maToaNha ? query.error : null;
   const loiBoLoc = query.error?.errorCode === "VALIDATION_FAILED" ? query.error : null;
 
   return (
@@ -116,52 +95,24 @@ export function TaiKhoanView() {
         }
       />
       <div className="flex flex-col gap-4">
-        <div
-          role="search"
-          aria-label="Lọc tài khoản"
-          className="grid gap-4 rounded-md border bg-card p-4 sm:grid-cols-2 lg:grid-cols-4"
-        >
-          <OTimKiem
-            nhan="Tìm tài khoản"
-            goiY="Họ tên (gõ không dấu được), số điện thoại, email hoặc mã"
-            className="sm:col-span-2 lg:col-span-1"
-            giaTri={boLoc.q ?? ""}
-            onTim={(q) => loc("q", q.trim())}
-          />
-          {laAdmin && (
-            <ChonLoc
-              nhan="Vai trò"
-              giaTri={boLoc.vaiTro}
-              tatCa="Tất cả vai trò"
-              luaChon={THU_TU_VAI_TRO.map((v) => ({ value: v, label: NHAN_VAI_TRO[v] }))}
-              onChon={(v) => loc("vaiTro", v)}
-            />
-          )}
-          <ChonLoc
-            nhan="Trạng thái"
-            giaTri={boLoc.trangThai}
-            tatCa="Tất cả trạng thái"
-            luaChon={TRANG_THAI.map((t: TrangThaiTaiKhoan) => ({ value: t, label: t }))}
-            onChon={(v) => loc("trangThai", v)}
-          />
-          {dangLoc && (
-            <div className="flex items-end">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() =>
-                  capNhatUrl(
-                    { q: undefined, vaiTro: undefined, trangThai: undefined, page: undefined },
-                    { themLichSu: true },
-                  )
-                }
-              >
-                Xóa bộ lọc
+        <BoLocTaiKhoan
+          boLoc={boLoc}
+          laAdmin={hoSo === undefined ? undefined : laAdmin}
+          nguonToa={nguonToa}
+          capNhatUrl={capNhatUrl}
+          oCuDanCuRef={oCuDanCuRef}
+        />
+        {loiToa ? (
+          <ErrorState
+            title="Không tìm thấy tòa nhà"
+            error={query.error}
+            actions={
+              <Button type="button" variant="outline" onClick={() => chonToa(capNhatUrl, undefined)}>
+                Bỏ lọc tòa
               </Button>
-            </div>
-          )}
-        </div>
-        {loiBoLoc ? (
+            }
+          />
+        ) : loiBoLoc ? (
           <Alert tone="danger">
             <CircleAlert aria-hidden />
             <AlertTitle>Bộ lọc trên địa chỉ trang không hợp lệ</AlertTitle>
@@ -177,7 +128,8 @@ export function TaiKhoanView() {
           <DataTable
             caption="Danh sách tài khoản"
             hideCaption
-            columns={columns}
+            columns={cotTaiKhoan(laAdmin)}
+            khoaChonCot={khoaCot("tai-khoan", hoSo?.maNguoiDung)}
             query={query}
             page={page}
             size={size}
@@ -186,14 +138,7 @@ export function TaiKhoanView() {
             // Danh sách chỉ sắp theo mới tạo trước (AC-5), không cột nào bấm sắp xếp được
             onSortChange={() => undefined}
             emptyState={
-              dangLoc ? (
-                <EmptyState
-                  title="Không có tài khoản nào khớp bộ lọc"
-                  description="Thử từ khóa khác hoặc bỏ bớt điều kiện lọc."
-                />
-              ) : (
-                <EmptyState title="Chưa có tài khoản nào" />
-              )
+              <KhungRongTaiKhoan dangLoc={dangLoc} coTheDangAn={coTheDangAnCuDanCu} onHienCuDanCu={hienCuDanCu} />
             }
             getRowId={(row) => row.maNguoiDung}
           />

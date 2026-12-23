@@ -1135,7 +1135,7 @@ export interface paths {
         };
         /**
          * Tra cứu tài khoản
-         * @description Mới tạo trước. q tìm họ tên không dấu, số điện thoại, email, mã. BQL chỉ thấy tài khoản cư dân thuần.
+         * @description Mới tạo trước. q tìm họ tên không dấu, số điện thoại, email, mã. BQL chỉ thấy tài khoản cư dân thuần, mặc định ẩn cư dân cũ.
          *
          *     Vai trò được phép: QUAN_TRI_VIEN, BAN_QUAN_LY
          */
@@ -1940,6 +1940,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/accounts/building-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Danh sách tòa cho ô lọc tài khoản
+         * @description Mọi tòa trong hệ thống (mã và tên), tăng dần theo tên. Không phân trang. Chỉ Quản trị viên.
+         *
+         *     Vai trò được phép: QUAN_TRI_VIEN
+         */
+        get: operations["luaChonToaNhaTaiKhoan"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/support-tickets/upload-attachment/{maTep}": {
         parameters: {
             query?: never;
@@ -2459,11 +2481,17 @@ export interface components {
             /** Format: int64 */
             phienBan: number;
             vaiTro: components["schemas"]["VaiTroTaiKhoan"][];
+            /** @description Tòa cư trú, theo tên tòa (spec 0045) */
+            toaNha: components["schemas"]["ToaNhaTomTat"][];
             /**
              * Format: date-time
              * @description Đang khóa đăng nhập tới thời điểm này; null khi không khóa
              */
             khoaTamDen?: string;
+        };
+        ToaNhaTomTat: {
+            maToaNha: string;
+            tenToaNha: string;
         };
         VaiTroTaiKhoan: {
             /** @enum {string} */
@@ -2728,6 +2756,8 @@ export interface components {
              * @description Bắt buộc khi tình trạng là Tạm trú
              */
             ngayKetThuc?: string | null;
+            /** @description Số điện thoại hoặc CCCD của cư dân; bắt buộc khi cư dân đã có hồ sơ ở tòa BQL không phụ trách (spec 0042) */
+            dinhDanhXacNhan?: string | null;
         };
         TuChoiDeNghiCuTruRequest: {
             lyDoTuChoi: string;
@@ -4345,6 +4375,21 @@ export interface components {
             dangNhapCuoiLuc?: string;
             /** Format: date-time */
             taoLuc: string;
+            /** @description Tòa cư trú, theo tên tòa (spec 0045) */
+            toaNha: components["schemas"]["ToaNhaTomTat"][];
+            /** @description Có vai trò theo tòa mà chưa được gán tòa nào (spec 0044) */
+            chuaGanToa: boolean;
+            /** @description Tòa đang được phân công, theo tên tòa (spec 0044) */
+            toaNhaPhuTrach: components["schemas"]["ToaNhaTomTat"][];
+        };
+        ApiResponseListToaNhaTomTat: {
+            success?: boolean;
+            /** Format: int32 */
+            code?: number;
+            message?: string;
+            data?: components["schemas"]["ToaNhaTomTat"][];
+            /** Format: date-time */
+            timestamp?: string;
         };
         ApiResponseXoaDemIpResponse: {
             success?: boolean;
@@ -6959,6 +7004,16 @@ export interface operations {
                 vaiTro?: string;
                 /** @description Hoạt động, Tạm khóa hoặc Ngừng hoạt động */
                 trangThai?: string;
+                /** @description Chỉ cư dân có hồ sơ cư trú ở tòa này (spec 0042) */
+                maToaNha?: string;
+                /** @description true: chỉ cư dân chưa có hồ sơ cư trú; không dùng cùng maToaNha */
+                chuaCoHoSo?: string;
+                /** @description Chỉ nhân viên đang được phân công ở tòa này (spec 0044) */
+                maToaNhaPhuTrach?: string;
+                /** @description true: chỉ nhân viên có vai trò theo tòa mà chưa được gán tòa nào; không dùng cùng maToaNhaPhuTrach */
+                chuaPhanCongToa?: string;
+                /** @description true: hiện cả cư dân đã rời tòa hơn 90 ngày; mặc định ẩn, trừ với Admin */
+                hienCuDanCu?: string;
             };
             header?: never;
             path?: never;
@@ -8549,6 +8604,44 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseDongHoCanHoResponse"];
+                };
+            };
+            /** @description Không đủ quyền (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Lỗi theo vỏ bọc chung */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    luaChonToaNhaTaiKhoan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListToaNhaTomTat"];
                 };
             };
             /** @description Không đủ quyền (FORBIDDEN) */
