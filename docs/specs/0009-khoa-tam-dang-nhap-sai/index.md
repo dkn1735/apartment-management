@@ -20,7 +20,7 @@ Spec này chốt cách chặn dò mật khẩu: sai 5 lần liên tiếp (mỗi 
 - **Định danh**: chuỗi tài khoản đã chuẩn hóa bởi `TaiKhoanDangNhap.parse` (email chữ thường, hoặc số điện thoại dạng `0xxxxxxxxx`), trong giới hạn độ dài sẵn có của `DangNhapRequest` và `parse`.
 - **Định danh ảo**: định danh đúng định dạng nhưng không có tài khoản nào mang nó.
 - **Bộ đếm hiệu lực**: số lần sai đã lưu nếu `lan_sai_cuoi_luc` lớn hơn giờ `Clock` trừ `T`, ngược lại là 0. Tức là 15 phút không có lần sai mới thì bộ đếm coi như về 0.
-- **Giữ lượt**: câu SQL khóa dòng (`FOR NO KEY UPDATE`) rồi tăng bộ đếm hiệu lực, chạy trước khi so mật khẩu, và tự đặt khóa tạm khi lượt đó là lượt thứ 5.
+- **Giữ lượt**: một câu `UPDATE` tăng bộ đếm hiệu lực (tự khóa dòng), chạy trước khi so mật khẩu, và tự đặt khóa tạm khi lượt đó là lượt thứ 5.
 - `N` = 5 (`KhoaTamDangNhap.SO_LAN_SAI_TOI_DA`), `T` = 15 phút (`KhoaTamDangNhap.THOI_GIAN_KHOA`, dùng cho cả thời gian khóa lẫn cửa sổ đếm).
 
 **Acceptance criteria**
@@ -71,35 +71,32 @@ Lý do và các phương án: xem [rationale.md](rationale.md).
 | `nguoi_dung_he_thong` | thêm một cột | Có sẵn từ V1: `so_lan_dang_nhap_sai` INTEGER NOT NULL DEFAULT 0, CHECK `>= 0`; `khoa_tam_den` TIMESTAMPTZ NULL. Thêm: `lan_sai_cuoi_luc` TIMESTAMPTZ NULL (lần giữ lượt gần nhất; nullable nên an toàn với dòng đang có). Một bộ đếm cho mỗi tài khoản, dùng chung cho số điện thoại và email. Entity `NguoiDungHeThong` không map ba cột này; mọi đọc ghi đi qua `JdbcClient`, nên lưu entity không ghi đè chúng. |
 | `dang_nhap_sai_dinh_danh` | mới | `dinh_danh_hash` VARCHAR(64) PRIMARY KEY, CHECK `dinh_danh_hash ~ '^[0-9a-f]{64}$'`; `so_lan_sai` INTEGER NOT NULL DEFAULT 0, CHECK `so_lan_sai >= 0`; `khoa_tam_den` TIMESTAMPTZ NULL; `lan_sai_cuoi_luc` TIMESTAMPTZ NULL. Index `idx_dang_nhap_sai_dinh_danh_lan_sai_cuoi_luc` trên `lan_sai_cuoi_luc` cho job dọn. Không có khóa ngoại. Comment trên bảng ghi rõ: chỉ chứa định danh không có tài khoản, không có cột nào chứa định danh gốc. |
 
-**Câu giữ lượt** (một câu, tự commit, ngoài transaction, trước bcrypt). Tham số bind kiểu `OffsetDateTime` UTC như `TaiKhoanGhi`, và ép kiểu rõ trong SQL: `:now`, `:den` (= `:now + T`), `:moc` (= `:now` trừ `T`, tính ở Java) đều là `CAST(... AS timestamptz)`; `:n` = `N`.
+**Câu giữ lượt** (một `UPDATE`, tự commit, ngoài transaction, trước bcrypt). Tham số bind kiểu `OffsetDateTime` UTC như `TaiKhoanGhi`, và ép kiểu rõ trong SQL: `:now`, `:den` (= `:now + T`), `:moc` (= `:now` trừ `T`, tính ở Java) đều là `CAST(... AS timestamptz)`; `:n` = `N`.
 
 ```sql
 -- Tài khoản có thật (KhoaTamTaiKhoanRepository.giuLuot)
-WITH cu AS (
-    SELECT ma_nguoi_dung, khoa_tam_den,
-           CASE WHEN lan_sai_cuoi_luc > CAST(:moc AS timestamptz) THEN so_lan_dang_nhap_sai ELSE 0 END AS dem
-    FROM nguoi_dung_he_thong
-    WHERE ma_nguoi_dung = :ma
-    FOR NO KEY UPDATE
-), giu AS (
-    UPDATE nguoi_dung_he_thong n
-    SET so_lan_dang_nhap_sai = CASE WHEN cu.dem + 1 >= :n THEN 0 ELSE cu.dem + 1 END,
-        khoa_tam_den         = CASE WHEN cu.dem + 1 >= :n THEN CAST(:den AS timestamptz) END,
-        lan_sai_cuoi_luc     = CAST(:now AS timestamptz)
-    FROM cu
-    WHERE n.ma_nguoi_dung = cu.ma_nguoi_dung
-      AND (cu.khoa_tam_den IS NULL OR cu.khoa_tam_den <= CAST(:now AS timestamptz))
-    RETURNING (n.khoa_tam_den IS NOT NULL) AS vua_khoa
-)
-SELECT cu.khoa_tam_den AS khoa_cu, giu.vua_khoa
-FROM cu LEFT JOIN giu ON true;
+-- <dem> = CASE WHEN n.lan_sai_cuoi_luc > CAST(:moc AS timestamptz) THEN n.so_lan_dang_nhap_sai ELSE 0 END
+UPDATE nguoi_dung_he_thong n
+SET so_lan_dang_nhap_sai = CASE WHEN <dem> + 1 >= :n THEN 0 ELSE <dem> + 1 END,
+    khoa_tam_den         = CASE WHEN <dem> + 1 >= :n THEN CAST(:den AS timestamptz) END,
+    lan_sai_cuoi_luc     = CAST(:now AS timestamptz)
+WHERE n.ma_nguoi_dung = :ma
+  AND (n.khoa_tam_den IS NULL OR n.khoa_tam_den <= CAST(:now AS timestamptz))
+RETURNING old.khoa_tam_den AS khoa_cu, (new.khoa_tam_den IS NOT NULL) AS vua_khoa;
+
+-- Chỉ khi câu trên không cập nhật dòng nào
+SELECT khoa_tam_den FROM nguoi_dung_he_thong WHERE ma_nguoi_dung = :ma;
 ```
 
-Định danh ảo (`KhoaTamDinhDanhRepository.giuLuot`) chạy hai câu: trước tiên `INSERT INTO dang_nhap_sai_dinh_danh (dinh_danh_hash) VALUES (:hash) ON CONFLICT (dinh_danh_hash) DO NOTHING` để chắc chắn có dòng, rồi đúng câu trên với tên bảng và cột của bảng này (`dinh_danh_hash`, `so_lan_sai`). Cùng một mẫu SQL cho hai nhánh nên cùng ngữ nghĩa khi chạy song song: `FOR NO KEY UPDATE` xếp hàng các lượt trên cùng một dòng, và mỗi lượt đọc giá trị mới nhất sau khi được khóa.
+Định danh ảo (`KhoaTamDinhDanhRepository.giuLuot`) chạy hai câu: trước tiên `INSERT INTO dang_nhap_sai_dinh_danh (dinh_danh_hash) VALUES (:hash) ON CONFLICT (dinh_danh_hash) DO NOTHING` để chắc chắn có dòng, rồi đúng câu trên với tên bảng và cột của bảng này (`dinh_danh_hash`, `so_lan_sai`). Cùng một mẫu SQL cho hai nhánh nên cùng ngữ nghĩa khi chạy song song: `UPDATE` xếp hàng các lượt trên cùng một dòng, và mỗi lượt tính lại trên giá trị mới nhất sau khi được khóa.
+
+Câu `SELECT` thấy khóa đã hết hoặc đã được mở (có người mở khóa giữa hai câu) thì chạy lại `UPDATE`, để không lượt nào đi qua mà không đếm.
+
+*Sửa 2026-12-23*: bản đầu dùng `WITH cu AS (SELECT ... FOR NO KEY UPDATE)` rồi `UPDATE` trong cùng câu. Câu đó khóa một dòng hai lần nên deadlock, trả 500, khi xen với khóa `KEY SHARE` mà khóa ngoại của nhật ký lấy trên dòng tài khoản.
 
 Đọc kết quả (một dòng, hai cột, map vào record `KetQuaGiuLuot(Instant khoaCu, Boolean vuaKhoa)`):
 - Không có dòng nào (tài khoản bị xóa giữa chừng): coi như lượt thường, đi tiếp như không tìm thấy tài khoản ở lần sau.
-- `vuaKhoa` là `null` (bước `giu` không cập nhật): đang khóa, `Retry-After` tính từ `khoaCu` và `:now` của lượt này.
+- `vuaKhoa` là `null` (`UPDATE` không cập nhật, kết quả lấy từ câu `SELECT`): đang khóa, `Retry-After` tính từ `khoaCu` và `:now` của lượt này.
 - `vuaKhoa` là `true`: lượt cuối, khóa đến `:den`.
 - `vuaKhoa` là `false`: lượt thường.
 

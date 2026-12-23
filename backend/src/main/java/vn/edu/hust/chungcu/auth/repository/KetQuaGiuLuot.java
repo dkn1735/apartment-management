@@ -20,4 +20,9 @@ public record KetQuaGiuLuot(Instant khoaCu, Boolean vuaKhoa, Instant lanSaiCu, I
 		this(khoaCu, vuaKhoa, lanSaiCu, null, false);
 	}
 
+	/** Khóa cũ còn hiệu lực ở {@code now}. */
+	boolean khoaCuSau(Instant now) {
+		return this.khoaCu != null && this.khoaCu.isAfter(now);
+	}
+
 }
