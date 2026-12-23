@@ -12,7 +12,7 @@ Java 25, Node.js 24, pnpm 12.17.0 (`npm i -g pnpm@12.17.0`), Docker Desktop.
    - `.env.example` → `.env`
    - `backend/.env.example` → `backend/.env` (mật khẩu DB phải trùng `POSTGRES_PASSWORD`)
    - `frontend/.env.example` → `frontend/.env.local`
-2. Bật PostgreSQL (cổng 5433 trên máy) và Mailpit: `docker compose up -d`. Mailpit là hộp thư giả cho dev: email đặt lại mật khẩu gửi tới đây, xem ở http://localhost:8025
+2. Bật PostgreSQL (cổng 5433 trên máy) và Mailpit: `docker compose up -d`. Mailpit là hộp thư giả cho dev: mọi email của hệ thống (đặt lại mật khẩu, thông báo phí, biên nhận, phiếu hỗ trợ) gửi tới đây khi `backend/.env` không đặt `MAIL_HOST`, xem ở http://localhost:8025
 3. Chạy backend: `cd backend` rồi `mvnw.cmd spring-boot:run` (http://localhost:8080, Swagger ở `/swagger-ui.html`)
 4. Chạy frontend: `cd frontend`, `pnpm install`, rồi `pnpm dev` (http://localhost:3000)
 
@@ -26,24 +26,38 @@ Dữ liệu mẫu nằm ở `db/seed` và chỉ được nạp khi bật profile
 
 Mọi tài khoản mẫu dùng chung mật khẩu **`ChungCu@2026`**. Mật khẩu này công khai trong repo, nên chỉ bật seed trên máy cá nhân, không bao giờ trên máy chủ mở ra Internet.
 
-| Số điện thoại | Email                | Vai trò                      |
-| ------------- | -------------------- | ---------------------------- |
-| 0900000001    | admin@chungcu.test   | Admin                        |
-| 0900000002    | bql@chungcu.test     | Ban quản lý                  |
-| 0900000003    | kythuat@chungcu.test | Kỹ thuật                     |
-| 0900000004    | ketoan@chungcu.test  | Kế toán                      |
-| 0900000005    | baove@chungcu.test   | Bảo vệ                       |
-| 0900000006    | bqt@chungcu.test     | Cư dân và Ban quản trị       |
-| 0900000007    | cudan@chungcu.test   | Cư dân                       |
-| 0900000008    | bikhoa@chungcu.test  | Cư dân, tài khoản `Tạm khóa` |
+| Số điện thoại | Email                  | Vai trò                       |
+| ------------- | ---------------------- | ----------------------------- |
+| 0900000001    | admin@chungcu.test     | Admin                         |
+| 0900000002    | bql@chungcu.test       | Ban quản lý tòa A             |
+| 0900000003    | kythuat@chungcu.test   | Kỹ thuật tòa A                |
+| 0900000004    | ketoan@chungcu.test    | Kế toán                       |
+| 0900000005    | baove@chungcu.test     | Bảo vệ tòa A                  |
+| 0900000006    | bqt@chungcu.test       | Cư dân A-0101 và Ban quản trị |
+| 0900000007    | cudan@chungcu.test     | Cư dân A-0201                 |
+| 0900000008    | bikhoa@chungcu.test    | Cư dân, tài khoản `Tạm khóa`  |
+| 0900000009    | chuho@chungcu.test     | Cư dân, chủ hộ A-0103         |
+| 0900000010    | khachthue@chungcu.test | Cư dân, khách thuê A-0204     |
+| 0900000011    | bql.b@chungcu.test     | Ban quản lý tòa B             |
+| 0900000012    | kythuat.b@chungcu.test | Kỹ thuật tòa B                |
+| 0900000013    | baove.b@chungcu.test   | Bảo vệ tòa B                  |
+| 0900000014    | cudan.b@chungcu.test   | Cư dân B-0101                 |
+| 0900000015    | chuahoso@chungcu.test  | Cư dân chưa có hồ sơ cư trú   |
+| 0900000016    | cudan.cu@chungcu.test  | Cư dân cũ của tòa B           |
 
 Seed chỉ thêm dòng còn thiếu, không cập nhật dòng đã có. Muốn làm sạch database và nạp lại từ đầu: `docker compose down -v` (xóa volume dữ liệu dev), rồi `docker compose up -d` và chạy lại backend. Với bản demo: `docker compose -f docker-compose.prod.yml down -v`.
 
+Chỉ số điện nước và phiếu hỗ trợ mẫu được tính theo ngày nạp seed: chỉ số có sẵn cho tháng trước (để tính phí ngay) và một phần tháng này. Database đã nạp seed từ trước không nhận đủ chỉ số tháng trước, nên hãy làm sạch rồi nạp lại trước khi demo.
+
+## Kịch bản demo
+
+[docs/demo/kich-ban-demo.md](docs/demo/kich-ban-demo.md) hướng dẫn từng bước các luồng chính từ UC01 đến UC06: căn hộ, cư trú, chỉ số, tính phí và đối soát, thanh toán trực tuyến, yêu cầu hỗ trợ. Kịch bản dùng bản dev để xem email trong Mailpit.
+
 ## Đăng nhập
 
-Mở http://localhost:3000, trang được bảo vệ sẽ chuyển về `/dang-nhap`. Đăng nhập bằng số điện thoại hoặc email của một tài khoản mẫu ở bảng trên, mật khẩu `ChungCu@2026` (cần bật profile `seed`). Sau khi đăng nhập bạn vào `/ho-so`. Tài khoản `0900000008` đang `Tạm khóa`, dùng để thử thông báo bị khóa. Cách hoạt động nằm ở [spec 0004](docs/specs/0004-dang-nhap-ho-so/index.md).
+Mở http://localhost:3000, trang được bảo vệ sẽ chuyển về `/dang-nhap`. Đăng nhập bằng số điện thoại hoặc email của một tài khoản mẫu ở bảng trên, mật khẩu `ChungCu@2026` (cần bật profile `seed`). Sau khi đăng nhập bạn vào trang Tổng quan (`/`). Tài khoản `0900000008` đang `Tạm khóa`, dùng để thử thông báo bị khóa. Cách hoạt động nằm ở [spec 0004](docs/specs/0004-dang-nhap-ho-so/index.md).
 
-- Token nằm trong cookie `HttpOnly` (`access_token` sống 15 phút, `refresh_token` và `phien` sống 7 ngày); JavaScript không đọc được. Chưa có làm mới phiên và đăng xuất (tính năng 6): sau 15 phút bạn được đưa về trang đăng nhập; muốn đổi tài khoản thì đăng nhập lại ở `/dang-nhap`.
+- Token nằm trong cookie `HttpOnly` (`access_token` sống 15 phút, `refresh_token` và `phien` sống 7 ngày); JavaScript không đọc được. Phiên được tự làm mới khi `access_token` hết hạn; muốn đổi tài khoản thì đăng xuất rồi đăng nhập lại.
 - `JWT_SECRET` phải dài ít nhất 32 byte và khác chuỗi mẫu trong `.env.example`, nếu không backend dừng lúc khởi động. Sinh một khóa bằng `openssl rand -base64 48`.
 - `COOKIE_SECURE`: cookie có cờ `Secure` theo mặc định (prod), dev tắt sẵn. Chạy bản demo qua `http://` trên một máy khác `localhost` (ví dụ mạng LAN) thì đặt `COOKIE_SECURE=false` trong `.env`, nếu không trình duyệt bỏ cookie và bạn không đăng nhập được.
 - Mọi request `POST`, `PUT`, `PATCH`, `DELETE` tới `/api/**` cần header `X-Requested-With: XMLHttpRequest` (chống CSRF). Hàm `api` ở frontend tự gắn. Trong Swagger, bấm **Authorize**, nhập `XMLHttpRequest` vào `csrfHeader` một lần trước khi thử. Gọi bằng curl hay Postman thì tự thêm header này.
@@ -80,7 +94,7 @@ Quyền theo spec 0006. Bạn có thể làm theo ba bước sau mỗi khi thêm
 
 ## Chạy bản demo
 
-`docker compose -f docker-compose.prod.yml up --build`, mở http://localhost:3000. Cần `.env` ở gốc có `POSTGRES_PASSWORD` và `JWT_SECRET`. Cổng 3000 là của Caddy (reverse proxy), cửa vào duy nhất: Caddy chuyển `/api` tới backend và các đường khác tới frontend, đồng thời ghi IP thật cho backend (spec 0030).
+`docker compose -f docker-compose.prod.yml up --build`, mở http://localhost:3000. Cần `.env` ở gốc có `POSTGRES_PASSWORD`, `JWT_SECRET`, `MAIL_HOST`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM`, `APP_PUBLIC_URL` và `APP_BIEN_NHAN_KHOA` (xem `.env.example`); thiếu một biến thì compose báo lỗi và không chạy. Thanh toán dùng cổng giả lập. Tài khoản mẫu có email `@chungcu.test` nên thư gửi qua Gmail không tới; muốn xem email thì dùng bản dev với Mailpit. Cổng 3000 là của Caddy (reverse proxy), cửa vào duy nhất: Caddy chuyển `/api` tới backend và các đường khác tới frontend, đồng thời ghi IP thật cho backend (spec 0030).
 
 Đăng nhập sai 20 lần từ cùng một IP thì IP đó bị chặn đăng nhập 15 phút. Ở Docker Desktop mọi người dùng chung một IP, nên 20 lần sai chặn cả bản demo. Quản trị viên gỡ chặn ở trang `/chan-ip` (spec 0032). Nếu chính Quản trị viên cũng bị chặn đăng nhập thì gỡ bằng: `docker compose -f docker-compose.prod.yml exec db psql -U chungcu -d chungcu -c "DELETE FROM dang_nhap_sai_ip"` (đổi `-U`, `-d` nếu `.env` đặt `POSTGRES_USER`, `POSTGRES_DB` khác).
 

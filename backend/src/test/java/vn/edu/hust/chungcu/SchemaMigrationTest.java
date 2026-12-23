@@ -235,7 +235,7 @@ class SchemaMigrationTest {
 		try {
 			for (String seed : List.of("R__seed_01_xac_thuc.sql", "R__seed_02_khong_gian.sql", "R__seed_03_can_ho.sql",
 					"R__seed_04_cu_tru.sql", "R__seed_05_phuong_tien.sql", "R__seed_06_chi_so.sql",
-					"R__seed_08_bieu_phi.sql")) {
+					"R__seed_07_phan_cong.sql", "R__seed_08_bieu_phi.sql", "R__seed_11_phieu_ho_tro.sql")) {
 				ScriptUtils.executeSqlScript(connection,
 						new EncodedResource(new ClassPathResource("db/seed/" + seed), StandardCharsets.UTF_8));
 			}
@@ -537,7 +537,7 @@ class SchemaMigrationTest {
 	// Spec 0016, AC-13
 	@Test
 	void seedPhuongTienPhuDuLoaiVaTrangThai() {
-		assertThat(count("SELECT count(*) FROM phuong_tien")).isEqualTo(8);
+		assertThat(count("SELECT count(*) FROM phuong_tien")).isEqualTo(9);
 		assertThat(count("SELECT count(DISTINCT loai_phuong_tien) FROM phuong_tien")).isEqualTo(4);
 		assertThat(count("SELECT count(DISTINCT trang_thai_dang_ky) FROM phuong_tien")).isEqualTo(5);
 		assertThat(count("SELECT count(*) FROM phuong_tien WHERE loai_phuong_tien = 'Xe đạp' AND bien_so IS NULL"))

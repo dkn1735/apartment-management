@@ -12,6 +12,8 @@ FROM (VALUES
             NULL, TIMESTAMPTZ '2026-01-05 08:05:00+07'),
         ('0900000006', 'A-0101', 'Xe máy', '29B112345', 'Honda Vision đỏ', 'Chờ duyệt', true, false,
             NULL, TIMESTAMPTZ '2026-01-06 09:00:00+07'),
+        ('0900000007', 'A-0201', 'Xe máy', '29K155667', 'Honda Wave xanh', 'Đang hoạt động', false, true,
+            NULL, TIMESTAMPTZ '2026-01-06 10:00:00+07'),
         ('0900000009', 'A-0103', 'Xe máy điện', '29MD100234', 'VinFast Klara đen', 'Tạm dừng', false, true,
             'Chủ xe đề nghị tạm ngừng gửi xe', TIMESTAMPTZ '2026-01-07 10:00:00+07'),
         ('0900000009', 'A-0103', 'Ô tô', '30F67890', 'Mazda 3 xám', 'Đã hủy', false, true,
@@ -40,6 +42,7 @@ SELECT p.ma_phuong_tien, p.trang_thai_dang_ky, DATE '2026-01-01', TIMESTAMPTZ '2
 FROM phuong_tien p
 JOIN (VALUES
         ('A-0101', 'Ô tô', '30A12345'), ('A-0101', 'Xe đạp', NULL), ('A-0101', 'Xe máy', '29B112345'),
+        ('A-0201', 'Xe máy', '29K155667'),
         ('A-0103', 'Xe máy điện', '29MD100234'), ('A-0103', 'Ô tô', '30F67890'),
         ('A-0204', 'Xe máy', '29C198765'), ('A-0204', 'Xe máy', '29D155555'))
     AS m (ma_can_ho, loai, bien_so)

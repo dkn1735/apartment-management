@@ -38,10 +38,37 @@ WHERE cu.so_seri = 'SEED-DH-005' AND cu.trang_thai_dong_ho = 'Ngừng sử dụn
     AND NOT EXISTS (SELECT 1 FROM dong_ho_tieu_thu d WHERE d.so_seri = 'SEED-DH-009')
 ON CONFLICT DO NOTHING;
 
--- Bản ghi của tháng lúc seed, đủ ba trạng thái; các đồng hồ còn lại chưa ghi
+-- Bản ghi tháng liền trước cho kịch bản demo (docs/demo/kich-ban-demo.md): kế toán tính được phí của kỳ đó.
+-- Bản ghi của SEED-DH-003 chờ xác minh, nên căn A-0201 bị bỏ qua khi tính phí cho tới khi BQL duyệt.
+-- Đứng trước bản ghi của tháng lúc seed để tháng này nối tiếp số tháng trước. Chỉ chèn khi đồng hồ chưa có
+-- bản ghi nào.
+INSERT INTO bang_ghi_chi_so (ma_dong_ho, ma_nv_ky_thuat, ky_ghi_chi_so, chi_so_ky_truoc, chi_so_hien_tai,
+    luong_tieu_thu, ghi_chu_bat_thuong, trang_thai_ghi, loai_su_co, thoi_gian_ghi)
+SELECT d.ma_dong_ho, kt.ma_nv, to_char(t.thang, 'YYYY-MM'), d.chi_so_ban_dau, d.chi_so_ban_dau + v.tieu_thu,
+    CASE WHEN v.loai_su_co IS NULL THEN v.tieu_thu END, v.ghi_chu,
+    CASE WHEN v.loai_su_co IS NULL THEN 'Đã ghi nhận' ELSE 'Chờ xác minh ngoại lệ' END, v.loai_su_co,
+    (t.thang + interval '24 days 9 hours') AT TIME ZONE 'Asia/Ho_Chi_Minh'
+FROM (VALUES
+        ('SEED-DH-001', 180.00::numeric, NULL, NULL),
+        ('SEED-DH-002', 12.00, NULL, NULL),
+        ('SEED-DH-003', 150.00, 'Niêm phong bị đứt, số vẫn đọc được', 'Đứt niêm phong'),
+        ('SEED-DH-009', 130.00, NULL, NULL))
+    AS v (so_seri, tieu_thu, ghi_chu, loai_su_co)
+CROSS JOIN (
+    SELECT date_trunc('month', now() AT TIME ZONE 'Asia/Ho_Chi_Minh') - interval '1 month' AS thang) AS t
+JOIN dong_ho_tieu_thu d ON d.so_seri = v.so_seri AND d.trang_thai_dong_ho = 'Đang hoạt động'
+    AND t.thang >= date_trunc('month', d.ngay_lap_dat::timestamp)
+CROSS JOIN (
+    SELECT k.ma_nv FROM nhan_vien_ky_thuat k
+    JOIN nguoi_dung_he_thong n ON n.ma_nguoi_dung = k.ma_nguoi_dung
+    WHERE n.so_dien_thoai = '0900000003') AS kt
+WHERE NOT EXISTS (SELECT 1 FROM bang_ghi_chi_so g WHERE g.ma_dong_ho = d.ma_dong_ho);
+
+-- Bản ghi của tháng lúc seed, đủ ba trạng thái; các đồng hồ còn lại chưa ghi. Chỉ số kỳ trước là số ghi nhận
+-- gần nhất, chưa có thì là chỉ số ban đầu.
 INSERT INTO bang_ghi_chi_so (ma_dong_ho, ma_nv_ky_thuat, ky_ghi_chi_so, chi_so_ky_truoc, chi_so_hien_tai,
     luong_tieu_thu, ghi_chu_bat_thuong, trang_thai_ghi, loai_su_co)
-SELECT d.ma_dong_ho, kt.ma_nv, ky.ky, d.chi_so_ban_dau, COALESCE(v.chi_so_giam, d.chi_so_ban_dau + v.tieu_thu),
+SELECT d.ma_dong_ho, kt.ma_nv, ky.ky, truoc.chi_so, COALESCE(v.chi_so_giam, truoc.chi_so + v.tieu_thu),
     v.tieu_thu, v.ghi_chu, v.trang_thai, v.loai_su_co
 FROM (VALUES
         ('SEED-DH-001', 125.00::numeric, NULL::numeric, NULL, 'Đã ghi nhận', NULL),
@@ -51,6 +78,11 @@ FROM (VALUES
     AS v (so_seri, tieu_thu, chi_so_giam, ghi_chu, trang_thai, loai_su_co)
 JOIN dong_ho_tieu_thu d ON d.so_seri = v.so_seri AND d.trang_thai_dong_ho = 'Đang hoạt động'
 CROSS JOIN (SELECT to_char(now() AT TIME ZONE 'Asia/Ho_Chi_Minh', 'YYYY-MM') AS ky) AS ky
+CROSS JOIN LATERAL (
+    SELECT COALESCE((
+        SELECT g.chi_so_hien_tai FROM bang_ghi_chi_so g
+        WHERE g.ma_dong_ho = d.ma_dong_ho AND g.trang_thai_ghi = 'Đã ghi nhận' AND g.ky_ghi_chi_so < ky.ky
+        ORDER BY g.ky_ghi_chi_so DESC LIMIT 1), d.chi_so_ban_dau) AS chi_so) AS truoc
 CROSS JOIN (
     SELECT t.ma_nv FROM nhan_vien_ky_thuat t
     JOIN nguoi_dung_he_thong n ON n.ma_nguoi_dung = t.ma_nguoi_dung
